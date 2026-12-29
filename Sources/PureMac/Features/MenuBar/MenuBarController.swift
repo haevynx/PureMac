@@ -241,12 +241,13 @@ public final class MenuBarController: NSObject {
     }
 }
 
-/// Renders PureMac's signature minimalist open-ring brand mark + optically centered single-line
-/// macOS HIG telemetry (`83%` or `2.7 GB`), matching native Apple Menu Bar items (Battery / Clock).
+/// Renders PureMac's crisp Apple-squircle Menu Bar badge (solid continuous squircle with a
+/// transparent punched-out lightning bolt matching AppIcon.png) + optically centered single-line
+/// macOS HIG telemetry (`83%` or `2.7 GB`), matching native Apple Menu Bar items.
 public enum MenuBarStatusRenderer {
     public static func render(mode: MenuBarDisplayMode, usedPercent: Double, freeBytes: UInt64) -> NSImage? {
         let height: CGFloat = 22
-        let iconDiameter: CGFloat = 14.5
+        let badgeSize: CGFloat = 15
         let clampedPct = min(100, max(0, usedPercent))
 
         let metricText: String
@@ -272,47 +273,38 @@ public enum MenuBarStatusRenderer {
         let spacing: CGFloat = 5.5
         let totalWidth: CGFloat = mode == .iconOnly
             ? 22
-            : ceil(horizontalPad + iconDiameter + spacing + textSize.width + horizontalPad)
+            : ceil(horizontalPad + badgeSize + spacing + textSize.width + horizontalPad)
 
         let image = NSImage(size: NSSize(width: totalWidth, height: height), flipped: false) { _ in
             guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
             ctx.setAllowsAntialiasing(true)
             ctx.setShouldAntialias(true)
 
-            let iconCenter = CGPoint(
-                x: mode == .iconOnly ? totalWidth * 0.5 : horizontalPad + iconDiameter * 0.5,
-                y: height * 0.5
-            )
-            let ringRadius: CGFloat = 5.9
+            let badgeX: CGFloat = mode == .iconOnly ? (totalWidth - badgeSize) * 0.5 : horizontalPad
+            let badgeY: CGFloat = (height - badgeSize) * 0.5
+            let badgeRect = NSRect(x: badgeX, y: badgeY, width: badgeSize, height: badgeSize)
 
-            // PureMac signature minimalist open-ring mark (matches AppIcon geometry 1:1)
-            let gapHalfAngle: CGFloat = 0.62 // ~71° opening on right side
-            ctx.setStrokeColor(NSColor.black.cgColor)
-            ctx.setLineWidth(1.85)
-            ctx.setLineCap(.round)
-            ctx.addArc(
-                center: iconCenter,
-                radius: ringRadius,
-                startAngle: gapHalfAngle,
-                endAngle: CGFloat.pi * 2 - gapHalfAngle,
-                clockwise: false
-            )
-            ctx.strokePath()
+            // 1. Crisp Apple continuous squircle badge
+            NSColor.black.setFill()
+            NSBezierPath(roundedRect: badgeRect, xRadius: 4.3, yRadius: 4.3).fill()
 
-            // Crisp orbital node dot nestled inside the open gap on the right
-            let dotCenter = CGPoint(x: iconCenter.x + ringRadius, y: iconCenter.y)
-            let dotRadius: CGFloat = 1.45
-            ctx.setFillColor(NSColor.black.cgColor)
-            ctx.fillEllipse(in: CGRect(
-                x: dotCenter.x - dotRadius,
-                y: dotCenter.y - dotRadius,
-                width: dotRadius * 2,
-                height: dotRadius * 2
-            ))
+            // 2. Transparent punched-out PureMac bolt cutout (true alpha template cutout)
+            let boltCfg = NSImage.SymbolConfiguration(pointSize: 9.5, weight: .bold)
+            if let bolt = NSImage(systemSymbolName: "bolt.fill", accessibilityDescription: nil)?
+                .withSymbolConfiguration(boltCfg) {
+                let sz = bolt.size
+                let boltRect = NSRect(
+                    x: badgeRect.midX - sz.width * 0.5,
+                    y: badgeRect.midY - sz.height * 0.5,
+                    width: sz.width,
+                    height: sz.height
+                )
+                bolt.draw(in: boltRect, from: .zero, operation: .destinationOut, fraction: 1.0)
+            }
 
-            // Single-line optically centered metric text (exact capHeight center == height / 2)
+            // 3. Single-line optically centered metric text (exact capHeight center == height / 2)
             if mode != .iconOnly {
-                let textX = horizontalPad + iconDiameter + spacing
+                let textX = horizontalPad + badgeSize + spacing
                 let textY = (height - font.capHeight) * 0.5 + font.descender
                 attrStr.draw(at: CGPoint(x: textX, y: textY))
             }
