@@ -4,6 +4,7 @@ import SwiftUI
 
 public struct SettingsView: View {
     @Bindable var appState: AppState
+    @Environment(\.colorScheme) private var colorScheme
 
     public init(appState: AppState) {
         self.appState = appState
@@ -37,16 +38,42 @@ public struct SettingsView: View {
 
                         Divider().opacity(0.4)
 
-                        HStack {
-                            SolarIconView(.widget5, size: 20, color: PureMacTheme.logoSky)
-                            Text(appState.l10n.t("set.menubar"))
-                                .font(.system(size: 14.5, weight: .semibold))
-                            Spacer()
-                            FluidSegmentedControl(
-                                options: MenuBarDisplayMode.allCases,
-                                selection: $appState.menuBarDisplayMode
-                            ) { mode in
-                                appState.l10n.t(mode.titleKey)
+                        VStack(alignment: .leading, spacing: 12) {
+                            HStack(spacing: 8) {
+                                SolarIconView(.widget5, size: 20, color: PureMacTheme.logoSky)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(appState.l10n.t("set.menubar"))
+                                        .font(.system(size: 14.5, weight: .semibold))
+                                    Text(appState.l10n.t("set.menubar.hint"))
+                                        .font(.system(size: 11.5))
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                            }
+
+                            HStack(spacing: 8) {
+                                menuBarTogglePill(
+                                    title: appState.l10n.t("set.menubar.icon"),
+                                    icon: .widget5,
+                                    isActive: appState.menuBarMetrics.isEmpty
+                                ) {
+                                    withAnimation(PureMacMotion.snappy) {
+                                        appState.clearMenuBarMetrics()
+                                    }
+                                }
+
+                                ForEach(MenuBarMetric.allCases) { metric in
+                                    menuBarTogglePill(
+                                        title: appState.l10n.t(metric.titleKey),
+                                        icon: metric.icon,
+                                        isActive: appState.menuBarMetrics.contains(metric)
+                                    ) {
+                                        withAnimation(PureMacMotion.snappy) {
+                                            appState.toggleMenuBarMetric(metric)
+                                        }
+                                    }
+                                }
+                                Spacer(minLength: 0)
                             }
                         }
                     }
@@ -143,6 +170,40 @@ public struct SettingsView: View {
         .onAppear {
             appState.refreshPermissions()
         }
+    }
+
+    private func menuBarTogglePill(
+        title: String,
+        icon: SolarIconName,
+        isActive: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                SolarIconView(icon, size: 13.5, color: isActive ? .white : .secondary)
+                Text(title)
+                    .font(.system(size: 12.5, weight: isActive ? .semibold : .medium))
+                    .foregroundStyle(isActive ? Color.white : Color.primary.opacity(0.8))
+            }
+            .padding(.horizontal, 13)
+            .padding(.vertical, 7.5)
+            .background {
+                if isActive {
+                    Capsule()
+                        .fill(PureMacTheme.primaryGradient)
+                        .shadow(color: PureMacTheme.logoBlue.opacity(0.24), radius: 5, y: 2)
+                } else {
+                    Capsule()
+                        .fill(Color.primary.opacity(colorScheme == .dark ? 0.065 : 0.045))
+                        .overlay(
+                            Capsule()
+                                .strokeBorder(PureMacTheme.hairlineBorder(for: colorScheme), lineWidth: 0.65)
+                        )
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .focusEffectDisabled()
     }
 
     private func addWorkspaceFolder() {

@@ -87,9 +87,12 @@ public final class MenuBarController: NSObject {
 
     private func observeNextChange() {
         withObservationTracking {
-            _ = appState.menuBarDisplayMode
+            _ = appState.menuBarMetrics
             _ = appState.snapshot.memory.usedPercentage
             _ = appState.snapshot.memory.freeBytes
+            _ = appState.snapshot.cpu.totalPercent
+            _ = appState.snapshot.disk.availableBytes
+            _ = appState.snapshot.network.downloadBytesPerSec
             _ = appState.lastPurgeResult?.reclaimedBytes
             _ = appState.isPurgingRAM
             _ = appState.isSmartScanning
@@ -108,12 +111,10 @@ public final class MenuBarController: NSObject {
 
     private func updateStatusItemImage() {
         guard let button = statusItem?.button else { return }
-        let mem = appState.snapshot.memory
         let isBusy = appState.isPurgingRAM || appState.isSmartScanning || appState.isSmartCleaning || appState.isDeepScanning || appState.isDeepCleaning
         button.image = MenuBarStatusRenderer.render(
-            mode: appState.menuBarDisplayMode,
-            usedPercent: mem.usedPercentage,
-            freeBytes: mem.freeBytes,
+            metrics: appState.menuBarMetrics,
+            snapshot: appState.snapshot,
             fillLevel: smoothedFillLevel,
             phase: wavePhase,
             isActive: isBusy
@@ -283,12 +284,13 @@ public final class MenuBarController: NSObject {
 }
 
 /// Renders PureMac's live animated monochrome Liquid Orb (matching the in-app 3D Liquid RAM Sphere)
-/// with dual-layer sloshing waves + optically centered single-line macOS HIG telemetry (`83%` / `2.7 GB`).
+/// with dual-layer sloshing waves + customizable optically centered single-line macOS HIG telemetry.
 public enum MenuBarStatusRenderer {
+    private static let displayOrder: [MenuBarMetric] = [.cpu, .ramPercent, .freeRAM, .diskFree, .network]
+
     public static func render(
-        mode: MenuBarDisplayMode,
-        usedPercent: Double,
-        freeBytes: UInt64,
+        metrics: Set<MenuBarMetric>,
+        snapshot: SystemSnapshot,
         fillLevel: CGFloat = 0.62,
         phase: CGFloat = 0,
         isActive: Bool = false
@@ -296,30 +298,41 @@ public enum MenuBarStatusRenderer {
         let height: CGFloat = 22
         let orbDiameter: CGFloat = 15.2
         let radius: CGFloat = orbDiameter * 0.5
-        let clampedPct = min(100, max(0, usedPercent))
 
-        let metricText: String
-        switch mode {
-        case .iconOnly:
-            metricText = ""
-        case .ramPercent:
-            metricText = String(format: "%.0f%%", clampedPct)
-        case .freeRAM:
-            let gb = Double(freeBytes) / 1_073_741_824.0
-            metricText = gb >= 10 ? String(format: "%.0f GB", gb) : String(format: "%.1f GB", gb)
-        }
+        let activeList = displayOrder.filter { metrics.contains($0) }
+        let isMulti = activeList.count > 1
 
         let font = NSFont.monospacedDigitSystemFont(ofSize: 12.0, weight: .medium)
-        let textAttrs: [NSAttributedString.Key: Any] = [
+        let labelAttrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 10.5, weight: .semibold),
+            .foregroundColor: NSColor.black.withAlphaComponent(0.68)
+        ]
+        let valueAttrs: [NSAttributedString.Key: Any] = [
             .font: font,
             .foregroundColor: NSColor.black
         ]
-        let attrStr = NSAttributedString(string: metricText, attributes: textAttrs)
-        let textSize = attrStr.size()
+        let sepAttrs: [NSAttributedString.Key: Any] = [
+            .font: font,
+            .foregroundColor: NSColor.black.withAlphaComponent(0.38)
+        ]
 
+        let attrStr = NSMutableAttributedString()
+        for (idx, metric) in activeList.enumerated() {
+            if idx > 0 {
+                attrStr.append(NSAttributedString(string: " · ", attributes: sepAttrs))
+            }
+            let (prefix, value) = formattedSegment(for: metric, snapshot: snapshot, isMulti: isMulti)
+            if let prefix {
+                attrStr.append(NSAttributedString(string: "\(prefix) ", attributes: labelAttrs))
+            }
+            attrStr.append(NSAttributedString(string: value, attributes: valueAttrs))
+        }
+
+        let textSize = attrStr.size()
+        let isIconOnly = activeList.isEmpty
         let horizontalPad: CGFloat = 2
-        let spacing: CGFloat = 5.5
-        let totalWidth: CGFloat = mode == .iconOnly
+        let spacing: CGFloat = 6.0
+        let totalWidth: CGFloat = isIconOnly
             ? 22
             : ceil(horizontalPad + orbDiameter + spacing + textSize.width + horizontalPad)
 
@@ -328,7 +341,7 @@ public enum MenuBarStatusRenderer {
             ctx.setAllowsAntialiasing(true)
             ctx.setShouldAntialias(true)
 
-            let cx: CGFloat = mode == .iconOnly ? totalWidth * 0.5 : horizontalPad + radius
+            let cx: CGFloat = isIconOnly ? totalWidth * 0.5 : horizontalPad + radius
             let cy: CGFloat = height * 0.5
             let orbRect = CGRect(x: cx - radius, y: cy - radius, width: orbDiameter, height: orbDiameter)
             let innerRadius = radius - 0.85
@@ -340,13 +353,12 @@ public enum MenuBarStatusRenderer {
             ctx.clip()
 
             let clampedLevel = min(0.82, max(0.18, fillLevel))
-            // CoreGraphics flipped=false: y increases upward
             let waterY = (cy - innerRadius) + (innerRadius * 2) * clampedLevel
             let frontAmp: CGFloat = isActive ? 1.85 : 1.35
             let backAmp: CGFloat = isActive ? 1.55 : 1.15
             let steps = 22
 
-            // Back translucent wave (gives true 3D depth inside the monochrome orb)
+            // Back translucent wave
             let backWave = CGMutablePath()
             backWave.move(to: CGPoint(x: cx - radius, y: cy - radius))
             for i in 0...steps {
@@ -395,7 +407,7 @@ public enum MenuBarStatusRenderer {
             ctx.strokeEllipse(in: orbRect)
 
             // 3. Single-line optically centered metric text (exact capHeight center == height / 2)
-            if mode != .iconOnly {
+            if !isIconOnly {
                 let textX = horizontalPad + orbDiameter + spacing
                 let textY = (height - font.capHeight) * 0.5 + font.descender
                 attrStr.draw(at: CGPoint(x: textX, y: textY))
@@ -406,5 +418,41 @@ public enum MenuBarStatusRenderer {
 
         image.isTemplate = true
         return image
+    }
+
+    private static func formattedSegment(
+        for metric: MenuBarMetric,
+        snapshot: SystemSnapshot,
+        isMulti: Bool
+    ) -> (prefix: String?, value: String) {
+        switch metric {
+        case .cpu:
+            let pct = min(100, max(0, snapshot.cpu.totalPercent))
+            return ("CPU", String(format: "%.0f%%", pct))
+        case .ramPercent:
+            let pct = min(100, max(0, snapshot.memory.usedPercentage))
+            return (isMulti ? "RAM" : nil, String(format: "%.0f%%", pct))
+        case .freeRAM:
+            let gb = Double(snapshot.memory.freeBytes) / 1_073_741_824.0
+            let val = gb >= 10 ? String(format: "%.0f GB", gb) : String(format: "%.1f GB", gb)
+            return (isMulti ? "FREE" : nil, val)
+        case .diskFree:
+            let gb = Double(snapshot.disk.availableBytes) / 1_000_000_000.0
+            let val = gb >= 10 ? String(format: "%.0f GB", gb) : String(format: "%.1f GB", gb)
+            return ("SSD", val)
+        case .network:
+            let speed = formatCompactSpeed(snapshot.network.downloadBytesPerSec)
+            return (nil, "↓\(speed)")
+        }
+    }
+
+    private static func formatCompactSpeed(_ bytesPerSec: Double) -> String {
+        if bytesPerSec >= 1_048_576 {
+            return String(format: "%.1fM", bytesPerSec / 1_048_576)
+        } else if bytesPerSec >= 1024 {
+            return String(format: "%.0fK", bytesPerSec / 1024)
+        } else {
+            return String(format: "%.0fB", max(0, bytesPerSec))
+        }
     }
 }

@@ -39,6 +39,36 @@ public enum SidebarSection: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+public enum MenuBarMetric: String, CaseIterable, Identifiable, Sendable, Hashable {
+    case ramPercent
+    case freeRAM
+    case cpu
+    case diskFree
+    case network
+
+    public var id: String { rawValue }
+
+    public var titleKey: String {
+        switch self {
+        case .ramPercent: return "set.menubar.metric.ram"
+        case .freeRAM: return "set.menubar.metric.free_ram"
+        case .cpu: return "set.menubar.metric.cpu"
+        case .diskFree: return "set.menubar.metric.disk"
+        case .network: return "set.menubar.metric.network"
+        }
+    }
+
+    public var icon: SolarIconName {
+        switch self {
+        case .ramPercent: return .boltCircle
+        case .freeRAM: return .layers
+        case .cpu: return .cpuBolt
+        case .diskFree: return .ssdRound
+        case .network: return .wifiRouter
+        }
+    }
+}
+
 public enum MenuBarDisplayMode: String, CaseIterable, Identifiable, Sendable {
     case iconOnly
     case ramPercent
@@ -105,6 +135,25 @@ public final class AppState {
         didSet {
             UserDefaults.standard.set(menuBarDisplayMode.rawValue, forKey: "puremac.menuBarMode")
         }
+    }
+
+    public var menuBarMetrics: Set<MenuBarMetric> {
+        didSet {
+            let raw = menuBarMetrics.map(\.rawValue).sorted()
+            UserDefaults.standard.set(raw, forKey: "puremac.menuBarMetrics")
+        }
+    }
+
+    public func toggleMenuBarMetric(_ metric: MenuBarMetric) {
+        if menuBarMetrics.contains(metric) {
+            menuBarMetrics.remove(metric)
+        } else {
+            menuBarMetrics.insert(metric)
+        }
+    }
+
+    public func clearMenuBarMetrics() {
+        menuBarMetrics.removeAll()
     }
 
     // Smart Care State
@@ -179,11 +228,23 @@ public final class AppState {
             self.workspaceRoots = detected.isEmpty ? [home.appendingPathComponent("Workspace")] : detected
         }
 
+        let initialMode: MenuBarDisplayMode
         if let savedMode = UserDefaults.standard.string(forKey: "puremac.menuBarMode"),
            let parsed = MenuBarDisplayMode(rawValue: savedMode) {
-            self.menuBarDisplayMode = parsed
+            initialMode = parsed
         } else {
-            self.menuBarDisplayMode = .ramPercent
+            initialMode = .ramPercent
+        }
+        self.menuBarDisplayMode = initialMode
+
+        if let savedMetrics = UserDefaults.standard.stringArray(forKey: "puremac.menuBarMetrics") {
+            self.menuBarMetrics = Set(savedMetrics.compactMap(MenuBarMetric.init(rawValue:)))
+        } else {
+            switch initialMode {
+            case .iconOnly: self.menuBarMetrics = []
+            case .ramPercent: self.menuBarMetrics = [.ramPercent]
+            case .freeRAM: self.menuBarMetrics = [.freeRAM]
+            }
         }
 
         self.hasFullDiskAccess = fdaChecker.hasFullDiskAccess()
