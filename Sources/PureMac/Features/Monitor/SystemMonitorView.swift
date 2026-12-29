@@ -32,7 +32,7 @@ public struct SystemMonitorView: View {
             }
             .padding(.horizontal, 28)
             .padding(.top, 22)
-            .padding(.bottom, 28)
+            .padding(.bottom, 26)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .task {

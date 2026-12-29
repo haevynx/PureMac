@@ -156,7 +156,7 @@ public struct UninstallerView: View {
         }
         .padding(.horizontal, 28)
         .padding(.top, 22)
-        .padding(.bottom, 26)
+        .padding(.bottom, 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .task {
             if appState.installedApps.isEmpty && !appState.isScanningApps {

@@ -29,42 +29,21 @@ public struct DiskLensView: View {
             if let root = appState.diskRootNode {
                 resultsLayout(root: root)
             } else {
-                GeometryReader { geo in
-                    let isWide = geo.size.width >= 1420
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 20) {
-                            diskHeader
-
-                            if isWide {
-                                HStack(alignment: .top, spacing: 22) {
-                                    macStorageHeroColumn
-                                        .frame(width: min(450, geo.size.width * 0.34))
-
-                                    VStack(spacing: 20) {
-                                        if appState.isDiskScanning {
-                                            scanningProgressCard
-                                                .transition(.opacity)
-                                        } else {
-                                            quickScanSection
-                                        }
-                                    }
-                                    .frame(maxWidth: .infinity)
-                                }
-                            } else {
-                                macStorageOverviewCard
-                                if appState.isDiskScanning {
-                                    scanningProgressCard
-                                        .transition(.opacity)
-                                } else {
-                                    quickScanSection
-                                }
-                            }
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        diskHeader
+                        macStorageOverviewCard
+                        if appState.isDiskScanning {
+                            scanningProgressCard
+                                .transition(.opacity)
+                        } else {
+                            quickScanSection
                         }
-                        .padding(.horizontal, 28)
-                        .padding(.top, 22)
-                        .padding(.bottom, 28)
-                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    .padding(.horizontal, 28)
+                    .padding(.top, 22)
+                    .padding(.bottom, 26)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }
@@ -175,7 +154,7 @@ public struct DiskLensView: View {
         }
         .padding(.horizontal, 28)
         .padding(.top, 22)
-        .padding(.bottom, 26)
+        .padding(.bottom, 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
@@ -486,65 +465,6 @@ public struct DiskLensView: View {
             }
         } catch {
             appState.statusBannerError = error.localizedDescription
-        }
-    }
-
-    private var macStorageHeroColumn: some View {
-        let disk = appState.snapshot.disk
-        let usedPct = min(1.0, max(0.0, disk.usedPercentage / 100.0))
-        let isVI = appState.l10n.language == .vietnamese
-        return GlassCard(padding: 28) {
-            VStack(spacing: 18) {
-                RamMemory3DCoreView(
-                    usedPercentage: disk.usedPercentage,
-                    centerSubtitle: ByteFormatting.format(disk.availableBytes) + (isVI ? " trống" : " free"),
-                    isActive: appState.isDiskScanning,
-                    activeIcon: .ssdRound,
-                    size: 186
-                )
-
-                VStack(spacing: 6) {
-                    Text("Macintosh HD")
-                        .font(.system(size: 19, weight: .bold, design: .rounded))
-                    PillBadge(
-                        (isVI ? "Còn trống " : "Available ") + ByteFormatting.format(disk.availableBytes),
-                        color: PureMacTheme.emerald
-                    )
-                }
-
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color.primary.opacity(0.07))
-                        Capsule()
-                            .fill(PureMacTheme.primaryGradient)
-                            .frame(width: max(8, geo.size.width * usedPct))
-                            .animation(PureMacMotion.smooth, value: usedPct)
-                    }
-                }
-                .frame(height: 9)
-
-                VStack(spacing: 10) {
-                    diskStatRow(color: PureMacTheme.logoBlue, label: isVI ? "Đã sử dụng" : "Used", value: ByteFormatting.format(disk.usedBytes))
-                    Divider().opacity(0.35)
-                    diskStatRow(color: PureMacTheme.emerald, label: isVI ? "Dung lượng trống" : "Available", value: ByteFormatting.format(disk.availableBytes))
-                    Divider().opacity(0.35)
-                    diskStatRow(color: PureMacTheme.logoSky, label: isVI ? "Tổng dung lượng SSD" : "Total Capacity", value: ByteFormatting.format(disk.totalBytes))
-                }
-                .padding(.top, 4)
-            }
-        }
-    }
-
-    private func diskStatRow(color: Color, label: String, value: String) -> some View {
-        HStack {
-            HStack(spacing: 8) {
-                Circle().fill(color).frame(width: 8, height: 8)
-                Text(label).font(.system(size: 13)).foregroundStyle(.secondary)
-            }
-            Spacer()
-            Text(value)
-                .font(.system(size: 13.5, weight: .bold, design: .rounded))
-                .monospacedDigit()
         }
     }
 

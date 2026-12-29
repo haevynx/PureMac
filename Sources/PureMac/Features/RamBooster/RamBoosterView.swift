@@ -19,45 +19,42 @@ public struct RamBoosterView: View {
     }
 
     public var body: some View {
-        GeometryReader { geo in
-            let isWide = geo.size.width >= 1420
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    header
-                    RamLiveOverviewCard(appState: appState)
-                    if let result = appState.lastPurgeResult {
-                        purgeResultBanner(result)
-                    }
-
-                    FluidSegmentedControl(
-                        options: RamTab.allCases,
-                        selection: $selectedTab
-                    ) { tab in
-                        switch tab {
-                        case .processes: return appState.l10n.t("ram.tab.processes")
-                        case .maintenance: return appState.l10n.t("ram.tab.maintenance")
-                        case .launchAgents: return appState.l10n.t("ram.tab.launch")
-                        }
-                    }
-
-                    Group {
-                        switch selectedTab {
-                        case .processes:
-                            processesSection(isWide: isWide)
-                        case .maintenance:
-                            maintenanceSection
-                        case .launchAgents:
-                            launchAgentsSection
-                        }
-                    }
-                    .id(selectedTab)
-                    .transition(.opacity.combined(with: .offset(y: 4)))
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                header
+                RamLiveOverviewCard(appState: appState)
+                if let result = appState.lastPurgeResult {
+                    purgeResultBanner(result)
                 }
-                .padding(.horizontal, 28)
-                .padding(.top, 22)
-                .padding(.bottom, 28)
-                .frame(maxWidth: .infinity, alignment: .leading)
+
+                FluidSegmentedControl(
+                    options: RamTab.allCases,
+                    selection: $selectedTab
+                ) { tab in
+                    switch tab {
+                    case .processes: return appState.l10n.t("ram.tab.processes")
+                    case .maintenance: return appState.l10n.t("ram.tab.maintenance")
+                    case .launchAgents: return appState.l10n.t("ram.tab.launch")
+                    }
+                }
+
+                Group {
+                    switch selectedTab {
+                    case .processes:
+                        processesSection
+                    case .maintenance:
+                        maintenanceSection
+                    case .launchAgents:
+                        launchAgentsSection
+                    }
+                }
+                .id(selectedTab)
+                .transition(.opacity.combined(with: .offset(y: 4)))
             }
+            .padding(.horizontal, 28)
+            .padding(.top, 22)
+            .padding(.bottom, 26)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .task {
             if appState.processes.isEmpty || appState.maintenanceTasks.isEmpty {
@@ -128,29 +125,15 @@ public struct RamBoosterView: View {
         }
     }
 
-    @ViewBuilder
-    private func processesSection(isWide: Bool) -> some View {
+    private var processesSection: some View {
         let tierA = Array(appState.processes.filter { $0.tier == .headlessDaemon && !$0.isProtected }.prefix(15))
         let tierB = Array(appState.processes.filter { $0.tier == .interactiveRuntime && !$0.isProtected }.prefix(15))
         let tierC = Array(appState.processes.filter { ($0.tier == .heavyApp || $0.tier == .regular) && !$0.isProtected }.prefix(15))
 
-        if isWide {
-            HStack(alignment: .top, spacing: 18) {
-                VStack(alignment: .leading, spacing: 16) {
-                    processGroupCard(title: appState.l10n.t("ram.tier.headless"), icon: .codeSquare, tint: PureMacTheme.emerald, items: tierA)
-                    processGroupCard(title: appState.l10n.t("ram.tier.interactive"), icon: .smartphone, tint: PureMacTheme.violet, items: tierB)
-                }
-                .frame(maxWidth: .infinity)
-
-                processGroupCard(title: appState.l10n.t("ram.tier.heavy"), icon: .serverSquare, tint: PureMacTheme.accentStart, items: tierC)
-                    .frame(maxWidth: .infinity)
-            }
-        } else {
-            VStack(alignment: .leading, spacing: 16) {
-                processGroupCard(title: appState.l10n.t("ram.tier.headless"), icon: .codeSquare, tint: PureMacTheme.emerald, items: tierA)
-                processGroupCard(title: appState.l10n.t("ram.tier.interactive"), icon: .smartphone, tint: PureMacTheme.violet, items: tierB)
-                processGroupCard(title: appState.l10n.t("ram.tier.heavy"), icon: .serverSquare, tint: PureMacTheme.accentStart, items: tierC)
-            }
+        return VStack(alignment: .leading, spacing: 16) {
+            processGroupCard(title: appState.l10n.t("ram.tier.headless"), icon: .codeSquare, tint: PureMacTheme.emerald, items: tierA)
+            processGroupCard(title: appState.l10n.t("ram.tier.interactive"), icon: .smartphone, tint: PureMacTheme.violet, items: tierB)
+            processGroupCard(title: appState.l10n.t("ram.tier.heavy"), icon: .serverSquare, tint: PureMacTheme.accentStart, items: tierC)
         }
     }
 

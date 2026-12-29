@@ -12,58 +12,31 @@ public struct DashboardView: View {
 
     public var body: some View {
         GeometryReader { geo in
-            let isWide = geo.size.width >= 1420
-            let isTall = geo.size.height > 760
-
+            let isLargeWindow = geo.size.height > 760
             ScrollView {
-                if isWide {
-                    // Widescreen 2-Column Apple Stage (edge-to-edge balanced on 2K/4K/Fullscreen)
-                    HStack(alignment: .center, spacing: 28) {
-                        GlassCard(padding: 36) {
-                            centeredHeroStage(orbSize: min(280, max(236, geo.size.height * 0.28)))
-                        }
-                        .frame(minWidth: 460, maxWidth: geo.size.width * 0.44)
+                VStack(spacing: isLargeWindow ? 30 : 22) {
+                    Spacer(minLength: isLargeWindow ? 20 : 8)
 
-                        VStack(spacing: 18) {
-                            threeMetricCards(verticalStack: true)
+                    // Iconic CleanMyMac / Apple Liquid Glass Centered Hero Stage
+                    centeredHeroStage(orbSize: isLargeWindow ? 248 : 212)
 
-                            if let report = appState.smartCareReport {
-                                completionSummaryCard(report)
-                                    .transition(.opacity.combined(with: .offset(y: 6)))
-                            }
+                    // 3 Perfectly Aligned Metric Cards
+                    threeMetricCards
 
-                            if !appState.hasFullDiskAccess {
-                                fdaFooterNotice
-                            }
-                        }
-                        .frame(maxWidth: .infinity)
+                    if let report = appState.smartCareReport {
+                        completionSummaryCard(report)
+                            .transition(.opacity.combined(with: .offset(y: 6)))
                     }
-                    .padding(.horizontal, 32)
-                    .padding(.vertical, 28)
-                    .frame(maxWidth: .infinity, minHeight: geo.size.height)
-                } else {
-                    // Standard Window Centered Vertical Stage
-                    VStack(spacing: isTall ? 28 : 22) {
-                        Spacer(minLength: isTall ? 18 : 6)
 
-                        centeredHeroStage(orbSize: isTall ? 236 : 208)
-
-                        threeMetricCards(verticalStack: false)
-
-                        if let report = appState.smartCareReport {
-                            completionSummaryCard(report)
-                                .transition(.opacity.combined(with: .offset(y: 6)))
-                        }
-
-                        if !appState.hasFullDiskAccess {
-                            fdaFooterNotice
-                        }
-
-                        Spacer(minLength: isTall ? 36 : 14)
+                    // Subtle, balanced bottom hint if Full Disk Access is not yet granted
+                    if !appState.hasFullDiskAccess {
+                        fdaFooterNotice
                     }
-                    .padding(.horizontal, 28)
-                    .frame(maxWidth: .infinity, minHeight: geo.size.height)
+
+                    Spacer(minLength: isLargeWindow ? 44 : 16)
                 }
+                .padding(.horizontal, 28)
+                .frame(maxWidth: .infinity, minHeight: geo.size.height)
             }
         }
         .sheet(isPresented: $showingReviewSheet) {
@@ -249,66 +222,24 @@ public struct DashboardView: View {
         )
     }
 
-    @ViewBuilder
-    private func threeMetricCards(verticalStack: Bool) -> some View {
-        if verticalStack {
-            VStack(spacing: 16) {
-                diskMetricCard(expanded: true)
-                ramMetricCard(expanded: true)
-                speedMetricCard(expanded: true)
-            }
-        } else {
-            LazyVGrid(
-                columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)],
-                spacing: 16
-            ) {
-                diskMetricCard(expanded: false)
-                ramMetricCard(expanded: false)
-                speedMetricCard(expanded: false)
-            }
-        }
-    }
-
-    private func diskMetricCard(expanded: Bool) -> some View {
+    private var threeMetricCards: some View {
+        let mem = appState.snapshot.memory
         let disk = appState.snapshot.disk
-        let usedPct = min(1.0, max(0.0, disk.usedPercentage / 100.0))
-        return Button {
-            withAnimation(PureMacMotion.snappy) { appState.selectedSection = .deepClean }
-        } label: {
-            GlassCard(padding: expanded ? 22 : 18, interactive: true) {
-                VStack(alignment: .leading, spacing: expanded ? 12 : 14) {
-                    HStack {
-                        IconMedallion(.broom, color: PureMacTheme.logoBlue, size: expanded ? 42 : 38)
-                        if expanded {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(appState.l10n.t("dash.card.disk"))
-                                    .font(.system(size: 14, weight: .bold, design: .rounded))
-                                Text((appState.l10n.language == .vietnamese ? "Trống / " : "Free / ") + ByteFormatting.format(disk.totalBytes))
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(.secondary)
-                            }
+        return LazyVGrid(
+            columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)],
+            spacing: 16
+        ) {
+            // Card 1: Disk Junk (Logo Blue)
+            Button {
+                withAnimation(PureMacMotion.snappy) { appState.selectedSection = .deepClean }
+            } label: {
+                GlassCard(padding: 18, interactive: true) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        HStack {
+                            IconMedallion(.broom, color: PureMacTheme.logoBlue, size: 38)
+                            Spacer()
+                            SolarIconView(.chevronRight, size: 14, color: .secondary)
                         }
-                        Spacer()
-                        if expanded {
-                            if let plan = appState.smartCarePlan {
-                                AnimatedBytesText(bytes: plan.totalReclaimableDiskBytes, font: .system(size: 24, weight: .bold, design: .rounded))
-                                    .foregroundStyle(PureMacTheme.logoBlue)
-                            } else {
-                                AnimatedBytesText(bytes: disk.availableBytes, font: .system(size: 24, weight: .bold, design: .rounded))
-                            }
-                        }
-                        SolarIconView(.chevronRight, size: 14, color: .secondary)
-                    }
-
-                    if expanded {
-                        GeometryReader { g in
-                            ZStack(alignment: .leading) {
-                                Capsule().fill(Color.primary.opacity(0.065))
-                                Capsule().fill(PureMacTheme.primaryGradient).frame(width: max(8, g.size.width * usedPct))
-                            }
-                        }
-                        .frame(height: 7)
-                    } else {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(appState.l10n.t("dash.card.disk"))
                                 .font(.system(size: 12.5, weight: .semibold))
@@ -329,57 +260,23 @@ public struct DashboardView: View {
                             }
                         }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
-        }
-        .buttonStyle(.plain)
-        .focusEffectDisabled()
-    }
+            .buttonStyle(.plain)
+            .focusEffectDisabled()
 
-    private func ramMetricCard(expanded: Bool) -> some View {
-        let mem = appState.snapshot.memory
-        let total = max(1.0, Double(mem.totalBytes))
-        return Button {
-            withAnimation(PureMacMotion.snappy) { appState.selectedSection = .ramBooster }
-        } label: {
-            GlassCard(padding: expanded ? 22 : 18, interactive: true) {
-                VStack(alignment: .leading, spacing: expanded ? 12 : 14) {
-                    HStack {
-                        IconMedallion(.boltCircle, color: PureMacTheme.logoSky, size: expanded ? 42 : 38)
-                        if expanded {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(appState.l10n.t("dash.card.ram"))
-                                    .font(.system(size: 14, weight: .bold, design: .rounded))
-                                Text((appState.l10n.language == .vietnamese ? "Cache có thể xả: " : "Purgeable cache: ") + ByteFormatting.formatMemory(mem.cachedBytes))
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(.secondary)
-                            }
+            // Card 2: RAM & Daemons (Logo Sky)
+            Button {
+                withAnimation(PureMacMotion.snappy) { appState.selectedSection = .ramBooster }
+            } label: {
+                GlassCard(padding: 18, interactive: true) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        HStack {
+                            IconMedallion(.boltCircle, color: PureMacTheme.logoSky, size: 38)
+                            Spacer()
+                            PillBadge(pressureTitle(mem.pressureLevel), color: pressureColor(mem.pressureLevel))
                         }
-                        Spacer()
-                        if expanded {
-                            Text(ByteFormatting.formatMemory(mem.usedBytes) + " / " + ByteFormatting.formatMemory(mem.totalBytes))
-                                .font(.system(size: 20, weight: .bold, design: .rounded))
-                                .monospacedDigit()
-                        }
-                        PillBadge(pressureTitle(mem.pressureLevel), color: pressureColor(mem.pressureLevel))
-                    }
-
-                    if expanded {
-                        GeometryReader { g in
-                            HStack(spacing: 2) {
-                                Capsule().fill(PureMacTheme.accentStart).frame(width: max(4, g.size.width * Double(mem.activeBytes) / total))
-                                Capsule().fill(PureMacTheme.amber).frame(width: max(4, g.size.width * Double(mem.wiredBytes) / total))
-                                Capsule().fill(PureMacTheme.violet).frame(width: max(4, g.size.width * Double(mem.compressedBytes) / total))
-                                Capsule().fill(PureMacTheme.cyan).frame(width: max(4, g.size.width * Double(mem.cachedBytes) / total))
-                                Spacer(minLength: 0)
-                            }
-                            .frame(height: 7)
-                            .padding(1)
-                            .background(Color.primary.opacity(0.065), in: Capsule())
-                        }
-                        .frame(height: 9)
-                    } else {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(appState.l10n.t("dash.card.ram"))
                                 .font(.system(size: 12.5, weight: .semibold))
@@ -395,52 +292,23 @@ public struct DashboardView: View {
                                 .lineLimit(1)
                         }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
-        }
-        .buttonStyle(.plain)
-        .focusEffectDisabled()
-    }
+            .buttonStyle(.plain)
+            .focusEffectDisabled()
 
-    private func speedMetricCard(expanded: Bool) -> some View {
-        let mem = appState.snapshot.memory
-        let cpuPct = min(1.0, max(0.0, appState.snapshot.cpu.totalPercent / 100.0))
-        return Button {
-            withAnimation(PureMacMotion.snappy) { appState.selectedSection = .monitor }
-        } label: {
-            GlassCard(padding: expanded ? 22 : 18, interactive: true) {
-                VStack(alignment: .leading, spacing: expanded ? 12 : 14) {
-                    HStack {
-                        IconMedallion(.cpuBolt, color: PureMacTheme.logoAqua, size: expanded ? 42 : 38)
-                        if expanded {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(appState.l10n.t("dash.card.speed"))
-                                    .font(.system(size: 14, weight: .bold, design: .rounded))
-                                Text("Swap: " + ByteFormatting.formatMemory(mem.swapUsedBytes) + " • \(appState.snapshot.cpu.perCorePercents.count) cores")
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(.secondary)
-                            }
+            // Card 3: Speed & Maintenance (Logo Aqua)
+            Button {
+                withAnimation(PureMacMotion.snappy) { appState.selectedSection = .monitor }
+            } label: {
+                GlassCard(padding: 18, interactive: true) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        HStack {
+                            IconMedallion(.cpuBolt, color: PureMacTheme.logoAqua, size: 38)
+                            Spacer()
+                            SolarIconView(.chevronRight, size: 14, color: .secondary)
                         }
-                        Spacer()
-                        if expanded {
-                            Text(String(format: "CPU %.1f%%", appState.snapshot.cpu.totalPercent))
-                                .font(.system(size: 22, weight: .bold, design: .rounded))
-                                .monospacedDigit()
-                        }
-                        SolarIconView(.chevronRight, size: 14, color: .secondary)
-                    }
-
-                    if expanded {
-                        GeometryReader { g in
-                            ZStack(alignment: .leading) {
-                                Capsule().fill(Color.primary.opacity(0.065))
-                                Capsule().fill(LinearGradient(colors: [PureMacTheme.logoAqua, PureMacTheme.emerald], startPoint: .leading, endPoint: .trailing))
-                                    .frame(width: max(8, g.size.width * cpuPct))
-                            }
-                        }
-                        .frame(height: 7)
-                    } else {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(appState.l10n.t("dash.card.speed"))
                                 .font(.system(size: 12.5, weight: .semibold))
@@ -462,12 +330,12 @@ public struct DashboardView: View {
                             }
                         }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .buttonStyle(.plain)
+            .focusEffectDisabled()
         }
-        .buttonStyle(.plain)
-        .focusEffectDisabled()
     }
 
     private var fdaFooterNotice: some View {
