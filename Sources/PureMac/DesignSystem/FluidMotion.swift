@@ -12,7 +12,7 @@ public enum PureMacMotion {
     }
 }
 
-/// Unified continuous-corner segmented control (12pt outer track, 9pt inner sliding thumb — zero Capsule mismatch).
+/// Apple Design full-pill Capsule segmented control with smooth matchedGeometryEffect gliding thumb.
 public struct FluidSegmentedControl<Option: Hashable & Identifiable>: View {
     public let options: [Option]
     @Binding public var selection: Option
@@ -42,21 +42,21 @@ public struct FluidSegmentedControl<Option: Hashable & Identifiable>: View {
                     Text(label(option))
                         .font(.system(size: 12.5, weight: isSelected ? .semibold : .medium))
                         .foregroundStyle(isSelected ? .primary : .secondary)
-                        .padding(.horizontal, 14)
+                        .padding(.horizontal, 15)
                         .padding(.vertical, 7)
                         .background {
                             if isSelected {
-                                RoundedRectangle(cornerRadius: PureMacRadius.control - 1, style: .continuous)
+                                Capsule()
                                     .fill(PureMacTheme.cardSurface(for: colorScheme))
                                     .overlay(
-                                        RoundedRectangle(cornerRadius: PureMacRadius.control - 1, style: .continuous)
+                                        Capsule()
                                             .strokeBorder(PureMacTheme.hairlineBorder(for: colorScheme), lineWidth: 0.6)
                                     )
-                                    .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.28 : 0.07), radius: 4, y: 1.5)
+                                    .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.28 : 0.07), radius: 5, y: 1.5)
                                     .matchedGeometryEffect(id: "fluid-segment-thumb", in: pillNamespace)
                             }
                         }
-                        .contentShape(RoundedRectangle(cornerRadius: PureMacRadius.control - 1, style: .continuous))
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .focusEffectDisabled()
@@ -64,10 +64,10 @@ public struct FluidSegmentedControl<Option: Hashable & Identifiable>: View {
         }
         .padding(4)
         .background(
-            RoundedRectangle(cornerRadius: PureMacRadius.panel, style: .continuous)
+            Capsule()
                 .fill(Color.primary.opacity(colorScheme == .dark ? 0.08 : 0.048))
                 .overlay(
-                    RoundedRectangle(cornerRadius: PureMacRadius.panel, style: .continuous)
+                    Capsule()
                         .strokeBorder(PureMacTheme.hairlineBorder(for: colorScheme), lineWidth: 0.5)
                 )
         )
@@ -77,13 +77,19 @@ public struct FluidSegmentedControl<Option: Hashable & Identifiable>: View {
 public struct HoverRowModifier: ViewModifier {
     @State private var isHovered = false
     let cornerRadius: CGFloat
+    let isCapsule: Bool
 
     public func body(content: Content) -> some View {
         content
-            .background(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(PureMacTheme.logoBlue.opacity(isHovered ? 0.065 : 0.0))
-            )
+            .background {
+                if isCapsule {
+                    Capsule()
+                        .fill(PureMacTheme.logoBlue.opacity(isHovered ? 0.075 : 0.0))
+                } else {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .fill(PureMacTheme.logoBlue.opacity(isHovered ? 0.06 : 0.0))
+                }
+            }
             .animation(PureMacMotion.tactile, value: isHovered)
             .onHover { hovering in
                 isHovered = hovering
@@ -93,6 +99,10 @@ public struct HoverRowModifier: ViewModifier {
 
 public extension View {
     func hoverRow(cornerRadius: CGFloat = PureMacRadius.control) -> some View {
-        modifier(HoverRowModifier(cornerRadius: cornerRadius))
+        modifier(HoverRowModifier(cornerRadius: cornerRadius, isCapsule: false))
+    }
+
+    func hoverPill() -> some View {
+        modifier(HoverRowModifier(cornerRadius: 0, isCapsule: true))
     }
 }

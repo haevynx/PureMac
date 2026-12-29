@@ -137,10 +137,7 @@ public struct MenuBarPopoverView: View {
                 } label: {
                     SolarIconView(.power, size: 15, color: .secondary)
                         .frame(width: 28, height: 28)
-                        .background(
-                            RoundedRectangle(cornerRadius: PureMacRadius.compact, style: .continuous)
-                                .fill(Color.primary.opacity(0.06))
-                        )
+                        .background(Circle().fill(Color.primary.opacity(0.06)))
                 }
                 .buttonStyle(.plain)
                 .focusEffectDisabled()

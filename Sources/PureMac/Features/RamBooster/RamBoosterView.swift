@@ -51,9 +51,11 @@ public struct RamBoosterView: View {
                 .id(selectedTab)
                 .transition(.opacity.combined(with: .offset(y: 4)))
             }
-            .padding(.horizontal, 26)
-            .padding(.top, 22)
-            .padding(.bottom, 26)
+            .frame(maxWidth: 980, alignment: .leading)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 28)
+            .padding(.top, 24)
+            .padding(.bottom, 28)
         }
         .task {
             if appState.processes.isEmpty || appState.maintenanceTasks.isEmpty {

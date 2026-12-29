@@ -2,7 +2,7 @@ import AppKit
 import PureMacCore
 import SwiftUI
 
-/// Mole-Desktop inspired horizontal top navigation shell with 100% Apple SwiftUI craft & logo-matched palette.
+/// Mathematically centered Apple-Design horizontal top navigation shell (Mole-inspired, 100% Capsule pills).
 public struct MainWindowView: View {
     @Bindable var appState: AppState
     @Namespace private var topNavNS
@@ -46,76 +46,79 @@ public struct MainWindowView: View {
             }
         }
         .ignoresSafeArea(.container, edges: .top)
-        .frame(minWidth: 980, minHeight: 660)
+        .frame(minWidth: 1020, minHeight: 680)
         .onAppear {
             SolarIconCache.shared.prewarmAll()
         }
     }
 
     private var topNavigationBar: some View {
-        HStack(spacing: 12) {
-            // Left: space for native macOS traffic lights + crisp PureMac brand lockup
-            HStack(spacing: 8) {
-                if let img = Self.cachedBrandIcon {
-                    Image(nsImage: img)
-                        .resizable()
-                        .interpolation(.high)
-                        .frame(width: 26, height: 26)
+        ZStack {
+            // Left & Right edge controls
+            HStack {
+                HStack(spacing: 8) {
+                    if let img = Self.cachedBrandIcon {
+                        Image(nsImage: img)
+                            .resizable()
+                            .interpolation(.high)
+                            .frame(width: 24, height: 24)
+                    }
+                    Text("PureMac")
+                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .foregroundStyle(.primary)
                 }
-                Text("PureMac")
-                    .font(.system(size: 14, weight: .bold, design: .rounded))
-                    .foregroundStyle(.primary)
+                .padding(.leading, 78)
+
+                Spacer()
+
+                HStack(spacing: 8) {
+                    TopBarTelemetryChip(appState: appState)
+
+                    let isSettings = appState.selectedSection == .settings
+                    Button {
+                        withAnimation(PureMacMotion.snappy) {
+                            appState.selectedSection = .settings
+                        }
+                    } label: {
+                        SolarIconView(.settings, size: 16, color: isSettings ? .white : .secondary)
+                            .frame(width: 34, height: 34)
+                            .background {
+                                Circle()
+                                    .fill(
+                                        isSettings
+                                            ? AnyShapeStyle(PureMacTheme.primaryGradient)
+                                            : AnyShapeStyle(Color.primary.opacity(colorScheme == .dark ? 0.08 : 0.048))
+                                    )
+                                    .overlay(
+                                        Circle()
+                                            .strokeBorder(isSettings ? Color.clear : PureMacTheme.hairlineBorder(for: colorScheme), lineWidth: 0.6)
+                                    )
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .focusEffectDisabled()
+                    .help(appState.l10n.t("nav.settings"))
+                }
+                .padding(.trailing, 18)
             }
-            .padding(.leading, 76) // Clear native red/yellow/green window controls cleanly
 
-            Spacer(minLength: 10)
-
-            // Center: Mole-style horizontal navigation bar with smooth matchedGeometryEffect indicator
-            HStack(spacing: 3) {
+            // Dead-center Apple Design floating Capsule Navigation Pill
+            HStack(spacing: 2) {
                 ForEach(Self.primarySections) { section in
                     topNavButton(section)
                 }
             }
             .padding(4)
             .background(
-                RoundedRectangle(cornerRadius: PureMacRadius.panel, style: .continuous)
+                Capsule()
                     .fill(Color.primary.opacity(colorScheme == .dark ? 0.08 : 0.045))
                     .overlay(
-                        RoundedRectangle(cornerRadius: PureMacRadius.panel, style: .continuous)
+                        Capsule()
                             .strokeBorder(PureMacTheme.hairlineBorder(for: colorScheme), lineWidth: 0.6)
                     )
             )
-
-            Spacer(minLength: 10)
-
-            // Right: isolated live RAM/Disk compact chip + Settings gear
-            HStack(spacing: 8) {
-                TopBarTelemetryChip(appState: appState)
-
-                let isSettings = appState.selectedSection == .settings
-                Button {
-                    withAnimation(PureMacMotion.snappy) {
-                        appState.selectedSection = .settings
-                    }
-                } label: {
-                    SolarIconView(.settings, size: 17, color: isSettings ? .white : .secondary)
-                        .frame(width: 32, height: 32)
-                        .background {
-                            RoundedRectangle(cornerRadius: PureMacRadius.control, style: .continuous)
-                                .fill(isSettings ? AnyShapeStyle(PureMacTheme.primaryGradient) : AnyShapeStyle(Color.primary.opacity(colorScheme == .dark ? 0.07 : 0.045)))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: PureMacRadius.control, style: .continuous)
-                                        .strokeBorder(isSettings ? Color.clear : PureMacTheme.hairlineBorder(for: colorScheme), lineWidth: 0.6)
-                                )
-                        }
-                }
-                .buttonStyle(.plain)
-                .focusEffectDisabled()
-                .help(appState.l10n.t("nav.settings"))
-            }
-            .padding(.trailing, 16)
         }
-        .frame(height: 58)
+        .frame(height: 54)
         .background(PureMacTheme.headerBackground(for: colorScheme))
         .background(.ultraThinMaterial)
     }
@@ -131,7 +134,7 @@ public struct MainWindowView: View {
             HStack(spacing: 6) {
                 SolarIconView(
                     section.icon,
-                    size: 16,
+                    size: 15,
                     color: isSelected ? .white : PureMacTheme.logoBlue
                 )
                 Text(appState.l10n.t(section.titleKey))
@@ -139,18 +142,18 @@ public struct MainWindowView: View {
                     .foregroundStyle(isSelected ? .white : .primary)
                     .lineLimit(1)
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 13)
             .padding(.vertical, 7)
             .background {
                 if isSelected {
-                    RoundedRectangle(cornerRadius: PureMacRadius.control - 1, style: .continuous)
+                    Capsule()
                         .fill(PureMacTheme.primaryGradient)
-                        .shadow(color: PureMacTheme.logoBlue.opacity(0.26), radius: 6, y: 2)
+                        .shadow(color: PureMacTheme.logoBlue.opacity(0.28), radius: 6, y: 2)
                         .matchedGeometryEffect(id: "top-nav-active", in: topNavNS)
                 }
             }
-            .hoverRow(cornerRadius: PureMacRadius.control - 1)
-            .contentShape(RoundedRectangle(cornerRadius: PureMacRadius.control - 1, style: .continuous))
+            .hoverPill()
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .focusEffectDisabled()
@@ -206,7 +209,6 @@ public struct MainWindowView: View {
     }
 }
 
-/// Isolated compact live RAM/Disk status badge in top-right header (never causes top nav buttons to re-render).
 private struct TopBarTelemetryChip: View {
     let appState: AppState
     @Environment(\.colorScheme) private var colorScheme
@@ -235,13 +237,13 @@ private struct TopBarTelemetryChip: View {
                 .monospacedDigit()
                 .contentTransition(.numericText())
         }
-        .padding(.horizontal, 10)
-        .frame(height: 32)
+        .padding(.horizontal, 12)
+        .frame(height: 34)
         .background(
-            RoundedRectangle(cornerRadius: PureMacRadius.control, style: .continuous)
-                .fill(Color.primary.opacity(colorScheme == .dark ? 0.07 : 0.045))
+            Capsule()
+                .fill(Color.primary.opacity(colorScheme == .dark ? 0.08 : 0.048))
                 .overlay(
-                    RoundedRectangle(cornerRadius: PureMacRadius.control, style: .continuous)
+                    Capsule()
                         .strokeBorder(PureMacTheme.hairlineBorder(for: colorScheme), lineWidth: 0.6)
                 )
         )

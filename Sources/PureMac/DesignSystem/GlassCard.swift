@@ -9,7 +9,7 @@ public struct GlassCard<Content: View>: View {
     private let content: Content
 
     public init(
-        padding: CGFloat = 18,
+        padding: CGFloat = 20,
         cornerRadius: CGFloat = PureMacRadius.card,
         interactive: Bool = false,
         @ViewBuilder content: () -> Content
@@ -37,14 +37,14 @@ public struct GlassCard<Content: View>: View {
                     }
                     .shadow(
                         color: Color(red: 0.02, green: 0.08, blue: 0.22).opacity(
-                            colorScheme == .dark ? (isHovered ? 0.32 : 0.22) : (isHovered ? 0.08 : 0.04)
+                            colorScheme == .dark ? (isHovered ? 0.34 : 0.22) : (isHovered ? 0.085 : 0.04)
                         ),
-                        radius: isHovered ? 12 : 6,
+                        radius: isHovered ? 14 : 8,
                         x: 0,
-                        y: isHovered ? 4 : 2
+                        y: isHovered ? 5 : 2
                     )
             }
-            .scaleEffect(interactive && isHovered ? 1.008 : 1.0)
+            .scaleEffect(interactive && isHovered ? 1.01 : 1.0)
             .animation(PureMacMotion.snappy, value: isHovered)
             .onHover { hovering in
                 if interactive {
@@ -54,7 +54,29 @@ public struct GlassCard<Content: View>: View {
     }
 }
 
-/// Consistent continuous-corner status badge (8pt squircle, matching all compact controls).
+/// Circular soft icon medallion for consistent Apple card headers.
+public struct IconMedallion: View {
+    private let icon: SolarIconName
+    private let color: Color
+    private let size: CGFloat
+
+    public init(_ icon: SolarIconName, color: Color = PureMacTheme.logoBlue, size: CGFloat = 40) {
+        self.icon = icon
+        self.color = color
+        self.size = size
+    }
+
+    public var body: some View {
+        ZStack {
+            Circle()
+                .fill(color.opacity(0.12))
+            SolarIconView(icon, size: size * 0.52, color: color)
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+/// Consistent full-pill Capsule badge across the entire app.
 public struct PillBadge: View {
     private let text: String
     private let color: Color
@@ -76,16 +98,13 @@ public struct PillBadge: View {
                 .foregroundStyle(color)
                 .lineLimit(1)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3.5)
-        .background(
-            RoundedRectangle(cornerRadius: PureMacRadius.compact, style: .continuous)
-                .fill(color.opacity(0.12))
-        )
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4.5)
+        .background(color.opacity(0.12), in: Capsule())
     }
 }
 
-/// Unified Primary CTA button (10pt continuous squircle, Logo Sapphire -> Sky -> Aqua gradient).
+/// Unified Apple Design Primary CTA — smooth full Capsule with Logo Sapphire -> Sky -> Aqua gradient.
 public struct PrimaryGlassButtonStyle: ButtonStyle {
     private let gradient: LinearGradient
 
@@ -106,22 +125,22 @@ public struct PrimaryGlassButtonStyle: ButtonStyle {
             configuration.label
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.white)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 9)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 9.5)
                 .background {
-                    RoundedRectangle(cornerRadius: PureMacRadius.control, style: .continuous)
+                    Capsule()
                         .fill(gradient)
                         .overlay(
-                            RoundedRectangle(cornerRadius: PureMacRadius.control, style: .continuous)
-                                .fill(Color.white.opacity(isHovered ? 0.12 : 0.0))
+                            Capsule()
+                                .fill(Color.white.opacity(isHovered ? 0.13 : 0.0))
                         )
                         .shadow(
-                            color: PureMacTheme.logoBlue.opacity(configuration.isPressed ? 0.14 : (isHovered ? 0.30 : 0.20)),
-                            radius: isHovered ? 10 : 6,
-                            y: configuration.isPressed ? 1 : 2.5
+                            color: PureMacTheme.logoBlue.opacity(configuration.isPressed ? 0.14 : (isHovered ? 0.34 : 0.22)),
+                            radius: isHovered ? 12 : 7,
+                            y: configuration.isPressed ? 1.5 : 3
                         )
                 }
-                .scaleEffect(configuration.isPressed ? 0.975 : 1.0)
+                .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
                 .animation(PureMacMotion.tactile, value: configuration.isPressed)
                 .animation(PureMacMotion.snappy, value: isHovered)
                 .onHover { isHovered = $0 }
@@ -129,7 +148,7 @@ public struct PrimaryGlassButtonStyle: ButtonStyle {
     }
 }
 
-/// Unified Secondary button (10pt continuous squircle, matching exact card/control geometry).
+/// Unified Apple Design Secondary CTA — crisp full Capsule matching primary buttons seamlessly.
 public struct SecondaryGlassButtonStyle: ButtonStyle {
     @Environment(\.colorScheme) private var colorScheme
 
@@ -148,26 +167,31 @@ public struct SecondaryGlassButtonStyle: ButtonStyle {
             configuration.label
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(.primary)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8.5)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 9)
                 .background {
-                    RoundedRectangle(cornerRadius: PureMacRadius.control, style: .continuous)
+                    Capsule()
                         .fill(
                             isHovered
-                                ? PureMacTheme.logoBlue.opacity(colorScheme == .dark ? 0.16 : 0.09)
-                                : PureMacTheme.cardSurface(for: colorScheme).opacity(colorScheme == .dark ? 0.9 : 0.95)
+                                ? PureMacTheme.logoBlue.opacity(colorScheme == .dark ? 0.18 : 0.09)
+                                : PureMacTheme.cardSurface(for: colorScheme)
                         )
                         .overlay(
-                            RoundedRectangle(cornerRadius: PureMacRadius.control, style: .continuous)
+                            Capsule()
                                 .strokeBorder(
                                     isHovered
-                                        ? PureMacTheme.logoBlue.opacity(0.35)
+                                        ? PureMacTheme.logoBlue.opacity(0.38)
                                         : PureMacTheme.hairlineBorder(for: colorScheme, emphasized: true),
                                     lineWidth: 0.75
                                 )
                         )
+                        .shadow(
+                            color: Color.black.opacity(colorScheme == .dark ? 0.18 : 0.03),
+                            radius: 4,
+                            y: 1.5
+                        )
                 }
-                .scaleEffect(configuration.isPressed ? 0.975 : 1.0)
+                .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
                 .animation(PureMacMotion.tactile, value: configuration.isPressed)
                 .animation(PureMacMotion.snappy, value: isHovered)
                 .onHover { isHovered = $0 }
@@ -175,7 +199,7 @@ public struct SecondaryGlassButtonStyle: ButtonStyle {
     }
 }
 
-/// Compact inline action button (8pt continuous squircle — replaces inconsistent system `.bordered` buttons!).
+/// Compact inline action pill — full Capsule for small buttons (`Dừng`, filter chips, breadcrumbs).
 public struct CompactGlassButtonStyle: ButtonStyle {
     private let isActive: Bool
     private let tint: Color
@@ -201,17 +225,17 @@ public struct CompactGlassButtonStyle: ButtonStyle {
             configuration.label
                 .font(.system(size: 12, weight: isActive ? .semibold : .medium))
                 .foregroundStyle(isActive ? .white : .primary)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 5.5)
                 .background {
-                    RoundedRectangle(cornerRadius: PureMacRadius.compact, style: .continuous)
+                    Capsule()
                         .fill(
                             isActive
                                 ? AnyShapeStyle(PureMacTheme.primaryGradient)
                                 : AnyShapeStyle(isHovered ? tint.opacity(0.11) : Color.primary.opacity(colorScheme == .dark ? 0.08 : 0.05))
                         )
                         .overlay(
-                            RoundedRectangle(cornerRadius: PureMacRadius.compact, style: .continuous)
+                            Capsule()
                                 .strokeBorder(
                                     isActive ? Color.clear : PureMacTheme.hairlineBorder(for: colorScheme),
                                     lineWidth: 0.6
