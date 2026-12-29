@@ -52,7 +52,7 @@ public struct RamBoosterView: View {
                 .transition(.opacity.combined(with: .offset(y: 4)))
             }
             .padding(.horizontal, 26)
-            .padding(.top, 36)
+            .padding(.top, 22)
             .padding(.bottom, 26)
         }
         .task {
@@ -181,8 +181,8 @@ public struct RamBoosterView: View {
                             Button(appState.l10n.t("ram.stop")) {
                                 Task { await appState.stopProcess(proc, forceKill: false) }
                             }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
+                            .buttonStyle(CompactGlassButtonStyle())
+                            .focusEffectDisabled()
 
                             Button {
                                 processToForceKill = proc
@@ -190,6 +190,7 @@ public struct RamBoosterView: View {
                                 SolarIconView(.closeCircle, size: 15, color: PureMacTheme.coral)
                             }
                             .buttonStyle(.plain)
+                            .focusEffectDisabled()
                             .help(appState.l10n.t("ram.force_kill"))
                         }
                         .padding(.vertical, 4)

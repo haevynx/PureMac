@@ -20,7 +20,7 @@ public struct DashboardView: View {
                 }
             }
             .padding(.horizontal, 26)
-            .padding(.top, 36)
+            .padding(.top, 22)
             .padding(.bottom, 26)
         }
         .sheet(isPresented: $showingReviewSheet) {
@@ -119,20 +119,17 @@ public struct DashboardView: View {
                                     SolarIconView(.tuning, size: 15, color: .primary)
                                     Text(appState.l10n.t("dash.review_details"))
                                 }
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 9)
-                                .background(Color.primary.opacity(0.07), in: Capsule())
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(SecondaryGlassButtonStyle())
+                            .focusEffectDisabled()
 
                             Button {
                                 Task { await appState.runSmartScan() }
                             } label: {
-                                SolarIconView(.refresh, size: 16, color: .secondary)
-                                    .padding(9)
-                                    .background(Color.primary.opacity(0.06), in: Circle())
+                                SolarIconView(.refresh, size: 15, color: .secondary)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(SecondaryGlassButtonStyle())
+                            .focusEffectDisabled()
                             .disabled(appState.isSmartScanning || appState.isSmartCleaning)
                             let _ = plan
                         } else {
@@ -306,7 +303,8 @@ public struct DashboardView: View {
                 Button(appState.l10n.t("common.confirm")) {
                     showingReviewSheet = false
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(PrimaryGlassButtonStyle())
+                .focusEffectDisabled()
             }
             .padding(18)
 

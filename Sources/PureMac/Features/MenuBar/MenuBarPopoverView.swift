@@ -114,27 +114,21 @@ public struct MenuBarPopoverView: View {
                     Task { await appState.runSmartScan() }
                 } label: {
                     HStack(spacing: 5) {
-                        SolarIconView(.starsMinimalistic, size: 14, color: PureMacTheme.accentStart)
+                        SolarIconView(.starsMinimalistic, size: 14, color: PureMacTheme.logoBlue)
                         Text(appState.l10n.t("menu.quick_scan"))
                     }
-                    .font(.system(size: 12, weight: .semibold))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(PureMacTheme.accentStart.opacity(0.12), in: Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(CompactGlassButtonStyle())
+                .focusEffectDisabled()
 
                 Button {
                     openWindow(id: "main")
                     NSApp.activate(ignoringOtherApps: true)
                 } label: {
                     Text(appState.l10n.t("menu.open_app"))
-                        .font(.system(size: 12, weight: .medium))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(Color.primary.opacity(0.07), in: Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(CompactGlassButtonStyle())
+                .focusEffectDisabled()
 
                 Spacer()
 
@@ -142,10 +136,14 @@ public struct MenuBarPopoverView: View {
                     NSApp.terminate(nil)
                 } label: {
                     SolarIconView(.power, size: 15, color: .secondary)
-                        .padding(6)
-                        .background(Color.primary.opacity(0.06), in: Circle())
+                        .frame(width: 28, height: 28)
+                        .background(
+                            RoundedRectangle(cornerRadius: PureMacRadius.compact, style: .continuous)
+                                .fill(Color.primary.opacity(0.06))
+                        )
                 }
                 .buttonStyle(.plain)
+                .focusEffectDisabled()
                 .help(appState.l10n.t("menu.quit"))
             }
         }

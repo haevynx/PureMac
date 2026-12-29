@@ -1,65 +1,89 @@
 import SwiftUI
 
+/// Strict concentric continuous-corner radius scale (matches macOS squircle geometry everywhere).
+/// Eliminates mixing full Capsule pills next to sharp rectangular bordered buttons.
+public enum PureMacRadius {
+    public static let card: CGFloat = 16      // Outer cards & glass panels
+    public static let panel: CGFloat = 12     // Navigation dock, segmented tracks, inset panels
+    public static let control: CGFloat = 10   // Primary/Secondary buttons, active tabs, selected rows
+    public static let compact: CGFloat = 8    // Compact inline buttons, filter chips, badges
+}
+
 public enum PureMacTheme {
-    // Unified Apple System Blue visual identity — crisp, cohesive, restrained across every screen
-    public static let accentStart = Color(red: 0.0, green: 0.478, blue: 1.0)      // #007AFF Apple System Blue
-    public static let accentEnd = Color(red: 0.055, green: 0.647, blue: 0.914)    // #0EA5E9 Refined Sky
+    // Exact color DNA extracted directly from PureMac AppIcon (Sapphire -> Vibrant Sky -> Pure Aqua)
+    public static let logoBlue = Color(red: 0.00, green: 0.44, blue: 1.00)     // #0070FF
+    public static let logoSky  = Color(red: 0.04, green: 0.65, blue: 1.00)     // #0AA6FF
+    public static let logoAqua = Color(red: 0.08, green: 0.83, blue: 0.76)     // #14D4C2
+
+    public static let accentStart = logoBlue
+    public static let accentEnd   = logoAqua
 
     public static let primaryGradient = LinearGradient(
-        colors: [accentStart, accentEnd],
-        startPoint: .leading,
-        endPoint: .trailing
-    )
-
-    // Unified primary action & gauge gradients (same cohesive Apple Blue family, never clashing purple/neon)
-    public static let ramGradient = LinearGradient(
-        colors: [accentStart, Color(red: 0.22, green: 0.64, blue: 1.0)],
+        colors: [logoBlue, logoSky, logoAqua],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
 
+    public static let ramGradient = LinearGradient(
+        colors: [logoBlue, logoSky, logoAqua],
+        startPoint: .leading,
+        endPoint: .trailing
+    )
+
     public static let cleanGradient = LinearGradient(
-        colors: [accentStart, accentEnd],
+        colors: [logoBlue, logoSky, logoAqua],
         startPoint: .leading,
         endPoint: .trailing
     )
 
     public static let destructiveGradient = LinearGradient(
-        colors: [Color(red: 1.0, green: 0.23, blue: 0.19), Color(red: 0.92, green: 0.18, blue: 0.18)],
-        startPoint: .leading,
-        endPoint: .trailing
+        colors: [Color(red: 0.96, green: 0.24, blue: 0.22), Color(red: 0.86, green: 0.16, blue: 0.18)],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
     )
 
-    // Semantic status colors (Apple HIG)
-    public static let emerald = Color(red: 0.16, green: 0.78, blue: 0.36)
-    public static let amber = Color(red: 0.96, green: 0.58, blue: 0.04)
-    public static let coral = Color(red: 1.0, green: 0.23, blue: 0.19)
-    public static let violet = Color(red: 0.55, green: 0.36, blue: 0.96)
-    public static let cyan = Color(red: 0.12, green: 0.76, blue: 0.78)
+    // Semantic status accents (harmonized with cool pearl-sapphire palette)
+    public static let emerald = Color(red: 0.08, green: 0.75, blue: 0.56)
+    public static let amber   = Color(red: 0.95, green: 0.60, blue: 0.08)
+    public static let coral   = Color(red: 0.96, green: 0.25, blue: 0.24)
+    public static let violet  = Color(red: 0.42, green: 0.44, blue: 0.98)
+    public static let cyan    = logoAqua
 
-    public static let cardCornerRadius: CGFloat = 14
-    public static let smallCornerRadius: CGFloat = 9
+    public static let cardCornerRadius: CGFloat = PureMacRadius.card
+    public static let smallCornerRadius: CGFloat = PureMacRadius.control
 
     public static func canvasBackground(for scheme: ColorScheme) -> Color {
         scheme == .dark
-            ? Color(red: 0.095, green: 0.10, blue: 0.115)
-            : Color(red: 0.961, green: 0.965, blue: 0.973) // #F5F6F8 Apple System Settings grouped canvas
+            ? Color(red: 0.058, green: 0.075, blue: 0.105) // Deep sapphire-slate midnight
+            : Color(red: 0.953, green: 0.965, blue: 0.982) // Exact cool pearl mist from AppIcon
     }
 
-    public static func sidebarBackground(for scheme: ColorScheme) -> Color {
+    public static func headerBackground(for scheme: ColorScheme) -> Color {
         scheme == .dark
-            ? Color(red: 0.125, green: 0.13, blue: 0.145)
-            : Color(red: 0.935, green: 0.942, blue: 0.955) // Clean cohesive macOS sidebar tint
+            ? Color(red: 0.075, green: 0.095, blue: 0.132).opacity(0.92)
+            : Color(red: 0.975, green: 0.983, blue: 0.994).opacity(0.92)
+    }
+
+    public static func cardSurface(for scheme: ColorScheme) -> Color {
+        scheme == .dark
+            ? Color(red: 0.098, green: 0.120, blue: 0.162)
+            : Color.white
+    }
+
+    public static func hairlineBorder(for scheme: ColorScheme, emphasized: Bool = false) -> Color {
+        scheme == .dark
+            ? Color.white.opacity(emphasized ? 0.16 : 0.085)
+            : Color(red: 0.05, green: 0.14, blue: 0.30).opacity(emphasized ? 0.14 : 0.075)
     }
 
     public static let chartPalette: [Color] = [
-        Color(red: 0.0, green: 0.478, blue: 1.0),
-        Color(red: 0.055, green: 0.647, blue: 0.914),
-        Color(red: 0.35, green: 0.34, blue: 0.84),
-        Color(red: 0.16, green: 0.78, blue: 0.36),
-        Color(red: 0.96, green: 0.58, blue: 0.04),
-        Color(red: 1.0, green: 0.27, blue: 0.33),
-        Color(red: 0.12, green: 0.76, blue: 0.78),
-        Color(red: 0.68, green: 0.32, blue: 0.87)
+        logoBlue,
+        logoAqua,
+        logoSky,
+        violet,
+        emerald,
+        amber,
+        coral,
+        Color(red: 0.28, green: 0.54, blue: 0.96)
     ]
 }

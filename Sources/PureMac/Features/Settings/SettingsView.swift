@@ -23,16 +23,15 @@ public struct SettingsView: View {
                             Text(appState.l10n.t("set.language"))
                                 .font(.system(size: 14.5, weight: .semibold))
                             Spacer()
-                            Picker("", selection: Binding(
-                                get: { appState.l10n.language },
-                                set: { appState.l10n.language = $0 }
-                            )) {
-                                ForEach(AppLanguage.allCases) { lang in
-                                    Text(lang.displayName).tag(lang)
-                                }
+                            FluidSegmentedControl(
+                                options: AppLanguage.allCases,
+                                selection: Binding(
+                                    get: { appState.l10n.language },
+                                    set: { appState.l10n.language = $0 }
+                                )
+                            ) { lang in
+                                lang.displayName
                             }
-                            .pickerStyle(.segmented)
-                            .frame(width: 210)
                         }
 
                         Divider().opacity(0.4)
@@ -85,7 +84,8 @@ public struct SettingsView: View {
                             Button(appState.l10n.t("set.refresh")) {
                                 appState.refreshPermissions()
                             }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(SecondaryGlassButtonStyle())
+                            .focusEffectDisabled()
                         }
                     }
                 }
@@ -102,11 +102,12 @@ public struct SettingsView: View {
                                 addWorkspaceFolder()
                             } label: {
                                 HStack(spacing: 5) {
-                                    SolarIconView(.addFolder, size: 15, color: PureMacTheme.accentStart)
+                                    SolarIconView(.addFolder, size: 15, color: PureMacTheme.logoBlue)
                                     Text(appState.l10n.t("set.add_folder"))
                                 }
                             }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(SecondaryGlassButtonStyle())
+                            .focusEffectDisabled()
                         }
 
                         if appState.workspaceRoots.isEmpty {
@@ -133,7 +134,7 @@ public struct SettingsView: View {
                 }
             }
             .padding(.horizontal, 26)
-            .padding(.top, 36)
+            .padding(.top, 22)
             .padding(.bottom, 26)
         }
         .onAppear {

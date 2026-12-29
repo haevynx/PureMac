@@ -155,7 +155,7 @@ public struct UninstallerView: View {
             }
         }
         .padding(.horizontal, 26)
-        .padding(.top, 36)
+        .padding(.top, 22)
         .padding(.bottom, 26)
         .task {
             if appState.installedApps.isEmpty && !appState.isScanningApps {
@@ -273,11 +273,9 @@ public struct UninstallerView: View {
                         SolarIconView(.restart, size: 15, color: .primary)
                         Text(appState.l10n.t("uninst.reset"))
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .background(Color.primary.opacity(0.08), in: Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(SecondaryGlassButtonStyle())
+                .focusEffectDisabled()
                 .disabled(app.leftovers.filter(\.isSelected).isEmpty || appState.isUninstallingApp)
 
                 Spacer()
@@ -290,7 +288,8 @@ public struct UninstallerView: View {
                         Text(appState.l10n.t("uninst.uninstall"))
                     }
                 }
-                .buttonStyle(PrimaryGlassButtonStyle(gradient: LinearGradient(colors: [PureMacTheme.coral, Color.orange], startPoint: .leading, endPoint: .trailing)))
+                .buttonStyle(PrimaryGlassButtonStyle(gradient: PureMacTheme.destructiveGradient))
+                .focusEffectDisabled()
                 .disabled(appState.isUninstallingApp)
             }
             .padding(16)

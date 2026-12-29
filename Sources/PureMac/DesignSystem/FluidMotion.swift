@@ -4,17 +4,15 @@ public enum PureMacMotion {
     public static let snappy = Animation.spring(duration: 0.24, bounce: 0.0)
     public static let smooth = Animation.spring(duration: 0.38, bounce: 0.0)
     public static let gentle = Animation.spring(duration: 0.55, bounce: 0.0)
-    public static let tactile = Animation.spring(duration: 0.18, bounce: 0.05)
+    public static let tactile = Animation.spring(duration: 0.18, bounce: 0.04)
 
     @MainActor
     public static var pageTransition: AnyTransition {
-        .asymmetric(
-            insertion: .opacity.combined(with: .offset(y: 7)).combined(with: .scale(scale: 0.992)),
-            removal: .opacity.combined(with: .scale(scale: 0.994))
-        )
+        .opacity
     }
 }
 
+/// Unified continuous-corner segmented control (12pt outer track, 9pt inner sliding thumb — zero Capsule mismatch).
 public struct FluidSegmentedControl<Option: Hashable & Identifiable>: View {
     public let options: [Option]
     @Binding public var selection: Option
@@ -48,21 +46,31 @@ public struct FluidSegmentedControl<Option: Hashable & Identifiable>: View {
                         .padding(.vertical, 7)
                         .background {
                             if isSelected {
-                                Capsule()
-                                    .fill(colorScheme == .dark ? Color.white.opacity(0.16) : Color.white)
-                                    .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.25 : 0.08), radius: 5, y: 2)
-                                    .matchedGeometryEffect(id: "fluid-segment-pill", in: pillNamespace)
+                                RoundedRectangle(cornerRadius: PureMacRadius.control - 1, style: .continuous)
+                                    .fill(PureMacTheme.cardSurface(for: colorScheme))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: PureMacRadius.control - 1, style: .continuous)
+                                            .strokeBorder(PureMacTheme.hairlineBorder(for: colorScheme), lineWidth: 0.6)
+                                    )
+                                    .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.28 : 0.07), radius: 4, y: 1.5)
+                                    .matchedGeometryEffect(id: "fluid-segment-thumb", in: pillNamespace)
                             }
                         }
-                        .contentShape(Capsule())
+                        .contentShape(RoundedRectangle(cornerRadius: PureMacRadius.control - 1, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .focusEffectDisabled()
             }
         }
         .padding(4)
-        .background(Color.primary.opacity(colorScheme == .dark ? 0.08 : 0.055), in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.5))
+        .background(
+            RoundedRectangle(cornerRadius: PureMacRadius.panel, style: .continuous)
+                .fill(Color.primary.opacity(colorScheme == .dark ? 0.08 : 0.048))
+                .overlay(
+                    RoundedRectangle(cornerRadius: PureMacRadius.panel, style: .continuous)
+                        .strokeBorder(PureMacTheme.hairlineBorder(for: colorScheme), lineWidth: 0.5)
+                )
+        )
     }
 }
 
@@ -74,7 +82,7 @@ public struct HoverRowModifier: ViewModifier {
         content
             .background(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(Color.primary.opacity(isHovered ? 0.048 : 0.0))
+                    .fill(PureMacTheme.logoBlue.opacity(isHovered ? 0.065 : 0.0))
             )
             .animation(PureMacMotion.tactile, value: isHovered)
             .onHover { hovering in
@@ -83,28 +91,8 @@ public struct HoverRowModifier: ViewModifier {
     }
 }
 
-public struct StaggeredAppearModifier: ViewModifier {
-    let delay: Double
-    @State private var appeared = false
-
-    public func body(content: Content) -> some View {
-        content
-            .opacity(appeared ? 1 : 0)
-            .offset(y: appeared ? 0 : 8)
-            .onAppear {
-                withAnimation(PureMacMotion.smooth.delay(delay)) {
-                    appeared = true
-                }
-            }
-    }
-}
-
 public extension View {
-    func hoverRow(cornerRadius: CGFloat = 10) -> some View {
+    func hoverRow(cornerRadius: CGFloat = PureMacRadius.control) -> some View {
         modifier(HoverRowModifier(cornerRadius: cornerRadius))
-    }
-
-    func staggeredAppear(delay: Double = 0) -> some View {
-        modifier(StaggeredAppearModifier(delay: delay))
     }
 }

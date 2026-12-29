@@ -10,7 +10,7 @@ public struct GlassCard<Content: View>: View {
 
     public init(
         padding: CGFloat = 18,
-        cornerRadius: CGFloat = PureMacTheme.cardCornerRadius,
+        cornerRadius: CGFloat = PureMacRadius.card,
         interactive: Bool = false,
         @ViewBuilder content: () -> Content
     ) {
@@ -21,28 +21,24 @@ public struct GlassCard<Content: View>: View {
     }
 
     public var body: some View {
-        let surfaceFill = colorScheme == .dark
-            ? Color(red: 0.145, green: 0.152, blue: 0.168)
-            : Color.white
-
         content
             .padding(padding)
             .background {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(surfaceFill)
+                    .fill(PureMacTheme.cardSurface(for: colorScheme))
                     .overlay {
                         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                             .strokeBorder(
-                                Color.primary.opacity(
-                                    colorScheme == .dark
-                                        ? (isHovered ? 0.16 : 0.09)
-                                        : (isHovered ? 0.12 : 0.065)
-                                ),
+                                isHovered && interactive
+                                    ? PureMacTheme.logoBlue.opacity(0.32)
+                                    : PureMacTheme.hairlineBorder(for: colorScheme),
                                 lineWidth: 0.75
                             )
                     }
                     .shadow(
-                        color: Color.black.opacity(colorScheme == .dark ? (isHovered ? 0.28 : 0.18) : (isHovered ? 0.075 : 0.035)),
+                        color: Color(red: 0.02, green: 0.08, blue: 0.22).opacity(
+                            colorScheme == .dark ? (isHovered ? 0.32 : 0.22) : (isHovered ? 0.08 : 0.04)
+                        ),
                         radius: isHovered ? 12 : 6,
                         x: 0,
                         y: isHovered ? 4 : 2
@@ -58,6 +54,7 @@ public struct GlassCard<Content: View>: View {
     }
 }
 
+/// Consistent continuous-corner status badge (8pt squircle, matching all compact controls).
 public struct PillBadge: View {
     private let text: String
     private let color: Color
@@ -79,12 +76,16 @@ public struct PillBadge: View {
                 .foregroundStyle(color)
                 .lineLimit(1)
         }
-        .padding(.horizontal, 9)
-        .padding(.vertical, 4)
-        .background(color.opacity(0.11), in: Capsule())
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3.5)
+        .background(
+            RoundedRectangle(cornerRadius: PureMacRadius.compact, style: .continuous)
+                .fill(color.opacity(0.12))
+        )
     }
 }
 
+/// Unified Primary CTA button (10pt continuous squircle, Logo Sapphire -> Sky -> Aqua gradient).
 public struct PrimaryGlassButtonStyle: ButtonStyle {
     private let gradient: LinearGradient
 
@@ -93,10 +94,10 @@ public struct PrimaryGlassButtonStyle: ButtonStyle {
     }
 
     public func makeBody(configuration: Configuration) -> some View {
-        PrimaryGlassButtonLabel(configuration: configuration, gradient: gradient)
+        PrimaryButtonBody(configuration: configuration, gradient: gradient)
     }
 
-    private struct PrimaryGlassButtonLabel: View {
+    private struct PrimaryButtonBody: View {
         let configuration: Configuration
         let gradient: LinearGradient
         @State private var isHovered = false
@@ -106,21 +107,21 @@ public struct PrimaryGlassButtonStyle: ButtonStyle {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 16)
-                .padding(.vertical, 8.5)
+                .padding(.vertical, 9)
                 .background {
-                    Capsule()
+                    RoundedRectangle(cornerRadius: PureMacRadius.control, style: .continuous)
                         .fill(gradient)
                         .overlay(
-                            Capsule()
-                                .fill(Color.white.opacity(isHovered ? 0.10 : 0.0))
+                            RoundedRectangle(cornerRadius: PureMacRadius.control, style: .continuous)
+                                .fill(Color.white.opacity(isHovered ? 0.12 : 0.0))
                         )
                         .shadow(
-                            color: PureMacTheme.accentStart.opacity(configuration.isPressed ? 0.14 : (isHovered ? 0.30 : 0.20)),
+                            color: PureMacTheme.logoBlue.opacity(configuration.isPressed ? 0.14 : (isHovered ? 0.30 : 0.20)),
                             radius: isHovered ? 10 : 6,
                             y: configuration.isPressed ? 1 : 2.5
                         )
                 }
-                .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
+                .scaleEffect(configuration.isPressed ? 0.975 : 1.0)
                 .animation(PureMacMotion.tactile, value: configuration.isPressed)
                 .animation(PureMacMotion.snappy, value: isHovered)
                 .onHover { isHovered = $0 }
@@ -128,16 +129,17 @@ public struct PrimaryGlassButtonStyle: ButtonStyle {
     }
 }
 
+/// Unified Secondary button (10pt continuous squircle, matching exact card/control geometry).
 public struct SecondaryGlassButtonStyle: ButtonStyle {
     @Environment(\.colorScheme) private var colorScheme
 
     public init() {}
 
     public func makeBody(configuration: Configuration) -> some View {
-        SecondaryGlassButtonLabel(configuration: configuration, colorScheme: colorScheme)
+        SecondaryButtonBody(configuration: configuration, colorScheme: colorScheme)
     }
 
-    private struct SecondaryGlassButtonLabel: View {
+    private struct SecondaryButtonBody: View {
         let configuration: Configuration
         let colorScheme: ColorScheme
         @State private var isHovered = false
@@ -147,16 +149,76 @@ public struct SecondaryGlassButtonStyle: ButtonStyle {
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(.primary)
                 .padding(.horizontal, 14)
-                .padding(.vertical, 8)
+                .padding(.vertical, 8.5)
                 .background {
-                    Capsule()
-                        .fill(Color.primary.opacity(isHovered ? 0.095 : 0.055))
+                    RoundedRectangle(cornerRadius: PureMacRadius.control, style: .continuous)
+                        .fill(
+                            isHovered
+                                ? PureMacTheme.logoBlue.opacity(colorScheme == .dark ? 0.16 : 0.09)
+                                : PureMacTheme.cardSurface(for: colorScheme).opacity(colorScheme == .dark ? 0.9 : 0.95)
+                        )
                         .overlay(
-                            Capsule()
-                                .strokeBorder(Color.primary.opacity(colorScheme == .dark ? 0.12 : 0.08), lineWidth: 0.6)
+                            RoundedRectangle(cornerRadius: PureMacRadius.control, style: .continuous)
+                                .strokeBorder(
+                                    isHovered
+                                        ? PureMacTheme.logoBlue.opacity(0.35)
+                                        : PureMacTheme.hairlineBorder(for: colorScheme, emphasized: true),
+                                    lineWidth: 0.75
+                                )
                         )
                 }
                 .scaleEffect(configuration.isPressed ? 0.975 : 1.0)
+                .animation(PureMacMotion.tactile, value: configuration.isPressed)
+                .animation(PureMacMotion.snappy, value: isHovered)
+                .onHover { isHovered = $0 }
+        }
+    }
+}
+
+/// Compact inline action button (8pt continuous squircle — replaces inconsistent system `.bordered` buttons!).
+public struct CompactGlassButtonStyle: ButtonStyle {
+    private let isActive: Bool
+    private let tint: Color
+    @Environment(\.colorScheme) private var colorScheme
+
+    public init(isActive: Bool = false, tint: Color = PureMacTheme.logoBlue) {
+        self.isActive = isActive
+        self.tint = tint
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        CompactButtonBody(configuration: configuration, isActive: isActive, tint: tint, colorScheme: colorScheme)
+    }
+
+    private struct CompactButtonBody: View {
+        let configuration: Configuration
+        let isActive: Bool
+        let tint: Color
+        let colorScheme: ColorScheme
+        @State private var isHovered = false
+
+        var body: some View {
+            configuration.label
+                .font(.system(size: 12, weight: isActive ? .semibold : .medium))
+                .foregroundStyle(isActive ? .white : .primary)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background {
+                    RoundedRectangle(cornerRadius: PureMacRadius.compact, style: .continuous)
+                        .fill(
+                            isActive
+                                ? AnyShapeStyle(PureMacTheme.primaryGradient)
+                                : AnyShapeStyle(isHovered ? tint.opacity(0.11) : Color.primary.opacity(colorScheme == .dark ? 0.08 : 0.05))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: PureMacRadius.compact, style: .continuous)
+                                .strokeBorder(
+                                    isActive ? Color.clear : PureMacTheme.hairlineBorder(for: colorScheme),
+                                    lineWidth: 0.6
+                                )
+                        )
+                }
+                .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
                 .animation(PureMacMotion.tactile, value: configuration.isPressed)
                 .animation(PureMacMotion.snappy, value: isHovered)
                 .onHover { isHovered = $0 }

@@ -42,14 +42,16 @@ public struct DiskLensView: View {
                         breadcrumbStack = []
                         appState.startDiskScan(root: FileManager.default.homeDirectoryForCurrentUser)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(SecondaryGlassButtonStyle())
+                    .focusEffectDisabled()
 
                     if let ws = appState.workspaceRoots.first {
                         Button(appState.l10n.t("disk.scan_workspace")) {
                             breadcrumbStack = []
                             appState.startDiskScan(root: ws)
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(SecondaryGlassButtonStyle())
+                        .focusEffectDisabled()
                     }
 
                     Button {
@@ -61,6 +63,7 @@ public struct DiskLensView: View {
                         }
                     }
                     .buttonStyle(PrimaryGlassButtonStyle())
+                    .focusEffectDisabled()
                 }
             }
 
@@ -79,8 +82,8 @@ public struct DiskLensView: View {
                         Button(appState.l10n.t("disk.stop_scan")) {
                             appState.cancelDiskScan()
                         }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
+                        .buttonStyle(CompactGlassButtonStyle())
+                        .focusEffectDisabled()
                     }
                 }
             }
@@ -115,7 +118,7 @@ public struct DiskLensView: View {
             }
         }
         .padding(.horizontal, 26)
-        .padding(.top, 36)
+        .padding(.top, 22)
         .padding(.bottom, 26)
         .confirmationDialog(
             appState.l10n.language == .vietnamese ? "Xóa vĩnh viễn mục này?" : "Permanently delete this item?",
@@ -140,15 +143,15 @@ public struct DiskLensView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     Button(root.name) { breadcrumbStack = [] }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
+                        .buttonStyle(CompactGlassButtonStyle(isActive: breadcrumbStack.isEmpty))
+                        .focusEffectDisabled()
                     ForEach(Array(breadcrumbStack.enumerated()), id: \.element.id) { idx, crumb in
                         SolarIconView(.chevronRight, size: 12, color: .secondary)
                         Button(crumb.name) {
                             breadcrumbStack = Array(breadcrumbStack.prefix(idx + 1))
                         }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
+                        .buttonStyle(CompactGlassButtonStyle(isActive: idx == breadcrumbStack.count - 1))
+                        .focusEffectDisabled()
                     }
                 }
             }
@@ -242,23 +245,19 @@ public struct DiskLensView: View {
             HStack(spacing: 8) {
                 ForEach([100, 500, 1024], id: \.self) { mb in
                     Button(mb >= 1024 ? "> 1 GB" : "> \(mb) MB") { minSizeMB = mb }
-                        .buttonStyle(.borderedProminent)
-                        .tint(minSizeMB == mb ? PureMacTheme.accentStart : .gray.opacity(0.3))
-                        .controlSize(.small)
+                        .buttonStyle(CompactGlassButtonStyle(isActive: minSizeMB == mb))
+                        .focusEffectDisabled()
                 }
                 Divider().frame(height: 16)
                 Button(appState.l10n.language == .vietnamese ? "Mọi thời gian" : "Any Age") { olderThanDays = nil }
-                    .buttonStyle(.borderedProminent)
-                    .tint(olderThanDays == nil ? PureMacTheme.violet : .gray.opacity(0.3))
-                    .controlSize(.small)
+                    .buttonStyle(CompactGlassButtonStyle(isActive: olderThanDays == nil))
+                    .focusEffectDisabled()
                 Button("> 90d") { olderThanDays = 90 }
-                    .buttonStyle(.borderedProminent)
-                    .tint(olderThanDays == 90 ? PureMacTheme.violet : .gray.opacity(0.3))
-                    .controlSize(.small)
+                    .buttonStyle(CompactGlassButtonStyle(isActive: olderThanDays == 90))
+                    .focusEffectDisabled()
                 Button("> 180d") { olderThanDays = 180 }
-                    .buttonStyle(.borderedProminent)
-                    .tint(olderThanDays == 180 ? PureMacTheme.violet : .gray.opacity(0.3))
-                    .controlSize(.small)
+                    .buttonStyle(CompactGlassButtonStyle(isActive: olderThanDays == 180))
+                    .focusEffectDisabled()
                 Spacer()
                 Text("\(filtered.count) files")
                     .font(.system(size: 12, weight: .semibold))

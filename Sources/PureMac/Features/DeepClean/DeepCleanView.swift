@@ -48,7 +48,7 @@ public struct DeepCleanView: View {
                 .disabled(appState.isDeepScanning || appState.isDeepCleaning)
             }
             .padding(.horizontal, 26)
-            .padding(.top, 36)
+            .padding(.top, 22)
             .padding(.bottom, 16)
 
             if let res = appState.lastCleanResult {
@@ -141,9 +141,9 @@ public struct DeepCleanView: View {
                 selectedCategoryID = cat.id
             }
         } label: {
-            GlassCard(padding: 14, cornerRadius: 14, interactive: !selected) {
+            GlassCard(padding: 14, cornerRadius: PureMacRadius.panel, interactive: !selected) {
                 HStack(spacing: 12) {
-                    SolarIconView(rawName: cat.iconName, size: 24, color: selected ? PureMacTheme.accentStart : .secondary)
+                    SolarIconView(rawName: cat.iconName, size: 22, color: selected ? PureMacTheme.logoBlue : .secondary)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(appState.l10n.t(cat.titleKey))
                             .font(.system(size: 13.5, weight: .semibold))
@@ -159,19 +159,20 @@ public struct DeepCleanView: View {
                         Text(ByteFormatting.format(cat.selectedSizeBytes))
                             .font(.system(size: 11.5, weight: .bold, design: .rounded))
                             .monospacedDigit()
-                            .foregroundStyle(PureMacTheme.emerald)
+                            .foregroundStyle(PureMacTheme.logoBlue)
                     }
                 }
             }
             .overlay {
                 if selected {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(PureMacTheme.accentStart, lineWidth: 1.5)
+                    RoundedRectangle(cornerRadius: PureMacRadius.panel, style: .continuous)
+                        .strokeBorder(PureMacTheme.logoBlue, lineWidth: 1.5)
                         .matchedGeometryEffect(id: "clean-cat-ring", in: catNS)
                 }
             }
         }
         .buttonStyle(.plain)
+        .focusEffectDisabled()
     }
 
     private func categoryDetailPane(categoryIndex: Int) -> some View {
@@ -194,16 +195,16 @@ public struct DeepCleanView: View {
                         }
                     }
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                .buttonStyle(CompactGlassButtonStyle())
+                .focusEffectDisabled()
 
                 Button(appState.l10n.t("common.deselect_all")) {
                     for i in appState.cleanCategories[categoryIndex].items.indices {
                         appState.cleanCategories[categoryIndex].items[i].isSelected = false
                     }
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                .buttonStyle(CompactGlassButtonStyle())
+                .focusEffectDisabled()
             }
             .padding(16)
 

@@ -31,7 +31,7 @@ public struct SystemMonitorView: View {
                 topProcessesCard
             }
             .padding(.horizontal, 26)
-            .padding(.top, 36)
+            .padding(.top, 22)
             .padding(.bottom, 26)
         }
         .task {
@@ -228,8 +228,8 @@ public struct SystemMonitorView: View {
                     Button(appState.l10n.t("common.refresh")) {
                         Task { await appState.refreshProcesses() }
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+                    .buttonStyle(CompactGlassButtonStyle())
+                    .focusEffectDisabled()
                 }
 
                 ForEach(appState.processes.prefix(10)) { proc in

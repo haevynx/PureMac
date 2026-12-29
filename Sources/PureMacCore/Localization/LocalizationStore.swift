@@ -45,13 +45,13 @@ public final class LocalizationStore {
     }
 
     private static let vi: [String: String] = [
-        // Navigation
+        // Navigation (concise labels tailored for Mole-style horizontal top bar)
         "nav.dashboard": "Tổng quan",
-        "nav.ram": "Dọn RAM & Tăng tốc",
-        "nav.clean": "Dọn rác sâu",
-        "nav.disk": "Phân tích ổ đĩa",
-        "nav.uninstaller": "Gỡ ứng dụng",
-        "nav.monitor": "Theo dõi hệ thống",
+        "nav.ram": "Dọn RAM",
+        "nav.clean": "Dọn rác",
+        "nav.disk": "Ổ đĩa",
+        "nav.uninstaller": "Gỡ app",
+        "nav.monitor": "Giám sát",
         "nav.settings": "Cài đặt",
         // Dashboard / Smart Care
         "dash.title": "Chăm sóc thông minh",
@@ -171,12 +171,12 @@ public final class LocalizationStore {
     ]
 
     private static let en: [String: String] = [
-        "nav.dashboard": "Smart Care",
-        "nav.ram": "RAM & Speed",
-        "nav.clean": "Deep Clean",
-        "nav.disk": "Disk Lens",
-        "nav.uninstaller": "Uninstaller",
-        "nav.monitor": "System Monitor",
+        "nav.dashboard": "Overview",
+        "nav.ram": "RAM",
+        "nav.clean": "Clean",
+        "nav.disk": "Analyze",
+        "nav.uninstaller": "Apps",
+        "nav.monitor": "Status",
         "nav.settings": "Settings",
         "dash.title": "Smart Care",
         "dash.subtitle": "Unified scan for system & developer junk, RAM pressure, and speed optimization",
