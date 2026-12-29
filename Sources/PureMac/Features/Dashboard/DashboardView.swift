@@ -11,33 +11,30 @@ public struct DashboardView: View {
     }
 
     public var body: some View {
-        GeometryReader { geo in
-            let isLargeWindow = geo.size.height > 760
-            ScrollView {
-                VStack(spacing: isLargeWindow ? 30 : 22) {
-                    Spacer(minLength: isLargeWindow ? 20 : 8)
+        ScrollView {
+            VStack(spacing: 20) {
+                // Iconic CleanMyMac / Apple Liquid Glass Centered Hero Stage (clean rhythm, zero empty sky!)
+                centeredHeroStage(orbSize: 192)
 
-                    // Iconic CleanMyMac / Apple Liquid Glass Centered Hero Stage
-                    centeredHeroStage(orbSize: isLargeWindow ? 248 : 212)
+                // 3 Rich Apple Bento Telemetry Cards (balanced proportions, live bars)
+                threeMetricCards
 
-                    // 3 Perfectly Aligned Metric Cards
-                    threeMetricCards
-
-                    if let report = appState.smartCareReport {
-                        completionSummaryCard(report)
-                            .transition(.opacity.combined(with: .offset(y: 6)))
-                    }
-
-                    // Subtle, balanced bottom hint if Full Disk Access is not yet granted
-                    if !appState.hasFullDiskAccess {
-                        fdaFooterNotice
-                    }
-
-                    Spacer(minLength: isLargeWindow ? 44 : 16)
+                if let report = appState.smartCareReport {
+                    completionSummaryCard(report)
+                        .transition(.opacity.combined(with: .offset(y: 6)))
                 }
-                .padding(.horizontal, 28)
-                .frame(maxWidth: .infinity, minHeight: geo.size.height)
+
+                // Unified Bottom Quick-Access Bento Dock (anchors visual weight cleanly)
+                quickAccessBentoStrip
+
+                if !appState.hasFullDiskAccess {
+                    fdaFooterNotice
+                }
             }
+            .padding(.horizontal, 28)
+            .padding(.top, 14)
+            .padding(.bottom, 22)
+            .frame(maxWidth: .infinity)
         }
         .sheet(isPresented: $showingReviewSheet) {
             smartCareReviewSheet
@@ -377,6 +374,87 @@ public struct DashboardView: View {
             .buttonStyle(.plain)
             .focusEffectDisabled()
         }
+    }
+
+    private var quickAccessBentoStrip: some View {
+        let isVI = appState.l10n.language == .vietnamese
+        return GlassCard(padding: 12) {
+            HStack(spacing: 0) {
+                quickAccessCell(
+                    icon: .codeSquare,
+                    color: PureMacTheme.logoBlue,
+                    title: isVI ? "Dọn rác Dev & Build" : "Dev & Build Clean",
+                    subtitle: "Gradle · RN · Xcode"
+                ) {
+                    withAnimation(PureMacMotion.snappy) { appState.selectedSection = .deepClean }
+                }
+
+                Divider().frame(height: 30).opacity(0.4)
+
+                quickAccessCell(
+                    icon: .boltCircle,
+                    color: PureMacTheme.logoSky,
+                    title: isVI ? "Săn Dev Daemons" : "Daemon Hunter",
+                    subtitle: isVI ? "Tắt tiến trình nền" : "Stop idle daemons"
+                ) {
+                    withAnimation(PureMacMotion.snappy) { appState.selectedSection = .ramBooster }
+                }
+
+                Divider().frame(height: 30).opacity(0.4)
+
+                quickAccessCell(
+                    icon: .pieChart,
+                    color: PureMacTheme.logoAqua,
+                    title: isVI ? "Bản đồ ổ đĩa" : "Disk Lens",
+                    subtitle: isVI ? "Sunburst & tệp lớn" : "Sunburst & large files"
+                ) {
+                    withAnimation(PureMacMotion.snappy) { appState.selectedSection = .diskLens }
+                }
+
+                Divider().frame(height: 30).opacity(0.4)
+
+                quickAccessCell(
+                    icon: .boxMinimalistic,
+                    color: PureMacTheme.emerald,
+                    title: isVI ? "Gỡ ứng dụng sạch" : "App Uninstaller",
+                    subtitle: isVI ? "Xóa sạch file dư" : "Remove leftovers"
+                ) {
+                    withAnimation(PureMacMotion.snappy) { appState.selectedSection = .uninstaller }
+                }
+            }
+        }
+    }
+
+    private func quickAccessCell(
+        icon: SolarIconName,
+        color: Color,
+        title: String,
+        subtitle: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 11) {
+                IconMedallion(icon, color: color, size: 34)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    Text(subtitle)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .hoverRow(cornerRadius: 12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusEffectDisabled()
+        .frame(maxWidth: .infinity)
     }
 
     private var fdaFooterNotice: some View {

@@ -36,8 +36,10 @@ public struct MainWindowView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipped()
         }
-        .frame(minWidth: 1020, minHeight: 680)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(
+            minWidth: 1060, idealWidth: 1160, maxWidth: 1340,
+            minHeight: 700, idealHeight: 760, maxHeight: 860
+        )
         .background {
             PureMacTheme.atmosphericCanvas(for: colorScheme)
                 .ignoresSafeArea(.all)
