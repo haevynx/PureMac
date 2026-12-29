@@ -155,6 +155,7 @@ public struct UninstallerView: View {
                 }
             }
         }
+        .frame(maxWidth: 1440, maxHeight: .infinity, alignment: .top)
         .padding(.horizontal, 28)
         .padding(.top, 22)
         .padding(.bottom, 24)

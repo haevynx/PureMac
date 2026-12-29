@@ -31,6 +31,7 @@ public struct DashboardView: View {
                     fdaFooterNotice
                 }
             }
+            .frame(maxWidth: 1160)
             .padding(.horizontal, 28)
             .padding(.top, 14)
             .padding(.bottom, 22)

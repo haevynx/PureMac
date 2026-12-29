@@ -129,6 +129,7 @@ public struct DeepCleanView: View {
 
             bottomActionBar
         }
+        .frame(maxWidth: 1440, maxHeight: .infinity, alignment: .top)
         .padding(.horizontal, 28)
         .padding(.top, 22)
         .padding(.bottom, 22)
@@ -225,10 +226,11 @@ public struct DeepCleanView: View {
                     }
                 }
             }
+            .frame(maxWidth: 1160, alignment: .leading)
             .padding(.horizontal, 28)
             .padding(.top, 22)
             .padding(.bottom, 26)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
         .transition(.opacity)
     }
@@ -353,10 +355,11 @@ public struct DeepCleanView: View {
                     )
                 }
             }
+            .frame(maxWidth: 1160, alignment: .leading)
             .padding(.horizontal, 28)
             .padding(.top, 20)
             .padding(.bottom, 24)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
     }
 

@@ -31,10 +31,11 @@ public struct SystemMonitorView: View {
 
                 topProcessesCard
             }
+            .frame(maxWidth: 1440, alignment: .leading)
             .padding(.horizontal, 28)
             .padding(.top, 22)
             .padding(.bottom, 26)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
         .task {
             if appState.processes.isEmpty {

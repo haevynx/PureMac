@@ -20,7 +20,6 @@ struct PureMacApp: App {
                 .background(WindowChromeConfigurator())
         }
         .windowStyle(.hiddenTitleBar)
-        .windowResizability(.contentSize)
         .defaultSize(width: 1160, height: 760)
 
         MenuBarExtra {
@@ -85,19 +84,7 @@ private struct WindowChromeConfigurator: NSViewRepresentable {
                 window.titlebarAppearsTransparent = true
                 window.isMovableByWindowBackground = true
                 window.styleMask.insert(.fullSizeContentView)
-                // CleanMyMac / Apple System Settings golden window bounds (prevents 2K/4K dilution)
-                let minSz = NSSize(width: 1060, height: 700)
-                let maxSz = NSSize(width: 1340, height: 860)
-                window.contentMinSize = minSz
-                window.contentMaxSize = maxSz
-                window.minSize = minSz
-                window.maxSize = maxSz
-                window.collectionBehavior.remove(.fullScreenPrimary)
-                window.collectionBehavior.insert(.fullScreenNone)
-                if window.frame.width > maxSz.width || window.frame.height > maxSz.height {
-                    window.setContentSize(NSSize(width: 1160, height: 760))
-                    window.center()
-                }
+                window.minSize = NSSize(width: 1020, height: 680)
                 window.isOpaque = true
                 window.backgroundColor = NSColor(name: nil) { appearance in
                     let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua

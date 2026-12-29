@@ -50,10 +50,11 @@ public struct DiskLensView: View {
                             quickScanSection
                         }
                     }
+                    .frame(maxWidth: 1160, alignment: .leading)
                     .padding(.horizontal, 28)
                     .padding(.top, 20)
                     .padding(.bottom, 24)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity)
                 }
             }
         }
@@ -163,6 +164,7 @@ public struct DiskLensView: View {
             .id(mode)
             .transition(.opacity.combined(with: .offset(y: 4)))
         }
+        .frame(maxWidth: 1440, maxHeight: .infinity, alignment: .top)
         .padding(.horizontal, 28)
         .padding(.top, 22)
         .padding(.bottom, 24)
