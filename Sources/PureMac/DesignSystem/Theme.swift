@@ -79,13 +79,13 @@ public enum PureMacTheme {
     }
 
     public static let chartPalette: [Color] = [
-        logoBlue,
-        logoAqua,
-        logoSky,
-        violet,
-        emerald,
-        amber,
-        coral,
-        Color(red: 0.28, green: 0.54, blue: 0.96)
+        logoBlue,                                          // Sapphire
+        logoSky,                                           // Vivid Sky
+        logoAqua,                                          // Pure Aqua
+        Color(red: 0.14, green: 0.80, blue: 0.62),        // Soft Mint Emerald
+        Color(red: 0.40, green: 0.48, blue: 0.96),        // Soft Periwinkle
+        Color(red: 0.56, green: 0.44, blue: 0.95),        // Soft Lavender
+        Color(red: 0.96, green: 0.64, blue: 0.24),        // Warm Soft Apricot
+        Color(red: 0.95, green: 0.42, blue: 0.48)         // Soft Coral Rose
     ]
 }

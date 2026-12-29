@@ -263,12 +263,12 @@ public struct DiskLensView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            HStack(spacing: 16) {
-                GlassCard(padding: 16) {
+            HStack(alignment: .top, spacing: 16) {
+                GlassCard(padding: 20) {
                     SunburstChartView(node: active) { child in
                         breadcrumbStack.append(child)
                     }
-                    .frame(minWidth: 280, maxWidth: 340, minHeight: 280)
+                    .frame(width: 326, height: 326)
                 }
 
                 GlassCard(padding: 0) {
