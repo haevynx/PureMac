@@ -17,6 +17,7 @@ struct PureMacApp: App {
     var body: some Scene {
         WindowGroup("PureMac", id: "main") {
             MainWindowView(appState: appState)
+                .background(WindowChromeConfigurator())
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1120, height: 720)
@@ -71,4 +72,23 @@ struct PureMacApp: App {
         return Bundle.module.url(forResource: name, withExtension: ext, subdirectory: "Resources")
             ?? Bundle.module.url(forResource: name, withExtension: ext)
     }
+}
+
+/// Ensures macOS titlebar is 100% transparent & edge-to-edge full-size across both sidebar and detail pane.
+private struct WindowChromeConfigurator: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async {
+            if let window = view.window {
+                window.titleVisibility = .hidden
+                window.titlebarAppearsTransparent = true
+                window.isMovableByWindowBackground = true
+                window.styleMask.insert(.fullSizeContentView)
+                window.backgroundColor = .clear
+            }
+        }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {}
 }

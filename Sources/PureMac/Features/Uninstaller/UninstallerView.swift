@@ -57,15 +57,13 @@ public struct UninstallerView: View {
                         if appState.isScanningApps {
                             ProgressView().controlSize(.small)
                         } else {
-                            SolarIconView(.refresh, size: 15, color: .primary)
+                            SolarIconView(.refresh, size: 14, color: .primary)
                         }
                         Text(appState.l10n.t("common.refresh"))
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
-                    .background(Color.primary.opacity(0.07), in: Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(SecondaryGlassButtonStyle())
+                .focusEffectDisabled()
             }
 
             if let msg = lastUninstallBanner {
@@ -156,7 +154,9 @@ public struct UninstallerView: View {
                 }
             }
         }
-        .padding(26)
+        .padding(.horizontal, 26)
+        .padding(.top, 36)
+        .padding(.bottom, 26)
         .task {
             if appState.installedApps.isEmpty && !appState.isScanningApps {
                 try? await Task.sleep(for: .milliseconds(160))

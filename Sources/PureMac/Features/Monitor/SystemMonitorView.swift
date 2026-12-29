@@ -30,7 +30,9 @@ public struct SystemMonitorView: View {
 
                 topProcessesCard
             }
-            .padding(26)
+            .padding(.horizontal, 26)
+            .padding(.top, 36)
+            .padding(.bottom, 26)
         }
         .task {
             if appState.processes.isEmpty {
@@ -233,7 +235,7 @@ public struct SystemMonitorView: View {
                 ForEach(appState.processes.prefix(10)) { proc in
                     HStack {
                         Text(proc.name).font(.system(size: 13, weight: .medium))
-                        Text("PID \(proc.pid)").font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
+                        Text("PID \(String(proc.pid))").font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
                         Spacer()
                         Text(ByteFormatting.formatMemory(proc.residentMemoryBytes))
                             .font(.system(size: 13, weight: .bold, design: .rounded))

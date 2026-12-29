@@ -132,7 +132,9 @@ public struct SettingsView: View {
                     }
                 }
             }
-            .padding(26)
+            .padding(.horizontal, 26)
+            .padding(.top, 36)
+            .padding(.bottom, 26)
         }
         .onAppear {
             appState.refreshPermissions()

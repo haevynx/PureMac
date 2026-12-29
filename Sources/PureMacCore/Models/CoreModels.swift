@@ -135,8 +135,17 @@ public struct CleanExecutionResult: Sendable, Hashable {
 
 public enum ByteFormatting {
     public static func format(_ bytes: Int64) -> String {
-        let clamped = max(0, bytes)
-        return ByteCountFormatter.string(fromByteCount: clamped, countStyle: .file)
+        let value = Double(max(0, bytes))
+        if value >= 1_000_000_000 {
+            return String(format: "%.2f GB", value / 1_000_000_000.0)
+        }
+        if value >= 1_000_000 {
+            return String(format: "%.1f MB", value / 1_000_000.0)
+        }
+        if value >= 1_000 {
+            return String(format: "%.0f KB", value / 1_000.0)
+        }
+        return "\(Int(value)) B"
     }
 
     public static func formatMemory(_ bytes: UInt64) -> String {

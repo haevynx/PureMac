@@ -5,6 +5,7 @@ import SwiftUI
 public struct MainWindowView: View {
     @Bindable var appState: AppState
     @Namespace private var sidebarNS
+    @Environment(\.colorScheme) private var colorScheme
 
     private static let cachedBrandIcon: NSImage? = {
         let url = Bundle.main.url(forResource: "AppIcon", withExtension: "png")
@@ -18,19 +19,24 @@ public struct MainWindowView: View {
     }
 
     public var body: some View {
-        // Native fixed-width translucent Liquid Glass sidebar + clipped detail pane:
-        // Zero NSSplitView constraint thrashing, zero macOS 27 floating sidebar overlap, locked 120Hz!
         HStack(spacing: 0) {
+            // Left Sidebar — unified translucent macOS surface extending edge-to-edge under traffic lights
             sidebarContent
-                .frame(width: 236)
+                .frame(width: 232)
                 .frame(maxHeight: .infinity)
+                .background(PureMacTheme.sidebarBackground(for: colorScheme))
                 .background(.ultraThinMaterial)
 
-            Divider()
-                .opacity(0.6)
+            Rectangle()
+                .fill(Color.primary.opacity(colorScheme == .dark ? 0.12 : 0.08))
+                .frame(width: 1)
+                .ignoresSafeArea(.container, edges: .top)
 
+            // Right Detail Canvas — seamlessly matches top edge with zero gray titlebar strip
             ZStack {
-                ambientBackground
+                PureMacTheme.canvasBackground(for: colorScheme)
+                    .ignoresSafeArea()
+
                 VStack(spacing: 0) {
                     if let err = appState.statusBannerError {
                         errorBanner(err)
@@ -41,9 +47,10 @@ public struct MainWindowView: View {
                         .clipped()
                 }
             }
-            .frame(minWidth: 740, maxWidth: .infinity, maxHeight: .infinity)
+            .frame(minWidth: 748, maxWidth: .infinity, maxHeight: .infinity)
             .clipped()
         }
+        .ignoresSafeArea(.container, edges: .top)
         .frame(minWidth: 980, minHeight: 640)
         .onAppear {
             SolarIconCache.shared.prewarmAll()
@@ -52,20 +59,20 @@ public struct MainWindowView: View {
 
     private var sidebarContent: some View {
         VStack(spacing: 0) {
-            // Leave comfortable breathing room for macOS traffic-light window controls
-            HStack(spacing: 11) {
+            // Brand header aligned cleanly below macOS traffic lights
+            HStack(spacing: 10) {
                 if let img = Self.cachedBrandIcon {
                     Image(nsImage: img)
                         .resizable()
                         .interpolation(.high)
-                        .frame(width: 34, height: 34)
+                        .frame(width: 32, height: 32)
                 } else {
-                    SolarIconView(.starsMinimalistic, size: 28, color: PureMacTheme.accentStart)
+                    SolarIconView(.starsMinimalistic, size: 26, color: PureMacTheme.accentStart)
                 }
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text("PureMac")
-                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .font(.system(size: 15, weight: .bold, design: .rounded))
                     Text("macOS Optimizer")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(.secondary)
@@ -73,11 +80,11 @@ public struct MainWindowView: View {
                 Spacer()
             }
             .padding(.horizontal, 16)
-            .padding(.top, 34)
-            .padding(.bottom, 16)
+            .padding(.top, 40)
+            .padding(.bottom, 18)
 
-            // Navigation items — lightweight, zero telemetry dependencies
-            VStack(spacing: 4) {
+            // Navigation items — crisp Apple System Blue active pill, zero focus ring
+            VStack(spacing: 3) {
                 ForEach(SidebarSection.allCases) { section in
                     sidebarRow(section)
                 }
@@ -86,7 +93,7 @@ public struct MainWindowView: View {
 
             Spacer(minLength: 8)
 
-            // Isolated live telemetry footer so 1.5s ticks NEVER re-render sidebar rows!
+            // Organically integrated recessed telemetry footer
             SidebarTelemetryFooter(appState: appState)
                 .padding(.horizontal, 12)
                 .padding(.bottom, 14)
@@ -104,28 +111,29 @@ public struct MainWindowView: View {
             HStack(spacing: 10) {
                 SolarIconView(
                     section.icon,
-                    size: 19,
+                    size: 18,
                     color: isSelected ? .white : PureMacTheme.accentStart
                 )
                 Text(appState.l10n.t(section.titleKey))
-                    .font(.system(size: 13.5, weight: isSelected ? .semibold : .medium))
+                    .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
                     .foregroundStyle(isSelected ? .white : .primary)
                 Spacer()
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 9)
+            .padding(.horizontal, 11)
+            .padding(.vertical, 8.5)
             .background {
                 if isSelected {
-                    RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .fill(PureMacTheme.primaryGradient)
-                        .shadow(color: PureMacTheme.accentStart.opacity(0.24), radius: 6, y: 2)
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(PureMacTheme.accentStart)
+                        .shadow(color: PureMacTheme.accentStart.opacity(0.22), radius: 5, y: 1.5)
                         .matchedGeometryEffect(id: "sidebar-selection-pill", in: sidebarNS)
                 }
             }
-            .hoverRow(cornerRadius: 11)
-            .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+            .hoverRow(cornerRadius: 9)
+            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         }
         .buttonStyle(.plain)
+        .focusEffectDisabled()
     }
 
     @ViewBuilder
@@ -155,25 +163,6 @@ public struct MainWindowView: View {
         }
     }
 
-    private var ambientBackground: some View {
-        ZStack {
-            Color(nsColor: .windowBackgroundColor)
-            RadialGradient(
-                colors: [PureMacTheme.accentStart.opacity(0.06), .clear],
-                center: .topTrailing,
-                startRadius: 20,
-                endRadius: 520
-            )
-            RadialGradient(
-                colors: [PureMacTheme.accentEnd.opacity(0.045), .clear],
-                center: .bottomLeading,
-                startRadius: 20,
-                endRadius: 480
-            )
-        }
-        .ignoresSafeArea()
-    }
-
     private func errorBanner(_ text: String) -> some View {
         HStack(spacing: 10) {
             SolarIconView(.dangerTriangle, size: 17, color: PureMacTheme.coral)
@@ -189,6 +178,7 @@ public struct MainWindowView: View {
                 SolarIconView(.closeCircle, size: 16, color: .secondary)
             }
             .buttonStyle(.plain)
+            .focusEffectDisabled()
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -198,39 +188,49 @@ public struct MainWindowView: View {
 
 private struct SidebarTelemetryFooter: View {
     let appState: AppState
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let mem = appState.snapshot.memory
         let disk = appState.snapshot.disk
-        GlassCard(padding: 12, cornerRadius: 14) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    SolarIconView(.cpuBolt, size: 15, color: PureMacTheme.accentStart)
-                    Text("RAM")
-                        .font(.system(size: 11.5, weight: .semibold))
-                    Spacer()
-                    Text(String(format: "%.0f%%", mem.usedPercentage))
-                        .font(.system(size: 11.5, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(pressureColor(mem.pressureLevel))
-                        .contentTransition(.numericText())
-                }
-                ProgressView(value: mem.usedPercentage, total: 100)
-                    .tint(pressureColor(mem.pressureLevel))
-                    .animation(PureMacMotion.smooth, value: mem.usedPercentage)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                SolarIconView(.cpuBolt, size: 14, color: PureMacTheme.accentStart)
+                Text("RAM")
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text(String(format: "%.0f%%", mem.usedPercentage))
+                    .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(pressureColor(mem.pressureLevel))
+                    .contentTransition(.numericText())
+            }
+            ProgressView(value: mem.usedPercentage, total: 100)
+                .tint(pressureColor(mem.pressureLevel))
+                .animation(PureMacMotion.smooth, value: mem.usedPercentage)
 
-                HStack {
-                    SolarIconView(.ssdRound, size: 15, color: PureMacTheme.cyan)
-                    Text(appState.l10n.language == .vietnamese ? "Ổ đĩa trống" : "Disk Free")
-                        .font(.system(size: 11.5, weight: .semibold))
-                    Spacer()
-                    Text(ByteFormatting.format(disk.availableBytes))
-                        .font(.system(size: 11.5, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                }
+            HStack {
+                SolarIconView(.ssdRound, size: 14, color: PureMacTheme.accentEnd)
+                Text(appState.l10n.language == .vietnamese ? "Ổ đĩa trống" : "Disk Free")
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text(ByteFormatting.format(disk.availableBytes))
+                    .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
             }
         }
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .fill(Color.primary.opacity(colorScheme == .dark ? 0.06 : 0.04))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.6)
+                )
+        )
     }
 
     private func pressureColor(_ level: MemoryPressureLevel) -> Color {

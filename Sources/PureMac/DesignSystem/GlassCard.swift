@@ -22,8 +22,8 @@ public struct GlassCard<Content: View>: View {
 
     public var body: some View {
         let surfaceFill = colorScheme == .dark
-            ? Color.white.opacity(isHovered ? 0.085 : 0.055)
-            : Color.white.opacity(isHovered ? 0.94 : 0.82)
+            ? Color(red: 0.145, green: 0.152, blue: 0.168)
+            : Color.white
 
         content
             .padding(padding)
@@ -33,25 +33,22 @@ public struct GlassCard<Content: View>: View {
                     .overlay {
                         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                             .strokeBorder(
-                                LinearGradient(
-                                    colors: [
-                                        Color.white.opacity(colorScheme == .dark ? (isHovered ? 0.22 : 0.14) : 0.95),
-                                        Color.primary.opacity(colorScheme == .dark ? 0.06 : 0.07)
-                                    ],
-                                    startPoint: .top,
-                                    endPoint: .bottom
+                                Color.primary.opacity(
+                                    colorScheme == .dark
+                                        ? (isHovered ? 0.16 : 0.09)
+                                        : (isHovered ? 0.12 : 0.065)
                                 ),
                                 lineWidth: 0.75
                             )
                     }
                     .shadow(
-                        color: Color.black.opacity(colorScheme == .dark ? (isHovered ? 0.26 : 0.16) : (isHovered ? 0.08 : 0.045)),
-                        radius: isHovered ? 14 : 8,
+                        color: Color.black.opacity(colorScheme == .dark ? (isHovered ? 0.28 : 0.18) : (isHovered ? 0.075 : 0.035)),
+                        radius: isHovered ? 12 : 6,
                         x: 0,
-                        y: isHovered ? 5 : 2
+                        y: isHovered ? 4 : 2
                     )
             }
-            .scaleEffect(interactive && isHovered ? 1.01 : 1.0)
+            .scaleEffect(interactive && isHovered ? 1.008 : 1.0)
             .animation(PureMacMotion.snappy, value: isHovered)
             .onHover { hovering in
                 if interactive {
@@ -80,11 +77,11 @@ public struct PillBadge: View {
             Text(text)
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(color)
+                .lineLimit(1)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3.5)
-        .background(color.opacity(0.13), in: Capsule())
-        .overlay(Capsule().strokeBorder(color.opacity(0.22), lineWidth: 0.5))
+        .padding(.horizontal, 9)
+        .padding(.vertical, 4)
+        .background(color.opacity(0.11), in: Capsule())
     }
 }
 
@@ -106,28 +103,60 @@ public struct PrimaryGlassButtonStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .font(.system(size: 13.5, weight: .semibold))
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.white)
-                .padding(.horizontal, 18)
-                .padding(.vertical, 10)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8.5)
                 .background {
                     Capsule()
                         .fill(gradient)
                         .overlay(
                             Capsule()
-                                .fill(Color.white.opacity(isHovered ? 0.12 : 0.0))
-                        )
-                        .overlay(
-                            Capsule()
-                                .strokeBorder(Color.white.opacity(0.25), lineWidth: 0.6)
+                                .fill(Color.white.opacity(isHovered ? 0.10 : 0.0))
                         )
                         .shadow(
-                            color: PureMacTheme.accentStart.opacity(configuration.isPressed ? 0.16 : (isHovered ? 0.38 : 0.25)),
-                            radius: isHovered ? 12 : 8,
-                            y: configuration.isPressed ? 2 : 3
+                            color: PureMacTheme.accentStart.opacity(configuration.isPressed ? 0.14 : (isHovered ? 0.30 : 0.20)),
+                            radius: isHovered ? 10 : 6,
+                            y: configuration.isPressed ? 1 : 2.5
                         )
                 }
-                .scaleEffect(configuration.isPressed ? 0.965 : (isHovered ? 1.015 : 1.0))
+                .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
+                .animation(PureMacMotion.tactile, value: configuration.isPressed)
+                .animation(PureMacMotion.snappy, value: isHovered)
+                .onHover { isHovered = $0 }
+        }
+    }
+}
+
+public struct SecondaryGlassButtonStyle: ButtonStyle {
+    @Environment(\.colorScheme) private var colorScheme
+
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
+        SecondaryGlassButtonLabel(configuration: configuration, colorScheme: colorScheme)
+    }
+
+    private struct SecondaryGlassButtonLabel: View {
+        let configuration: Configuration
+        let colorScheme: ColorScheme
+        @State private var isHovered = false
+
+        var body: some View {
+            configuration.label
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(.primary)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background {
+                    Capsule()
+                        .fill(Color.primary.opacity(isHovered ? 0.095 : 0.055))
+                        .overlay(
+                            Capsule()
+                                .strokeBorder(Color.primary.opacity(colorScheme == .dark ? 0.12 : 0.08), lineWidth: 0.6)
+                        )
+                }
+                .scaleEffect(configuration.isPressed ? 0.975 : 1.0)
                 .animation(PureMacMotion.tactile, value: configuration.isPressed)
                 .animation(PureMacMotion.snappy, value: isHovered)
                 .onHover { isHovered = $0 }

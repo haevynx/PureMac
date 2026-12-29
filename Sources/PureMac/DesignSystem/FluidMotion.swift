@@ -57,6 +57,7 @@ public struct FluidSegmentedControl<Option: Hashable & Identifiable>: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                .focusEffectDisabled()
             }
         }
         .padding(4)

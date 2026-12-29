@@ -114,7 +114,9 @@ public struct DiskLensView: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .padding(26)
+        .padding(.horizontal, 26)
+        .padding(.top, 36)
+        .padding(.bottom, 26)
         .confirmationDialog(
             appState.l10n.language == .vietnamese ? "Xóa vĩnh viễn mục này?" : "Permanently delete this item?",
             isPresented: Binding(

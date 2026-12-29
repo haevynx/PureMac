@@ -19,7 +19,9 @@ public struct DashboardView: View {
                     completionSummaryCard(report)
                 }
             }
-            .padding(26)
+            .padding(.horizontal, 26)
+            .padding(.top, 36)
+            .padding(.bottom, 26)
         }
         .sheet(isPresented: $showingReviewSheet) {
             smartCareReviewSheet
@@ -153,15 +155,12 @@ public struct DashboardView: View {
                                 Task { await appState.purgeRAMNow(includeIdleDaemons: true) }
                             } label: {
                                 HStack(spacing: 6) {
-                                    SolarIconView(.boltCircle, size: 16, color: PureMacTheme.accentStart)
+                                    SolarIconView(.boltCircle, size: 15, color: PureMacTheme.accentStart)
                                     Text(appState.l10n.t("ram.purge_now"))
                                 }
-                                .font(.system(size: 13, weight: .semibold))
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 9)
-                                .background(PureMacTheme.accentStart.opacity(0.12), in: Capsule())
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(SecondaryGlassButtonStyle())
+                            .focusEffectDisabled()
                             .disabled(appState.isPurgingRAM)
                         }
                     }

@@ -51,7 +51,9 @@ public struct RamBoosterView: View {
                 .id(selectedTab)
                 .transition(.opacity.combined(with: .offset(y: 4)))
             }
-            .padding(26)
+            .padding(.horizontal, 26)
+            .padding(.top, 36)
+            .padding(.bottom, 26)
         }
         .task {
             if appState.processes.isEmpty || appState.maintenanceTasks.isEmpty {
@@ -98,14 +100,12 @@ public struct RamBoosterView: View {
                 }
             } label: {
                 HStack(spacing: 6) {
-                    SolarIconView(.refresh, size: 15, color: .primary)
+                    SolarIconView(.refresh, size: 14, color: .primary)
                     Text(appState.l10n.t("common.refresh"))
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(Color.primary.opacity(0.07), in: Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(SecondaryGlassButtonStyle())
+            .focusEffectDisabled()
         }
     }
 
@@ -163,7 +163,7 @@ public struct RamBoosterView: View {
                                 HStack(spacing: 6) {
                                     Text(proc.name)
                                         .font(.system(size: 13, weight: .semibold))
-                                    Text("PID \(proc.pid)")
+                                    Text("PID \(String(proc.pid))")
                                         .font(.system(size: 11, design: .monospaced))
                                         .foregroundStyle(.secondary)
                                 }
@@ -362,8 +362,12 @@ private struct RamLiveOverviewCard: View {
 
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
-                            Text(ByteFormatting.formatMemory(mem.totalBytes) + " Unified Memory")
-                                .font(.system(size: 18, weight: .bold, design: .rounded))
+                            Text(
+                                appState.l10n.language == .vietnamese
+                                ? "Bộ nhớ hợp nhất \(ByteFormatting.formatMemory(mem.totalBytes))"
+                                : "\(ByteFormatting.formatMemory(mem.totalBytes)) Unified Memory"
+                            )
+                                .font(.system(size: 17, weight: .bold, design: .rounded))
                             Spacer()
                             PillBadge(
                                 "\(appState.l10n.t("ram.pressure")): \(pressureTitle(mem.pressureLevel))",
@@ -379,42 +383,48 @@ private struct RamLiveOverviewCard: View {
                             let wCache = geo.size.width * (Double(mem.cachedBytes) / total)
 
                             HStack(spacing: 2) {
-                                Rectangle().fill(PureMacTheme.accentStart).frame(width: max(2, wActive))
-                                Rectangle().fill(PureMacTheme.amber).frame(width: max(2, wWired))
-                                Rectangle().fill(PureMacTheme.violet).frame(width: max(2, wComp))
-                                Rectangle().fill(PureMacTheme.cyan.opacity(0.65)).frame(width: max(2, wCache))
+                                Capsule().fill(PureMacTheme.accentStart).frame(width: max(4, wActive))
+                                Capsule().fill(PureMacTheme.amber).frame(width: max(4, wWired))
+                                Capsule().fill(PureMacTheme.violet).frame(width: max(4, wComp))
+                                Capsule().fill(PureMacTheme.cyan).frame(width: max(4, wCache))
                                 Spacer(minLength: 0)
                             }
-                            .frame(height: 12)
-                            .background(Color.primary.opacity(0.08))
-                            .clipShape(Capsule())
+                            .frame(height: 10)
+                            .padding(2)
+                            .background(Color.primary.opacity(0.06), in: Capsule())
                             .animation(PureMacMotion.smooth, value: mem)
                         }
-                        .frame(height: 12)
+                        .frame(height: 14)
 
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 10)], alignment: .leading, spacing: 8) {
-                            memLegend(appState.l10n.t("ram.active"), bytes: mem.activeBytes, color: PureMacTheme.accentStart)
-                            memLegend(appState.l10n.t("ram.wired"), bytes: mem.wiredBytes, color: PureMacTheme.amber)
-                            memLegend(appState.l10n.t("ram.compressed"), bytes: mem.compressedBytes, color: PureMacTheme.violet)
-                            memLegend(appState.l10n.t("ram.cached"), bytes: mem.cachedBytes, color: PureMacTheme.cyan)
-                            memLegend(appState.l10n.t("ram.free"), bytes: mem.freeBytes, color: PureMacTheme.emerald)
-                            memLegend(appState.l10n.t("ram.swap"), bytes: mem.swapUsedBytes, color: .secondary)
+                        // Crisp single-line 3x2 memory breakdown grid (never wraps awkwardly!)
+                        Grid(alignment: .leading, horizontalSpacing: 22, verticalSpacing: 7) {
+                            GridRow {
+                                memLegend(appState.l10n.t("ram.active"), bytes: mem.activeBytes, color: PureMacTheme.accentStart)
+                                memLegend(appState.l10n.t("ram.wired"), bytes: mem.wiredBytes, color: PureMacTheme.amber)
+                                memLegend(appState.l10n.t("ram.compressed"), bytes: mem.compressedBytes, color: PureMacTheme.violet)
+                            }
+                            GridRow {
+                                memLegend(appState.l10n.t("ram.cached"), bytes: mem.cachedBytes, color: PureMacTheme.cyan)
+                                memLegend(appState.l10n.t("ram.free"), bytes: mem.freeBytes, color: PureMacTheme.emerald)
+                                memLegend(appState.l10n.t("ram.swap"), bytes: mem.swapUsedBytes, color: .secondary)
+                            }
                         }
 
-                        HStack(spacing: 12) {
+                        HStack(spacing: 10) {
                             Button {
                                 Task { await appState.purgeRAMNow(includeIdleDaemons: true) }
                             } label: {
-                                HStack(spacing: 8) {
+                                HStack(spacing: 7) {
                                     if appState.isPurgingRAM {
                                         ProgressView().controlSize(.small).tint(.white)
                                     } else {
-                                        SolarIconView(.boltCircle, size: 17, color: .white)
+                                        SolarIconView(.boltCircle, size: 16, color: .white)
                                     }
                                     Text(appState.isPurgingRAM ? appState.l10n.t("ram.purging") : appState.l10n.t("ram.purge_now"))
                                 }
                             }
-                            .buttonStyle(PrimaryGlassButtonStyle(gradient: PureMacTheme.ramGradient))
+                            .buttonStyle(PrimaryGlassButtonStyle())
+                            .focusEffectDisabled()
                             .disabled(appState.isPurgingRAM)
 
                             if headlessCount > 0 {
@@ -422,15 +432,12 @@ private struct RamLiveOverviewCard: View {
                                     Task { await appState.sweepHeadlessDaemons() }
                                 } label: {
                                     HStack(spacing: 6) {
-                                        SolarIconView(.broom, size: 15, color: PureMacTheme.emerald)
+                                        SolarIconView(.broom, size: 15, color: PureMacTheme.accentStart)
                                         Text("\(appState.l10n.t("ram.sweep_daemons")) (\(headlessCount))")
                                     }
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .padding(.horizontal, 14)
-                                    .padding(.vertical, 9)
-                                    .background(PureMacTheme.emerald.opacity(0.14), in: Capsule())
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(SecondaryGlassButtonStyle())
+                                .focusEffectDisabled()
                             }
                         }
                         .padding(.top, 2)
@@ -442,11 +449,15 @@ private struct RamLiveOverviewCard: View {
 
     private func memLegend(_ label: String, bytes: UInt64, color: Color) -> some View {
         HStack(spacing: 6) {
-            Circle().fill(color).frame(width: 8, height: 8)
-            Text(label).font(.system(size: 11.5)).foregroundStyle(.secondary)
+            Circle().fill(color).frame(width: 7, height: 7)
+            Text(label)
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
             Text(ByteFormatting.formatMemory(bytes))
-                .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
                 .monospacedDigit()
+                .lineLimit(1)
         }
     }
 

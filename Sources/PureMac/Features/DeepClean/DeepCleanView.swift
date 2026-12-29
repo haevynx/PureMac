@@ -48,7 +48,7 @@ public struct DeepCleanView: View {
                 .disabled(appState.isDeepScanning || appState.isDeepCleaning)
             }
             .padding(.horizontal, 26)
-            .padding(.top, 24)
+            .padding(.top, 36)
             .padding(.bottom, 16)
 
             if let res = appState.lastCleanResult {
