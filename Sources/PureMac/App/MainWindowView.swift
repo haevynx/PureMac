@@ -53,9 +53,14 @@ public struct MainWindowView: View {
         .onChange(of: appState.selectedSection) { _, newValue in
             mountedSections.insert(newValue)
         }
-        .onAppear {
+        .task {
             SolarIconCache.shared.prewarmAll()
             mountedSections.insert(appState.selectedSection)
+            // Stagger-mount remaining sections gently right after launch so even the VERY FIRST click on any tab is 0ms instant!
+            for section in SidebarSection.allCases where !mountedSections.contains(section) {
+                try? await Task.sleep(for: .milliseconds(120))
+                mountedSections.insert(section)
+            }
         }
     }
 

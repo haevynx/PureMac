@@ -157,12 +157,13 @@ public struct UninstallerView: View {
             }
         }
         .padding(26)
-        .task {
-            if appState.installedApps.isEmpty {
-                // Wait for sidebar slide-in animation to settle at 120Hz before scanning /Applications
-                try? await Task.sleep(for: .milliseconds(240))
-                await appState.scanInstalledApps()
-                selectedAppID = appState.installedApps.first?.id
+        .onChange(of: appState.selectedSection) { _, newSection in
+            if newSection == .uninstaller && appState.installedApps.isEmpty && !appState.isScanningApps {
+                Task {
+                    try? await Task.sleep(for: .milliseconds(200))
+                    await appState.scanInstalledApps()
+                    selectedAppID = appState.installedApps.first?.id
+                }
             }
         }
         .confirmationDialog(

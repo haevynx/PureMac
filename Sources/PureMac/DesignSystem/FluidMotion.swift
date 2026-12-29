@@ -1,10 +1,10 @@
 import SwiftUI
 
 public enum PureMacMotion {
-    public static let snappy = Animation.spring(response: 0.28, dampingFraction: 0.84)
-    public static let smooth = Animation.spring(response: 0.46, dampingFraction: 0.86)
-    public static let gentle = Animation.spring(response: 0.65, dampingFraction: 0.90)
-    public static let tactile = Animation.interactiveSpring(response: 0.22, dampingFraction: 0.74)
+    public static let snappy = Animation.spring(duration: 0.24, bounce: 0.0)
+    public static let smooth = Animation.spring(duration: 0.38, bounce: 0.0)
+    public static let gentle = Animation.spring(duration: 0.55, bounce: 0.0)
+    public static let tactile = Animation.spring(duration: 0.18, bounce: 0.05)
 
     @MainActor
     public static var pageTransition: AnyTransition {
