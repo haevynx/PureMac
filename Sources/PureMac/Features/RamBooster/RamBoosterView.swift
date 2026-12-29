@@ -353,14 +353,10 @@ private struct RamLiveOverviewCard: View {
         GlassCard(padding: 22) {
             VStack(spacing: 18) {
                 HStack(spacing: 24) {
-                    CircularGauge(
-                        progress: mem.usedPercentage / 100.0,
-                        lineWidth: 13,
-                        size: 132,
-                        gradient: PureMacTheme.ramGradient,
-                        title: String(format: "%.0f%%", mem.usedPercentage),
-                        subtitle: ByteFormatting.formatMemory(mem.usedBytes),
-                        isScanning: appState.isPurgingRAM
+                    RamMemory3DCoreView(
+                        memory: mem,
+                        isPurging: appState.isPurgingRAM,
+                        size: 158
                     )
 
                     VStack(alignment: .leading, spacing: 12) {
