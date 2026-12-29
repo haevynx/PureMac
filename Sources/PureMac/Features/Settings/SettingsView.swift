@@ -133,11 +133,11 @@ public struct SettingsView: View {
                     }
                 }
             }
-            .frame(maxWidth: 1080, alignment: .leading)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 34)
+            .frame(maxWidth: 1200, alignment: .leading)
+            .padding(.horizontal, 36)
             .padding(.top, 24)
             .padding(.bottom, 28)
+            .frame(maxWidth: .infinity)
         }
         .onAppear {
             appState.refreshPermissions()

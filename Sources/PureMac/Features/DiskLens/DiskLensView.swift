@@ -25,51 +25,96 @@ public struct DiskLensView: View {
     }
 
     public var body: some View {
-        VStack(spacing: 16) {
-            // Header
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(appState.l10n.t("disk.title"))
-                        .font(.system(size: 28, weight: .bold, design: .rounded))
-                    Text(appState.l10n.t("disk.subtitle"))
-                        .font(.system(size: 13.5))
-                        .foregroundStyle(.secondary)
+        Group {
+            if let root = appState.diskRootNode {
+                resultsLayout(root: root)
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        diskHeader
+                        macStorageOverviewCard
+                        if appState.isDiskScanning {
+                            scanningProgressCard
+                                .transition(.opacity)
+                        } else {
+                            quickScanSection
+                        }
+                    }
+                    .frame(maxWidth: 1600, alignment: .leading)
+                    .padding(.horizontal, 36)
+                    .padding(.top, 24)
+                    .padding(.bottom, 28)
+                    .frame(maxWidth: .infinity)
                 }
-                Spacer()
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .confirmationDialog(
+            appState.l10n.language == .vietnamese ? "Xóa vĩnh viễn mục này?" : "Permanently delete this item?",
+            isPresented: Binding(
+                get: { nodeToDeletePermanently != nil },
+                set: { if !$0 { nodeToDeletePermanently = nil } }
+            ),
+            presenting: nodeToDeletePermanently
+        ) { target in
+            Button(appState.l10n.t("disk.delete_perm"), role: .destructive) {
+                deleteNode(target, permanent: true)
+            }
+            Button(appState.l10n.t("common.cancel"), role: .cancel) {}
+        } message: { target in
+            Text("\(target.url.path) (\(ByteFormatting.format(target.sizeBytes)))")
+        }
+    }
 
-                if appState.diskRootNode != nil || appState.isDiskScanning {
-                    HStack(spacing: 8) {
-                        Button(appState.l10n.t("disk.scan_home")) {
+    private var diskHeader: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(appState.l10n.t("disk.title"))
+                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                Text(appState.l10n.t("disk.subtitle"))
+                    .font(.system(size: 13.5))
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+
+            if appState.diskRootNode != nil || appState.isDiskScanning {
+                HStack(spacing: 8) {
+                    Button(appState.l10n.t("disk.scan_home")) {
+                        breadcrumbStack = []
+                        appState.startDiskScan(root: FileManager.default.homeDirectoryForCurrentUser)
+                    }
+                    .buttonStyle(SecondaryGlassButtonStyle())
+                    .focusEffectDisabled()
+
+                    if let ws = appState.workspaceRoots.first {
+                        Button(appState.l10n.t("disk.scan_workspace")) {
                             breadcrumbStack = []
-                            appState.startDiskScan(root: FileManager.default.homeDirectoryForCurrentUser)
+                            appState.startDiskScan(root: ws)
                         }
                         .buttonStyle(SecondaryGlassButtonStyle())
                         .focusEffectDisabled()
-
-                        if let ws = appState.workspaceRoots.first {
-                            Button(appState.l10n.t("disk.scan_workspace")) {
-                                breadcrumbStack = []
-                                appState.startDiskScan(root: ws)
-                            }
-                            .buttonStyle(SecondaryGlassButtonStyle())
-                            .focusEffectDisabled()
-                        }
-
-                        Button {
-                            pickFolderAndScan()
-                        } label: {
-                            HStack(spacing: 6) {
-                                SolarIconView(.folderFiles, size: 15, color: .white)
-                                Text(appState.l10n.t("disk.choose_folder"))
-                            }
-                        }
-                        .buttonStyle(PrimaryGlassButtonStyle())
-                        .focusEffectDisabled()
                     }
+
+                    Button {
+                        pickFolderAndScan()
+                    } label: {
+                        HStack(spacing: 6) {
+                            SolarIconView(.folderFiles, size: 15, color: .white)
+                            Text(appState.l10n.t("disk.choose_folder"))
+                        }
+                    }
+                    .buttonStyle(PrimaryGlassButtonStyle())
+                    .focusEffectDisabled()
                 }
             }
+        }
+    }
 
-            if appState.isDiskScanning && appState.diskRootNode != nil {
+    private func resultsLayout(root: DiskNode) -> some View {
+        VStack(spacing: 16) {
+            diskHeader
+
+            if appState.isDiskScanning {
                 GlassCard(padding: 14) {
                     HStack(spacing: 12) {
                         ProgressView().controlSize(.small)
@@ -90,171 +135,136 @@ public struct DiskLensView: View {
                 }
             }
 
-            if let root = appState.diskRootNode {
-                FluidSegmentedControl(
-                    options: LensMode.allCases,
-                    selection: $mode
-                ) { m in
-                    m == .folderMap ? appState.l10n.t("disk.tab.lens") : appState.l10n.t("disk.tab.large")
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            FluidSegmentedControl(
+                options: LensMode.allCases,
+                selection: $mode
+            ) { m in
+                m == .folderMap ? appState.l10n.t("disk.tab.lens") : appState.l10n.t("disk.tab.large")
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
-                Group {
-                    if mode == .folderMap, let active = currentNode {
-                        folderMapContent(active: active, root: root)
-                    } else {
-                        largeFilesContent(root: root)
+            Group {
+                if mode == .folderMap, let active = currentNode {
+                    folderMapContent(active: active, root: root)
+                } else {
+                    largeFilesContent(root: root)
+                }
+            }
+            .id(mode)
+            .transition(.opacity.combined(with: .offset(y: 4)))
+        }
+        .frame(maxWidth: 1600, maxHeight: .infinity, alignment: .top)
+        .padding(.horizontal, 36)
+        .padding(.top, 24)
+        .padding(.bottom, 26)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var scanningProgressCard: some View {
+        GlassCard(padding: 26) {
+            VStack(alignment: .leading, spacing: 18) {
+                HStack(spacing: 14) {
+                    IconMedallion(.ssdRound, color: PureMacTheme.logoBlue, size: 44)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(
+                            appState.l10n.language == .vietnamese
+                                ? "Đang phân tích cấu trúc thư mục..."
+                                : "Mapping directory tree..."
+                        )
+                        .font(.system(size: 16.5, weight: .bold, design: .rounded))
+                        Text(
+                            appState.l10n.language == .vietnamese
+                                ? "\(appState.diskScanFilesCount.formatted()) tệp đã kiểm tra"
+                                : "\(appState.diskScanFilesCount.formatted()) files inspected"
+                        )
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
                     }
+                    Spacer()
+                    Text(ByteFormatting.format(appState.diskScanBytes))
+                        .font(.system(size: 26, weight: .bold, design: .rounded))
+                        .foregroundStyle(PureMacTheme.primaryGradient)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
                 }
-                .id(mode)
-                .transition(.opacity.combined(with: .offset(y: 4)))
-            } else if appState.isDiskScanning {
-                GeometryReader { geo in
-                    ScrollView {
-                        VStack(spacing: 20) {
-                            Spacer(minLength: geo.size.height > 620 ? 18 : 4)
-                            macStorageOverviewCard
 
-                            GlassCard(padding: 26) {
-                                VStack(alignment: .leading, spacing: 18) {
-                                    HStack(spacing: 14) {
-                                        IconMedallion(.ssdRound, color: PureMacTheme.logoBlue, size: 44)
-                                        VStack(alignment: .leading, spacing: 3) {
-                                            Text(
-                                                appState.l10n.language == .vietnamese
-                                                    ? "Đang phân tích cấu trúc thư mục..."
-                                                    : "Mapping directory tree..."
-                                            )
-                                            .font(.system(size: 16.5, weight: .bold, design: .rounded))
-                                            Text(
-                                                appState.l10n.language == .vietnamese
-                                                    ? "\(appState.diskScanFilesCount.formatted()) tệp đã kiểm tra"
-                                                    : "\(appState.diskScanFilesCount.formatted()) files inspected"
-                                            )
-                                            .font(.system(size: 12.5))
-                                            .foregroundStyle(.secondary)
-                                            .monospacedDigit()
-                                        }
-                                        Spacer()
-                                        Text(ByteFormatting.format(appState.diskScanBytes))
-                                            .font(.system(size: 26, weight: .bold, design: .rounded))
-                                            .foregroundStyle(PureMacTheme.primaryGradient)
-                                            .monospacedDigit()
-                                            .contentTransition(.numericText())
-                                    }
+                FluidShimmerProgressBar(height: 6)
 
-                                    FluidShimmerProgressBar(height: 6)
-
-                                    HStack {
-                                        Text(
-                                            appState.l10n.language == .vietnamese
-                                                ? "Bản đồ Sunburst và danh sách tệp lớn sẽ hiển thị ngay khi hoàn tất."
-                                                : "The interactive Sunburst map and large files list will appear as soon as the scan completes."
-                                        )
-                                        .font(.system(size: 12))
-                                        .foregroundStyle(.secondary)
-                                        Spacer()
-                                        Button {
-                                            appState.cancelDiskScan()
-                                        } label: {
-                                            HStack(spacing: 5) {
-                                                SolarIconView(.stop, size: 12, color: .primary)
-                                                Text(appState.l10n.t("disk.stop_scan"))
-                                            }
-                                        }
-                                        .buttonStyle(SecondaryGlassButtonStyle())
-                                        .focusEffectDisabled()
-                                    }
-                                }
-                            }
-                            Spacer(minLength: geo.size.height > 620 ? 36 : 12)
+                HStack {
+                    Text(
+                        appState.l10n.language == .vietnamese
+                            ? "Bản đồ Sunburst và danh sách tệp lớn sẽ hiển thị ngay khi hoàn tất."
+                            : "The interactive Sunburst map and large files list will appear as soon as the scan completes."
+                    )
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    Spacer()
+                    Button {
+                        appState.cancelDiskScan()
+                    } label: {
+                        HStack(spacing: 5) {
+                            SolarIconView(.stop, size: 12, color: .primary)
+                            Text(appState.l10n.t("disk.stop_scan"))
                         }
-                        .frame(maxWidth: .infinity, minHeight: geo.size.height)
                     }
-                }
-                .transition(.opacity)
-            } else {
-                let isVI = appState.l10n.language == .vietnamese
-                GeometryReader { geo in
-                    ScrollView {
-                        VStack(spacing: 20) {
-                            Spacer(minLength: geo.size.height > 620 ? 18 : 4)
-                            macStorageOverviewCard
-
-                            LazyVGrid(
-                                columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)],
-                                spacing: 16
-                            ) {
-                                quickScanDestinationCard(
-                                    icon: .folderFiles,
-                                    color: PureMacTheme.logoBlue,
-                                    title: isVI ? "Thư mục Home (~)" : "Home Folder (~)",
-                                    detail: isVI ? "Quét toàn bộ dữ liệu người dùng, Library, Downloads và dự án." : "Analyze user files, Library, Downloads, and personal folders."
-                                ) {
-                                    breadcrumbStack = []
-                                    appState.startDiskScan(root: FileManager.default.homeDirectoryForCurrentUser)
-                                }
-
-                                if let ws = appState.workspaceRoots.first {
-                                    quickScanDestinationCard(
-                                        icon: .codeSquare,
-                                        color: PureMacTheme.logoSky,
-                                        title: isVI ? "Workspace dự án" : "Developer Workspace",
-                                        detail: (isVI ? "Phân tích dự án & thư mục build tại " : "Inspect projects & builds in ") + ws.lastPathComponent
-                                    ) {
-                                        breadcrumbStack = []
-                                        appState.startDiskScan(root: ws)
-                                    }
-                                } else {
-                                    quickScanDestinationCard(
-                                        icon: .layers,
-                                        color: PureMacTheme.logoSky,
-                                        title: isVI ? "Thư viện ứng dụng" : "User Library",
-                                        detail: isVI ? "Kiểm tra ~/Library nơi chứa cache, dữ liệu app & mô phỏng." : "Inspect ~/Library for heavy app data, caches, and simulators."
-                                    ) {
-                                        breadcrumbStack = []
-                                        appState.startDiskScan(root: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library"))
-                                    }
-                                }
-
-                                quickScanDestinationCard(
-                                    icon: .folderOpen,
-                                    color: PureMacTheme.logoAqua,
-                                    title: isVI ? "Chọn thư mục tùy ý..." : "Choose Any Folder...",
-                                    detail: isVI ? "Mở Finder để phân tích bất kỳ thư mục hoặc ổ đĩa ngoài nào." : "Open Finder to inspect any specific directory or external volume."
-                                ) {
-                                    pickFolderAndScan()
-                                }
-                            }
-
-                            // Quick shortcuts to typical heavy macOS & Developer directories
-                            quickHeavyFoldersCard
-                            Spacer(minLength: geo.size.height > 620 ? 36 : 12)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: geo.size.height)
-                    }
+                    .buttonStyle(SecondaryGlassButtonStyle())
+                    .focusEffectDisabled()
                 }
             }
         }
-        .frame(maxWidth: 1360, maxHeight: .infinity, alignment: .top)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.horizontal, 34)
-        .padding(.top, 24)
-        .padding(.bottom, 26)
-        .confirmationDialog(
-            appState.l10n.language == .vietnamese ? "Xóa vĩnh viễn mục này?" : "Permanently delete this item?",
-            isPresented: Binding(
-                get: { nodeToDeletePermanently != nil },
-                set: { if !$0 { nodeToDeletePermanently = nil } }
-            ),
-            presenting: nodeToDeletePermanently
-        ) { target in
-            Button(appState.l10n.t("disk.delete_perm"), role: .destructive) {
-                deleteNode(target, permanent: true)
+    }
+
+    private var quickScanSection: some View {
+        let isVI = appState.l10n.language == .vietnamese
+        return VStack(spacing: 20) {
+            LazyVGrid(
+                columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)],
+                spacing: 16
+            ) {
+                quickScanDestinationCard(
+                    icon: .folderFiles,
+                    color: PureMacTheme.logoBlue,
+                    title: isVI ? "Thư mục Home (~)" : "Home Folder (~)",
+                    detail: isVI ? "Quét toàn bộ dữ liệu người dùng, Library, Downloads và dự án." : "Analyze user files, Library, Downloads, and personal folders."
+                ) {
+                    breadcrumbStack = []
+                    appState.startDiskScan(root: FileManager.default.homeDirectoryForCurrentUser)
+                }
+
+                if let ws = appState.workspaceRoots.first {
+                    quickScanDestinationCard(
+                        icon: .codeSquare,
+                        color: PureMacTheme.logoSky,
+                        title: isVI ? "Workspace dự án" : "Developer Workspace",
+                        detail: (isVI ? "Phân tích dự án & thư mục build tại " : "Inspect projects & builds in ") + ws.lastPathComponent
+                    ) {
+                        breadcrumbStack = []
+                        appState.startDiskScan(root: ws)
+                    }
+                } else {
+                    quickScanDestinationCard(
+                        icon: .layers,
+                        color: PureMacTheme.logoSky,
+                        title: isVI ? "Thư viện ứng dụng" : "User Library",
+                        detail: isVI ? "Kiểm tra ~/Library nơi chứa cache, dữ liệu app & mô phỏng." : "Inspect ~/Library for heavy app data, caches, and simulators."
+                    ) {
+                        breadcrumbStack = []
+                        appState.startDiskScan(root: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library"))
+                    }
+                }
+
+                quickScanDestinationCard(
+                    icon: .folderOpen,
+                    color: PureMacTheme.logoAqua,
+                    title: isVI ? "Chọn thư mục tùy ý..." : "Choose Any Folder...",
+                    detail: isVI ? "Mở Finder để phân tích bất kỳ thư mục hoặc ổ đĩa ngoài nào." : "Open Finder to inspect any specific directory or external volume."
+                ) {
+                    pickFolderAndScan()
+                }
             }
-            Button(appState.l10n.t("common.cancel"), role: .cancel) {}
-        } message: { target in
-            Text("\(target.url.path) (\(ByteFormatting.format(target.sizeBytes)))")
+
+            quickHeavyFoldersCard
         }
     }
 

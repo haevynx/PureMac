@@ -14,11 +14,11 @@ public struct DashboardView: View {
         GeometryReader { geo in
             let isLargeWindow = geo.size.height > 760
             ScrollView {
-                VStack(spacing: isLargeWindow ? 32 : 24) {
-                    Spacer(minLength: isLargeWindow ? 24 : 8)
+                VStack(spacing: isLargeWindow ? 30 : 22) {
+                    Spacer(minLength: isLargeWindow ? 20 : 8)
 
                     // Iconic CleanMyMac / Apple Liquid Glass Centered Hero Stage
-                    centeredHeroStage(orbSize: isLargeWindow ? 240 : 212)
+                    centeredHeroStage(orbSize: isLargeWindow ? 248 : 212)
 
                     // 3 Perfectly Aligned Metric Cards
                     threeMetricCards
@@ -28,16 +28,16 @@ public struct DashboardView: View {
                             .transition(.opacity.combined(with: .offset(y: 6)))
                     }
 
-                    // Subtle, balanced bottom hint if Full Disk Access is not yet granted (never breaks Hero symmetry)
+                    // Subtle, balanced bottom hint if Full Disk Access is not yet granted
                     if !appState.hasFullDiskAccess {
                         fdaFooterNotice
                     }
 
-                    Spacer(minLength: isLargeWindow ? 36 : 16)
+                    Spacer(minLength: isLargeWindow ? 44 : 16)
                 }
-                .frame(maxWidth: 1180)
-                .frame(maxWidth: .infinity, minHeight: geo.size.height)
+                .frame(maxWidth: 1360)
                 .padding(.horizontal, 36)
+                .frame(maxWidth: .infinity, minHeight: geo.size.height)
             }
         }
         .sheet(isPresented: $showingReviewSheet) {

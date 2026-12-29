@@ -21,97 +21,16 @@ public struct DeepCleanView: View {
     }
 
     public var body: some View {
-        VStack(spacing: 0) {
-            // Header
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(appState.l10n.t("clean.title"))
-                        .font(.system(size: 28, weight: .bold, design: .rounded))
-                    Text(appState.l10n.t("clean.subtitle"))
-                        .font(.system(size: 13.5))
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                if !appState.cleanCategories.isEmpty {
-                    Button {
-                        Task { await appState.runDeepCleanScan() }
-                    } label: {
-                        HStack(spacing: 6) {
-                            if appState.isDeepScanning {
-                                ProgressView().controlSize(.small)
-                            } else {
-                                SolarIconView(.refresh, size: 14, color: .primary)
-                            }
-                            Text(appState.l10n.t("clean.scan"))
-                        }
-                    }
-                    .buttonStyle(SecondaryGlassButtonStyle())
-                    .focusEffectDisabled()
-                    .disabled(appState.isDeepScanning || appState.isDeepCleaning)
-                }
-            }
-            .padding(.horizontal, 26)
-            .padding(.top, 24)
-            .padding(.bottom, 16)
-
-            if let res = appState.lastCleanResult {
-                let hasFailures = !res.failedItems.isEmpty
-                GlassCard(padding: 12) {
-                    HStack(spacing: 10) {
-                        SolarIconView(hasFailures ? .dangerTriangle : .checkCircle, size: 22, color: hasFailures ? PureMacTheme.amber : PureMacTheme.emerald)
-                        Text(
-                            appState.l10n.language == .vietnamese
-                            ? "Đã giải phóng \(ByteFormatting.format(res.freedBytes)) (\(res.deletedCount + res.trashedCount) mục, \(res.failedItems.count) lỗi)."
-                            : "Freed \(ByteFormatting.format(res.freedBytes)) (\(res.deletedCount + res.trashedCount) items, \(res.failedItems.count) failed)."
-                        )
-                        .font(.system(size: 13, weight: .medium))
-                        Spacer()
-                    }
-                }
-                .padding(.horizontal, 26)
-                .padding(.bottom, 12)
-            }
-
+        Group {
             if appState.isDeepScanning || appState.isDeepCleaning {
                 active3DStage
             } else if appState.cleanCategories.isEmpty {
                 emptyState
             } else {
-                HStack(spacing: 16) {
-                    // Left category list
-                    VStack(spacing: 8) {
-                        ForEach(appState.cleanCategories) { cat in
-                            categoryRow(cat)
-                        }
-                        Spacer()
-                        GlassCard(padding: 12, cornerRadius: 14) {
-                            HStack(spacing: 8) {
-                                SolarIconView(.shieldCheck, size: 18, color: PureMacTheme.emerald)
-                                Text(appState.l10n.t("clean.dry_run_note"))
-                                    .font(.system(size: 11.5))
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                    .frame(width: 248)
-
-                    // Right detail dry-run preview list
-                    GlassCard(padding: 0) {
-                        if let catIndex = appState.cleanCategories.firstIndex(where: { $0.id == selectedCategoryID }) {
-                            categoryDetailPane(categoryIndex: catIndex)
-                        }
-                    }
-                    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
-                    .clipped()
-                }
-                .padding(.horizontal, 26)
-                .padding(.bottom, 16)
-
-                bottomActionBar
+                resultsLayout
             }
         }
-        .frame(maxWidth: 1360, maxHeight: .infinity, alignment: .top)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .confirmationDialog(
             appState.l10n.language == .vietnamese
                 ? "Xác nhận dọn \(totalSelectedCount) mục (\(ByteFormatting.format(totalSelectedBytes)))?"
@@ -125,6 +44,97 @@ public struct DeepCleanView: View {
         }
     }
 
+    private var pageHeader: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(appState.l10n.t("clean.title"))
+                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                Text(appState.l10n.t("clean.subtitle"))
+                    .font(.system(size: 13.5))
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            if !appState.cleanCategories.isEmpty {
+                Button {
+                    Task { await appState.runDeepCleanScan() }
+                } label: {
+                    HStack(spacing: 6) {
+                        if appState.isDeepScanning {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            SolarIconView(.refresh, size: 14, color: .primary)
+                        }
+                        Text(appState.l10n.t("clean.scan"))
+                    }
+                }
+                .buttonStyle(SecondaryGlassButtonStyle())
+                .focusEffectDisabled()
+                .disabled(appState.isDeepScanning || appState.isDeepCleaning)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var lastCleanBanner: some View {
+        if let res = appState.lastCleanResult {
+            let hasFailures = !res.failedItems.isEmpty
+            GlassCard(padding: 12) {
+                HStack(spacing: 10) {
+                    SolarIconView(hasFailures ? .dangerTriangle : .checkCircle, size: 22, color: hasFailures ? PureMacTheme.amber : PureMacTheme.emerald)
+                    Text(
+                        appState.l10n.language == .vietnamese
+                        ? "Đã giải phóng \(ByteFormatting.format(res.freedBytes)) (\(res.deletedCount + res.trashedCount) mục, \(res.failedItems.count) lỗi)."
+                        : "Freed \(ByteFormatting.format(res.freedBytes)) (\(res.deletedCount + res.trashedCount) items, \(res.failedItems.count) failed)."
+                    )
+                    .font(.system(size: 13, weight: .medium))
+                    Spacer()
+                }
+            }
+        }
+    }
+
+    private var resultsLayout: some View {
+        VStack(spacing: 16) {
+            pageHeader
+            lastCleanBanner
+
+            HStack(spacing: 16) {
+                // Left category list
+                VStack(spacing: 8) {
+                    ForEach(appState.cleanCategories) { cat in
+                        categoryRow(cat)
+                    }
+                    Spacer()
+                    GlassCard(padding: 12, cornerRadius: 14) {
+                        HStack(spacing: 8) {
+                            SolarIconView(.shieldCheck, size: 18, color: PureMacTheme.emerald)
+                            Text(appState.l10n.t("clean.dry_run_note"))
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .frame(width: 260)
+
+                // Right detail dry-run preview list
+                GlassCard(padding: 0) {
+                    if let catIndex = appState.cleanCategories.firstIndex(where: { $0.id == selectedCategoryID }) {
+                        categoryDetailPane(categoryIndex: catIndex)
+                    }
+                }
+                .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+                .clipped()
+            }
+
+            bottomActionBar
+        }
+        .frame(maxWidth: 1600, maxHeight: .infinity, alignment: .top)
+        .padding(.horizontal, 36)
+        .padding(.top, 24)
+        .padding(.bottom, 22)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
     private var active3DStage: some View {
         let isCleaning = appState.isDeepCleaning
         let isVI = appState.l10n.language == .vietnamese
@@ -135,11 +145,11 @@ public struct DeepCleanView: View {
             (.trashBin, PureMacTheme.emerald, isVI ? "Trình cài đặt & Thùng rác" : "Installers & Temp Files", "Updaters · Temp · Trash")
         ]
 
-        return GeometryReader { geo in
-            ScrollView {
-                VStack(spacing: 20) {
-                    Spacer(minLength: geo.size.height > 620 ? 18 : 4)
-                    // Full-width Hero Card matching RAM Booster & Disk Lens rhythm (smooth 3D Crystal Orb on left)
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                pageHeader
+                lastCleanBanner
+                // Full-width Hero Card matching RAM Booster & Disk Lens rhythm (smooth 3D Crystal Orb on left)
                 GlassCard(padding: 22) {
                     HStack(spacing: 24) {
                         Cleaning3DAnimationView(
@@ -214,23 +224,23 @@ public struct DeepCleanView: View {
                         }
                     }
                 }
-                    Spacer(minLength: geo.size.height > 620 ? 32 : 12)
-                }
-                .frame(maxWidth: .infinity, minHeight: geo.size.height)
-                .padding(.horizontal, 26)
-                .padding(.bottom, 20)
             }
+            .frame(maxWidth: 1600, alignment: .leading)
+            .padding(.horizontal, 36)
+            .padding(.top, 24)
+            .padding(.bottom, 28)
+            .frame(maxWidth: .infinity)
         }
         .transition(.opacity)
     }
 
     private var emptyState: some View {
         let isVI = appState.l10n.language == .vietnamese
-        return GeometryReader { geo in
-            ScrollView {
-                VStack(spacing: 20) {
-                    Spacer(minLength: geo.size.height > 620 ? 16 : 4)
-                    // Full-width Hero Card with 3D Crystal Orb on left (consistent across Dashboard / RAM / Deep Clean / Disk)
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                pageHeader
+                lastCleanBanner
+                // Full-width Hero Card with 3D Crystal Orb on left (consistent across Dashboard / RAM / Deep Clean / Disk)
                 GlassCard(padding: 22) {
                     HStack(spacing: 24) {
                         Cleaning3DAnimationView(mode: .idle, size: 148)
@@ -335,12 +345,12 @@ public struct DeepCleanView: View {
                         )
                     }
                 }
-                    Spacer(minLength: geo.size.height > 620 ? 32 : 12)
-                }
-                .frame(maxWidth: .infinity, minHeight: geo.size.height)
-                .padding(.horizontal, 26)
-                .padding(.bottom, 20)
             }
+            .frame(maxWidth: 1600, alignment: .leading)
+            .padding(.horizontal, 36)
+            .padding(.top, 24)
+            .padding(.bottom, 28)
+            .frame(maxWidth: .infinity)
         }
     }
 
@@ -562,7 +572,5 @@ public struct DeepCleanView: View {
                 .disabled(totalSelectedCount == 0 || appState.isDeepCleaning)
             }
         }
-        .padding(.horizontal, 26)
-        .padding(.bottom, 18)
     }
 }

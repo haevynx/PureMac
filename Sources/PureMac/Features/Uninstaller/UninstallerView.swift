@@ -154,11 +154,11 @@ public struct UninstallerView: View {
                 }
             }
         }
-        .frame(maxWidth: 1360, maxHeight: .infinity, alignment: .top)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.horizontal, 34)
+        .frame(maxWidth: 1600, maxHeight: .infinity, alignment: .top)
+        .padding(.horizontal, 36)
         .padding(.top, 24)
         .padding(.bottom, 26)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task {
             if appState.installedApps.isEmpty && !appState.isScanningApps {
                 try? await Task.sleep(for: .milliseconds(160))
