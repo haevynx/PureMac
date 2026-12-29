@@ -84,7 +84,7 @@ public struct DeepCleanView: View {
                             categoryRow(cat)
                         }
                         Spacer()
-                        GlassCard(padding: 12, cornerRadius: 12) {
+                        GlassCard(padding: 12, cornerRadius: 14) {
                             HStack(spacing: 8) {
                                 SolarIconView(.shieldCheck, size: 18, color: PureMacTheme.emerald)
                                 Text(appState.l10n.t("clean.dry_run_note"))
@@ -93,7 +93,7 @@ public struct DeepCleanView: View {
                             }
                         }
                     }
-                    .frame(width: 224)
+                    .frame(width: 248)
 
                     // Right detail dry-run preview list
                     GlassCard(padding: 0) {
@@ -304,11 +304,53 @@ public struct DeepCleanView: View {
                             : "Finds leftover app updater payloads, temporary scratch files, and reclaimable trash."
                     )
                 }
+                // Balanced bottom Safety Guard card (eliminates empty lower void & reinforces user trust)
+                GlassCard(padding: 18) {
+                    HStack(spacing: 20) {
+                        safetyGuardBadge(
+                            icon: .shieldCheck,
+                            color: PureMacTheme.emerald,
+                            title: isVI ? "Bảo vệ Source Code & .git" : "Source Code & .git Protected",
+                            subtitle: isVI ? "Tuyệt đối không chạm vào mã nguồn và thư mục cá nhân" : "Never touches source code, Documents, or repositories"
+                        )
+                        Divider().frame(height: 34).opacity(0.45)
+                        safetyGuardBadge(
+                            icon: .tuning,
+                            color: PureMacTheme.logoBlue,
+                            title: isVI ? "Xem trước Dry-Run 100%" : "100% Dry-Run Preview",
+                            subtitle: isVI ? "Kiểm tra từng đường dẫn & bỏ chọn tự do trước khi xóa" : "Inspect every path and toggle items before removal"
+                        )
+                        Divider().frame(height: 34).opacity(0.45)
+                        safetyGuardBadge(
+                            icon: .lockKeyhole,
+                            color: PureMacTheme.logoSky,
+                            title: isVI ? "Xác thực Touch ID 1 lần" : "Single Touch ID Prompt",
+                            subtitle: isVI ? "Gom mọi mục hệ thống vào một lần xác nhận duy nhất" : "Batches all elevated system paths into one prompt"
+                        )
+                    }
+                }
             }
             .padding(.horizontal, 26)
             .padding(.top, 4)
             .padding(.bottom, 28)
         }
+    }
+
+    private func safetyGuardBadge(icon: SolarIconName, color: Color, title: String, subtitle: String) -> some View {
+        HStack(alignment: .center, spacing: 11) {
+            IconMedallion(icon, color: color, size: 34)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 12.5, weight: .bold, design: .rounded))
+                    .lineLimit(1)
+                Text(subtitle)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func scopePreviewCard(icon: SolarIconName, color: Color, title: String, detail: String) -> some View {
@@ -485,33 +527,34 @@ public struct DeepCleanView: View {
     }
 
     private var bottomActionBar: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(appState.l10n.language == .vietnamese ? "Tổng dung lượng đã chọn" : "Total Selected")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(.secondary)
-                AnimatedBytesText(bytes: totalSelectedBytes, font: .system(size: 20, weight: .bold, design: .rounded))
-                    .foregroundStyle(PureMacTheme.emerald)
-            }
-            Spacer()
-            Button {
-                showingCleanConfirm = true
-            } label: {
-                HStack(spacing: 8) {
-                    if appState.isDeepCleaning {
-                        WhiteSpinnerView(size: 15)
-                    } else {
-                        SolarIconView(.trashBin, size: 17, color: .white)
-                    }
-                    Text("\(appState.l10n.t("clean.clean_selected")) (\(totalSelectedCount))")
+        GlassCard(padding: 16, cornerRadius: PureMacRadius.card) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(appState.l10n.language == .vietnamese ? "Tổng dung lượng đã chọn" : "Total Selected")
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(.secondary)
+                    AnimatedBytesText(bytes: totalSelectedBytes, font: .system(size: 21, weight: .bold, design: .rounded))
+                        .foregroundStyle(PureMacTheme.emerald)
                 }
+                Spacer()
+                Button {
+                    showingCleanConfirm = true
+                } label: {
+                    HStack(spacing: 8) {
+                        if appState.isDeepCleaning {
+                            WhiteSpinnerView(size: 15)
+                        } else {
+                            SolarIconView(.trashBin, size: 17, color: .white)
+                        }
+                        Text("\(appState.l10n.t("clean.clean_selected")) (\(totalSelectedCount))")
+                    }
+                }
+                .buttonStyle(PrimaryGlassButtonStyle(gradient: PureMacTheme.cleanGradient))
+                .focusEffectDisabled()
+                .disabled(totalSelectedCount == 0 || appState.isDeepCleaning)
             }
-            .buttonStyle(PrimaryGlassButtonStyle(gradient: PureMacTheme.cleanGradient))
-            .disabled(totalSelectedCount == 0 || appState.isDeepCleaning)
         }
         .padding(.horizontal, 26)
-        .padding(.vertical, 14)
-        .background(.ultraThinMaterial)
-        .overlay(Divider(), alignment: .top)
+        .padding(.bottom, 18)
     }
 }

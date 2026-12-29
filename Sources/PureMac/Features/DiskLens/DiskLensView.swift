@@ -217,6 +217,9 @@ public struct DiskLensView: View {
                             pickFolderAndScan()
                         }
                     }
+
+                    // Quick shortcuts to typical heavy macOS & Developer directories (fills bottom cleanly & adds 1-click value)
+                    quickHeavyFoldersCard
                     Spacer()
                 }
             }
@@ -546,5 +549,61 @@ public struct DiskLensView: View {
         }
         .buttonStyle(.plain)
         .focusEffectDisabled()
+    }
+
+    private var quickHeavyFoldersCard: some View {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let isVI = appState.l10n.language == .vietnamese
+        let presets: [(label: String, icon: SolarIconName, color: Color, url: URL)] = [
+            ("Downloads", .folderFiles, PureMacTheme.logoBlue, home.appendingPathComponent("Downloads")),
+            ("Library / Developer", .codeSquare, PureMacTheme.logoSky, home.appendingPathComponent("Library/Developer")),
+            ("Library / Caches", .layers, PureMacTheme.logoAqua, home.appendingPathComponent("Library/Caches")),
+            ("Android SDK", .smartphone, PureMacTheme.emerald, home.appendingPathComponent("Library/Android")),
+            (".gradle", .serverSquare, PureMacTheme.violet, home.appendingPathComponent(".gradle"))
+        ].filter { FileManager.default.fileExists(atPath: $0.url.path) }
+
+        return GlassCard(padding: 18) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) {
+                    SolarIconView(.boltCircle, size: 16, color: PureMacTheme.logoBlue)
+                    Text(isVI ? "Lối tắt quét nhanh các thư mục thường chiếm nhiều dung lượng" : "Quick-scan common heavy directories")
+                        .font(.system(size: 13.5, weight: .bold, design: .rounded))
+                    Spacer()
+                    Text(isVI ? "Bấm để phân tích ngay" : "Click to inspect")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.secondary)
+                }
+
+                HStack(spacing: 10) {
+                    ForEach(presets, id: \.label) { item in
+                        Button {
+                            breadcrumbStack = []
+                            appState.startDiskScan(root: item.url)
+                        } label: {
+                            HStack(spacing: 6) {
+                                SolarIconView(item.icon, size: 14, color: item.color)
+                                Text(item.label)
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(.primary)
+                                    .lineLimit(1)
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(
+                                Capsule()
+                                    .fill(Color.primary.opacity(0.045))
+                                    .overlay(
+                                        Capsule()
+                                            .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.6)
+                                    )
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .focusEffectDisabled()
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+        }
     }
 }

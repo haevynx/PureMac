@@ -1,13 +1,15 @@
 import PureMacCore
 import SwiftUI
 
-/// Mathematically rounded-corner annular arc wedge (Apple SectorMark / WatchOS plush cushion style).
-/// Replaces harsh 90° sharp pie corners with smooth tangent quadratic curves at all 4 vertices.
+/// Mathematically parallel-gap, rounded-corner annular arc wedge (Apple SectorMark style).
+/// Uses constant physical pixel gap (`gapPx`) at BOTH inner and outer radii so every divider
+/// between adjacent slices is an exact, ruler-uniform parallel ribbon from inside to outside!
 private struct SoftRoundedArcShape: InsettableShape {
     var startAngle: Double
     var endAngle: Double
     var innerRadius: CGFloat
     var outerRadius: CGFloat
+    var gapPx: CGFloat
     var cornerRadius: CGFloat
     var insetAmount: CGFloat = 0
 
@@ -30,59 +32,69 @@ private struct SoftRoundedArcShape: InsettableShape {
         let innerR = innerRadius + insetAmount
         let outerR = outerRadius - insetAmount
         let span = endAngle - startAngle
-        guard span > 0.008, outerR > innerR + 2 else { return Path() }
+        guard span > 0.012, outerR > innerR + 2 else { return Path() }
+
+        // Exact half-gap in radians at innerR and outerR -> guarantees 100% parallel uniform gaps!
+        let halfGapPx = max(0, gapPx * 0.5)
+        let maxInnerGap = span * 0.34
+        let innerGapRad = min(maxInnerGap, Double(halfGapPx / max(1, innerR)))
+        let outerGapRad = min(maxInnerGap, Double(halfGapPx / max(1, outerR)))
+
+        let oStartRaw = startAngle + outerGapRad
+        let oEndRaw = endAngle - outerGapRad
+        let iStartRaw = startAngle + innerGapRad
+        let iEndRaw = endAngle - innerGapRad
+
+        guard oEndRaw > oStartRaw + 0.004 && iEndRaw > iStartRaw + 0.004 else { return Path() }
 
         let thickness = outerR - innerR
-        let cr = min(cornerRadius, thickness * 0.44, CGFloat(span) * innerR * 0.42)
+        let outerArcLen = CGFloat(oEndRaw - oStartRaw) * outerR
+        let innerArcLen = CGFloat(iEndRaw - iStartRaw) * innerR
+        let cr = min(cornerRadius, thickness * 0.42, outerArcLen * 0.40, innerArcLen * 0.40)
 
-        // Angular inset at inner & outer radii so radial edges meet curves tangentially
-        let outerInset = Double(cr / max(1, outerR))
-        let innerInset = Double(cr / max(1, innerR))
+        let oCornerRad = Double(cr / max(1, outerR))
+        let iCornerRad = Double(cr / max(1, innerR))
 
-        let oStart = startAngle + outerInset
-        let oEnd = endAngle - outerInset
-        let iStart = startAngle + innerInset
-        let iEnd = endAngle - innerInset
-
-        // Fallback to clean capsule-like arc if the slice is extremely narrow
-        guard oEnd > oStart && iEnd > iStart else {
-            var p = Path()
-            p.addArc(center: center, radius: outerR, startAngle: .radians(startAngle), endAngle: .radians(endAngle), clockwise: false)
-            p.addArc(center: center, radius: innerR, startAngle: .radians(endAngle), endAngle: .radians(startAngle), clockwise: true)
-            p.closeSubpath()
-            return p
-        }
+        let oStart = oStartRaw + oCornerRad
+        let oEnd = oEndRaw - oCornerRad
+        let iStart = iStartRaw + iCornerRad
+        let iEnd = iEndRaw - iCornerRad
 
         func pt(_ r: CGFloat, _ a: Double) -> CGPoint {
             CGPoint(x: center.x + cos(a) * r, y: center.y + sin(a) * r)
         }
 
+        // Helper for exact radial edge points shifted linearly from (innerR, iAng) to (outerR, oAng)
+        func lerpPt(_ a: CGPoint, _ b: CGPoint, _ t: CGFloat) -> CGPoint {
+            CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t)
+        }
+
+        let pInnerStart = pt(innerR, iStartRaw)
+        let pOuterStart = pt(outerR, oStartRaw)
+        let pOuterEnd = pt(outerR, oEndRaw)
+        let pInnerEnd = pt(innerR, iEndRaw)
+
+        let edgeFrac = cr / max(1, thickness)
+
         var path = Path()
-        // Start along startAngle radial edge, cr inward from outerR
-        path.move(to: pt(outerR - cr, startAngle))
-
-        // Corner 1: Outer-Start rounded corner
-        path.addQuadCurve(to: pt(outerR, oStart), control: pt(outerR, startAngle))
-
-        // Outer smooth arc
-        path.addArc(center: center, radius: outerR, startAngle: .radians(oStart), endAngle: .radians(oEnd), clockwise: false)
-
-        // Corner 2: Outer-End rounded corner
-        path.addQuadCurve(to: pt(outerR - cr, endAngle), control: pt(outerR, endAngle))
-
-        // End radial edge down to innerR + cr
-        path.addLine(to: pt(innerR + cr, endAngle))
-
-        // Corner 3: Inner-End rounded corner
-        path.addQuadCurve(to: pt(innerR, iEnd), control: pt(innerR, endAngle))
-
-        // Inner smooth arc (clockwise back to iStart)
-        path.addArc(center: center, radius: innerR, startAngle: .radians(iEnd), endAngle: .radians(iStart), clockwise: true)
-
-        // Corner 4: Inner-Start rounded corner
-        path.addQuadCurve(to: pt(innerR + cr, startAngle), control: pt(innerR, startAngle))
-
-        path.closeSubpath()
+        if oEnd > oStart && iEnd > iStart && cr > 0.5 {
+            path.move(to: lerpPt(pInnerStart, pOuterStart, 1.0 - edgeFrac))
+            path.addQuadCurve(to: pt(outerR, oStart), control: pOuterStart)
+            path.addArc(center: center, radius: outerR, startAngle: .radians(oStart), endAngle: .radians(oEnd), clockwise: false)
+            path.addQuadCurve(to: lerpPt(pInnerEnd, pOuterEnd, 1.0 - edgeFrac), control: pOuterEnd)
+            path.addLine(to: lerpPt(pInnerEnd, pOuterEnd, edgeFrac))
+            path.addQuadCurve(to: pt(innerR, iEnd), control: pInnerEnd)
+            path.addArc(center: center, radius: innerR, startAngle: .radians(iEnd), endAngle: .radians(iStart), clockwise: true)
+            path.addQuadCurve(to: lerpPt(pInnerStart, pOuterStart, edgeFrac), control: pInnerStart)
+            path.closeSubpath()
+        } else {
+            path.move(to: pInnerStart)
+            path.addLine(to: pOuterStart)
+            path.addArc(center: center, radius: outerR, startAngle: .radians(oStartRaw), endAngle: .radians(oEndRaw), clockwise: false)
+            path.addLine(to: pInnerEnd)
+            path.addArc(center: center, radius: innerR, startAngle: .radians(iEndRaw), endAngle: .radians(iStartRaw), clockwise: true)
+            path.closeSubpath()
+        }
         return path
     }
 }
@@ -117,71 +129,89 @@ public struct SunburstChartView: View {
         let sorted = node.children.filter { $0.sizeBytes > 0 }
         let majorLimit = 8
 
-        var cursor = -Double.pi / 2
-        var result: [ArcSlice] = []
+        // Collect primary slices >= 2.2% (so no hairline slivers break uniform gaps)
+        var primaries: [(node: DiskNode?, title: String, bytes: Int64, color: Color)] = []
         var accountedBytes: Int64 = 0
-
         for (idx, child) in sorted.prefix(majorLimit).enumerated() {
-            let fraction = Double(child.sizeBytes) / total
-            guard fraction >= 0.022 else { continue }
-            let sweep = fraction * 2 * Double.pi
+            let frac = Double(child.sizeBytes) / total
+            guard frac >= 0.022 else { continue }
             let color = PureMacTheme.chartPalette[idx % PureMacTheme.chartPalette.count]
-            let start = cursor
-            let end = cursor + sweep
+            primaries.append((child, child.name, child.sizeBytes, color))
             accountedBytes += child.sizeBytes
-
-            result.append(ArcSlice(
-                id: child.id,
-                node: child,
-                title: child.name,
-                sizeBytes: child.sizeBytes,
-                fraction: fraction,
-                startAngle: start,
-                endAngle: end,
-                color: color,
-                ring: 0
-            ))
-
-            // Clean outer ring ONLY for substantial subdirectories (prevents jagged thin splinters!)
-            if child.isDirectory && !child.children.isEmpty && child.sizeBytes > 0 {
-                var subCursor = start
-                let childTotal = Double(child.sizeBytes)
-                for grand in child.children.prefix(4) {
-                    let subFrac = Double(grand.sizeBytes) / childTotal
-                    let subSweep = subFrac * sweep
-                    guard subSweep >= 0.14 else { continue }
-                    result.append(ArcSlice(
-                        id: grand.id,
-                        node: grand,
-                        title: grand.name,
-                        sizeBytes: grand.sizeBytes,
-                        fraction: Double(grand.sizeBytes) / total,
-                        startAngle: subCursor,
-                        endAngle: subCursor + subSweep,
-                        color: color,
-                        ring: 1
-                    ))
-                    subCursor += subSweep
-                }
-            }
-            cursor = end
         }
 
-        // Graceful rounded "Other" slice for remaining tiny items
+        // Only add an "Other" bucket if remainder >= 2.2%; otherwise normalize cleanly to exact 2π (ZERO uneven seam at 12:00!)
         let remainder = max(Int64(0), node.sizeBytes - accountedBytes)
-        let remFrac = Double(remainder) / total
-        if remFrac >= 0.02 && cursor < (1.5 * Double.pi - 0.05) {
+        if Double(remainder) / total >= 0.022 {
+            primaries.append((nil, "Khác", remainder, Color(red: 0.62, green: 0.69, blue: 0.78)))
+        } else if primaries.isEmpty && !sorted.isEmpty {
+            let top = sorted[0]
+            primaries.append((top, top.name, top.sizeBytes, PureMacTheme.chartPalette[0]))
+        }
+
+        let primaryTotal = max(1.0, Double(primaries.reduce(Int64(0)) { $0 + $1.bytes }))
+        var cursor = -Double.pi / 2
+        var result: [ArcSlice] = []
+
+        for item in primaries {
+            let normalizedFrac = Double(item.bytes) / primaryTotal
+            let sweep = normalizedFrac * 2 * Double.pi
+            let start = cursor
+            let end = cursor + sweep
+
             result.append(ArcSlice(
-                id: "__other__",
-                node: nil,
-                title: "Khác",
-                sizeBytes: remainder,
-                fraction: remFrac,
-                startAngle: cursor,
-                endAngle: 1.5 * Double.pi,
-                color: Color(red: 0.62, green: 0.69, blue: 0.78),
+                id: item.node?.id ?? "__other__",
+                node: item.node,
+                title: item.title,
+                sizeBytes: item.bytes,
+                fraction: Double(item.bytes) / total,
+                startAngle: start,
+                endAngle: end,
+                color: item.color,
                 ring: 0
             ))
+
+            // Outer ring: fill the parent's EXACT [start, end] span uniformly with normalized sub-slices (ZERO dead holes!)
+            if let dirNode = item.node, dirNode.isDirectory && !dirNode.children.isEmpty && sweep >= 0.30 {
+                let validSubs = dirNode.children.filter { $0.sizeBytes > 0 }
+                let dirTotal = max(1.0, Double(dirNode.sizeBytes))
+                var subItems: [(node: DiskNode?, title: String, bytes: Int64)] = []
+                var subAccounted: Int64 = 0
+
+                for grand in validSubs.prefix(5) {
+                    let subSweepEstimate = (Double(grand.sizeBytes) / dirTotal) * sweep
+                    guard subSweepEstimate >= 0.14 else { continue }
+                    subItems.append((grand, grand.name, grand.sizeBytes))
+                    subAccounted += grand.sizeBytes
+                }
+
+                let subRem = max(Int64(0), dirNode.sizeBytes - subAccounted)
+                if (Double(subRem) / dirTotal) * sweep >= 0.14 && !subItems.isEmpty {
+                    subItems.append((nil, "Khác (\(dirNode.name))", subRem))
+                }
+
+                if !subItems.isEmpty {
+                    let subSum = max(1.0, Double(subItems.reduce(Int64(0)) { $0 + $1.bytes }))
+                    var subCursor = start
+                    for (subIdx, sub) in subItems.enumerated() {
+                        let subSweep = (Double(sub.bytes) / subSum) * sweep
+                        result.append(ArcSlice(
+                            id: sub.node?.id ?? "__other_\(dirNode.id)_\(subIdx)__",
+                            node: sub.node,
+                            title: sub.title,
+                            sizeBytes: sub.bytes,
+                            fraction: Double(sub.bytes) / total,
+                            startAngle: subCursor,
+                            endAngle: subCursor + subSweep,
+                            color: item.color,
+                            ring: 1
+                        ))
+                        subCursor += subSweep
+                    }
+                }
+            }
+
+            cursor = end
         }
 
         return result
@@ -190,14 +220,16 @@ public struct SunburstChartView: View {
     public var body: some View {
         let activeSlices = slices
         let hoveredSlice = activeSlices.first(where: { $0.id == hoveredID })
+        let ring0Count = activeSlices.filter { $0.ring == 0 }.count
 
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
             let center = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
             let r0 = side * 0.255
-            let r1 = side * 0.390
-            let r2 = side * 0.468
-            let ringGap: CGFloat = 5.5
+            let r1 = side * 0.388
+            let r2 = side * 0.466
+            let ringGap: CGFloat = 5.0
+            let uniformSliceGapPx: CGFloat = 4.5
 
             ZStack {
                 // Soft recessed ring track behind the chart
@@ -205,7 +237,7 @@ public struct SunburstChartView: View {
                     .stroke(Color.primary.opacity(colorScheme == .dark ? 0.07 : 0.042), lineWidth: r1 - r0)
                     .frame(width: r0 + r1, height: r0 + r1)
 
-                // Soft rounded-corner cushioned arcs with gentle luminous gradient fills
+                // Soft rounded-corner cushioned arcs with 100% uniform parallel gaps
                 ForEach(activeSlices) { slice in
                     let isHovered = hoveredID == slice.id
                     let dimmed = hoveredID != nil && !isHovered
@@ -213,21 +245,19 @@ public struct SunburstChartView: View {
 
                     let baseInner = isOuter ? (r1 + ringGap) : r0
                     let baseOuter = isOuter ? r2 : r1
-                    let targetOuter = isHovered ? (baseOuter + 6.5) : baseOuter
-                    let targetInner = isHovered ? max(r0 - 1.5, baseInner - 1.5) : baseInner
+                    let targetOuter = isHovered ? (baseOuter + 6.0) : baseOuter
+                    let targetInner = isHovered ? max(r0 - 1.2, baseInner - 1.2) : baseInner
 
-                    // Physical angular gap (~3.5pt visual separation between slices)
-                    let midR = (baseInner + baseOuter) * 0.5
-                    let angGap = min((slice.endAngle - slice.startAngle) * 0.22, Double(3.4 / max(1, midR)))
-                    let aStart = slice.startAngle + angGap * 0.5
-                    let aEnd = slice.endAngle - angGap * 0.5
+                    // If only 1 single 360° slice exists, omit gap; otherwise apply exact uniform parallel gap
+                    let effectiveGapPx: CGFloat = (!isOuter && ring0Count <= 1) ? 0 : uniformSliceGapPx
 
                     let shape = SoftRoundedArcShape(
-                        startAngle: aStart,
-                        endAngle: aEnd,
+                        startAngle: slice.startAngle,
+                        endAngle: slice.endAngle,
                         innerRadius: targetInner,
                         outerRadius: targetOuter,
-                        cornerRadius: isOuter ? 4.5 : 7.5
+                        gapPx: effectiveGapPx,
+                        cornerRadius: isOuter ? 4.5 : 7.0
                     )
 
                     let fillOpacity: Double = {
@@ -289,7 +319,7 @@ public struct SunburstChartView: View {
                     }
                 }
 
-                // Soft Frosted Center Medallion (elevated Apple glass core with crisp hierarchy)
+                // Soft Frosted Center Medallion
                 ZStack {
                     Circle()
                         .fill(PureMacTheme.cardSurface(for: colorScheme))
