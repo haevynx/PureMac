@@ -28,6 +28,17 @@ public struct LargeOldFileFilter: Sendable {
             }
             return
         }
+        for deepFile in node.deepLargeFiles {
+            if deepFile.sizeBytes >= minSizeBytes {
+                if let cutoff {
+                    if let accessed = deepFile.lastAccessedDate, accessed <= cutoff {
+                        results.append(deepFile)
+                    }
+                } else {
+                    results.append(deepFile)
+                }
+            }
+        }
         for child in node.children {
             collect(node: child, minSizeBytes: minSizeBytes, cutoff: cutoff, into: &results)
         }

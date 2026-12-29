@@ -151,7 +151,12 @@ public struct UninstallerView: View {
                 Button(mode == .uninstall ? appState.l10n.t("uninst.uninstall") : appState.l10n.t("uninst.reset"), role: .destructive) {
                     Task {
                         if let res = await appState.uninstallApp(app, mode: mode) {
-                            lastUninstallBanner = "\(app.name): \(ByteFormatting.format(res.freedBytes)) freed"
+                            if !res.failedItems.isEmpty {
+                                appState.statusBannerError = res.failedItems.first?.reason ?? "Failed to remove \(app.name)"
+                            }
+                            if res.deletedCount + res.trashedCount > 0 {
+                                lastUninstallBanner = "\(app.name): \(ByteFormatting.format(res.freedBytes)) freed (\(res.failedItems.count) failed)"
+                            }
                             selectedAppID = appState.installedApps.first?.id
                         }
                     }

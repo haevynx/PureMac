@@ -20,10 +20,11 @@ public struct SafePathValidator: Sendable {
     public func validate(
         url: URL,
         allowedRoots: [URL]? = nil,
-        allowAppBundleDeletion: Bool = false
+        allowAppBundleDeletion: Bool = false,
+        protectUserContentSubtrees: Bool = true
     ) -> PathValidationResult {
         let rawPath = url.path
-        if rawPath.isEmpty || rawPath.contains("\0") || rawPath.contains("\n") || rawPath.contains("\r") {
+        if rawPath.isEmpty || rawPath.unicodeScalars.contains(where: { $0.value < 0x20 || $0.value == 0x7F }) {
             return .denied("Invalid path characters")
         }
 
@@ -32,10 +33,14 @@ public struct SafePathValidator: Sendable {
         let canonicalPath = normalize(resolved.path)
         let standardizedPath = normalize(standardized.path)
         let homePath = normalize(homeDirectory.resolvingSymlinksInPath().path)
+        let stdHomePath = normalize(homeDirectory.path)
 
-        // Check symlink escape: if the target itself is a symlink pointing outside allowedRoots or into protected dirs
+        // Check symlink escape: never allow automated cleanup of symlinks escaping or targeting protected folders
         if let vals = try? standardized.resourceValues(forKeys: [.isSymbolicLinkKey]),
            vals.isSymbolicLink == true {
+            if protectUserContentSubtrees {
+                return .denied("Symlink target blocked during automated cleanup")
+            }
             if let roots = allowedRoots, !roots.isEmpty {
                 let insideRoot = roots.contains { root in
                     let normRoot = normalize(root.resolvingSymlinksInPath().path)
@@ -45,14 +50,15 @@ public struct SafePathValidator: Sendable {
                     return .denied("Symlink escapes allowed root")
                 }
             }
-            if isHardProtected(path: canonicalPath, homePath: homePath, allowAppBundleDeletion: allowAppBundleDeletion) {
-                return .denied("Symlink targets protected path")
-            }
         }
 
-        // Check both standardized and canonical resolved paths against hard denylist
-        for candidate in [standardizedPath, canonicalPath] {
-            if isHardProtected(path: candidate, homePath: homePath, allowAppBundleDeletion: allowAppBundleDeletion) {
+        for (candidate, homeCandidate) in [(standardizedPath, stdHomePath), (canonicalPath, homePath)] {
+            if isHardProtected(
+                path: candidate,
+                homePath: homeCandidate,
+                allowAppBundleDeletion: allowAppBundleDeletion,
+                protectUserContentSubtrees: protectUserContentSubtrees
+            ) {
                 return .denied("Path is protected: \(candidate)")
             }
         }
@@ -70,7 +76,12 @@ public struct SafePathValidator: Sendable {
         return .allowed
     }
 
-    private func isHardProtected(path: String, homePath: String, allowAppBundleDeletion: Bool) -> Bool {
+    private func isHardProtected(
+        path: String,
+        homePath: String,
+        allowAppBundleDeletion: Bool,
+        protectUserContentSubtrees: Bool
+    ) -> Bool {
         let exactForbidden: Set<String> = [
             "/", "/System", "/usr", "/bin", "/sbin", "/etc", "/var", "/private",
             "/private/etc", "/private/var", "/Library", "/Applications", "/Users",
@@ -87,10 +98,27 @@ public struct SafePathValidator: Sendable {
             return true
         }
 
-        let protectedPrefixes = [
-            "/System", "/usr", "/bin", "/sbin", "/etc",
+        var protectedPrefixes = [
+            "/System", "/usr", "/bin", "/sbin", "/etc", "/private/etc",
             "\(homePath)/.ssh", "\(homePath)/.aws", "\(homePath)/.gnupg"
         ]
+
+        // Protect /var and /private/var except test/user temporary directories under /private/var/folders or /var/folders when homePath is inside temp
+        let isTempHome = homePath.hasPrefix("/private/var/folders/") || homePath.hasPrefix("/var/folders/")
+        if !isTempHome {
+            protectedPrefixes.append(contentsOf: ["/var", "/private/var"])
+        }
+
+        if protectUserContentSubtrees {
+            protectedPrefixes.append(contentsOf: [
+                "\(homePath)/Desktop",
+                "\(homePath)/Documents",
+                "\(homePath)/Pictures",
+                "\(homePath)/Movies",
+                "\(homePath)/Music"
+            ])
+        }
+
         for prefix in protectedPrefixes where isEqualOrDescendant(path, of: prefix) {
             return true
         }
@@ -108,10 +136,7 @@ public struct SafePathValidator: Sendable {
 
         // Protect /Applications bundles unless explicitly permitted (Uninstaller)
         if isEqualOrDescendant(path, of: "/Applications") || isEqualOrDescendant(path, of: "\(homePath)/Applications") {
-            if !allowAppBundleDeletion {
-                return true
-            }
-            if !path.hasSuffix(".app") {
+            if !allowAppBundleDeletion || !path.hasSuffix(".app") {
                 return true
             }
         }

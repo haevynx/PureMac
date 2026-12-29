@@ -259,11 +259,14 @@ public struct DashboardView: View {
     }
 
     private func completionSummaryCard(_ report: SmartCareReport) -> some View {
-        GlassCard {
+        let hasFailures = !report.failedItems.isEmpty
+        return GlassCard {
             HStack(spacing: 20) {
-                SolarIconView(.checkCircle, size: 40, color: PureMacTheme.emerald)
+                SolarIconView(hasFailures ? .dangerTriangle : .checkCircle, size: 40, color: hasFailures ? PureMacTheme.amber : PureMacTheme.emerald)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(appState.l10n.t("dash.done_title"))
+                    Text(hasFailures
+                         ? (appState.l10n.language == .vietnamese ? "Hoàn tất kèm \(report.failedItems.count) mục bỏ qua/lỗi" : "Completed with \(report.failedItems.count) failed items")
+                         : appState.l10n.t("dash.done_title"))
                         .font(.system(size: 16, weight: .bold, design: .rounded))
                     HStack(spacing: 20) {
                         Label(

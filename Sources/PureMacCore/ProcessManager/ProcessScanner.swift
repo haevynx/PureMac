@@ -111,13 +111,17 @@ public actor ProcessScanner {
         while idx < size && data[idx] == 0 { idx += 1 }
 
         var args: [String] = []
-        args.reserveCapacity(Int(min(argc, 12)))
-        var remaining = Int(min(argc, 12))
-        while idx < size && remaining > 0 {
+        let argLimit = Int(min(argc, 128))
+        args.reserveCapacity(argLimit)
+        var remaining = argLimit
+        var collectedChars = 0
+        while idx < size && remaining > 0 && collectedChars < 8192 {
             let start = idx
             while idx < size && data[idx] != 0 { idx += 1 }
             if idx > start {
-                args.append(String(decoding: data[start..<idx], as: UTF8.self))
+                let arg = String(decoding: data[start..<idx], as: UTF8.self)
+                args.append(arg)
+                collectedChars += arg.count
             }
             idx += 1
             remaining -= 1

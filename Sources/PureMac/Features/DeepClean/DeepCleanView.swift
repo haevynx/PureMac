@@ -51,9 +51,10 @@ public struct DeepCleanView: View {
             .padding(.bottom, 16)
 
             if let res = appState.lastCleanResult {
+                let hasFailures = !res.failedItems.isEmpty
                 GlassCard(padding: 12) {
                     HStack(spacing: 10) {
-                        SolarIconView(.checkCircle, size: 22, color: PureMacTheme.emerald)
+                        SolarIconView(hasFailures ? .dangerTriangle : .checkCircle, size: 22, color: hasFailures ? PureMacTheme.amber : PureMacTheme.emerald)
                         Text(
                             appState.l10n.language == .vietnamese
                             ? "Đã giải phóng \(ByteFormatting.format(res.freedBytes)) (\(res.deletedCount + res.trashedCount) mục, \(res.failedItems.count) lỗi)."

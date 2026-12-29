@@ -53,8 +53,13 @@ public actor AppUninstallerExecutor {
             }
 
             if leftover.requiresAdmin {
-                if leftover.isLaunchDaemon {
+                switch leftover.launchDomain {
+                case .systemDaemon:
                     privCmds.append(.launchctlBootoutSystem(plistURL: leftover.path))
+                case .systemAgent:
+                    privCmds.append(.launchctlBootoutUser(uid: getuid(), plistURL: leftover.path))
+                case .userAgent, .none:
+                    break
                 }
                 privCmds.append(.removePath(leftover.path))
                 privPendingSizes.append((leftover.path, leftover.sizeBytes))

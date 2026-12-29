@@ -60,14 +60,21 @@ public actor LaunchAgentManager {
 
     public func scanAll() -> [LaunchAgentItem] {
         let home = FileManager.default.homeDirectoryForCurrentUser
+        let userDisabled = Self.readDisabledOverrides(domain: "gui/\(getuid())")
+        let sysDisabled = Self.readDisabledOverrides(domain: "system")
+
         var all: [LaunchAgentItem] = []
-        all.append(contentsOf: Self.parseDirectory(home.appendingPathComponent("Library/LaunchAgents"), scope: .userAgent))
-        all.append(contentsOf: Self.parseDirectory(URL(fileURLWithPath: "/Library/LaunchAgents"), scope: .systemAgent))
-        all.append(contentsOf: Self.parseDirectory(URL(fileURLWithPath: "/Library/LaunchDaemons"), scope: .systemDaemon))
+        all.append(contentsOf: Self.parseDirectory(home.appendingPathComponent("Library/LaunchAgents"), scope: .userAgent, disabledOverrides: userDisabled))
+        all.append(contentsOf: Self.parseDirectory(URL(fileURLWithPath: "/Library/LaunchAgents"), scope: .systemAgent, disabledOverrides: userDisabled))
+        all.append(contentsOf: Self.parseDirectory(URL(fileURLWithPath: "/Library/LaunchDaemons"), scope: .systemDaemon, disabledOverrides: sysDisabled))
         return all.sorted { ($0.scope.rawValue, $0.label.lowercased()) < ($1.scope.rawValue, $1.label.lowercased()) }
     }
 
-    public static func parseDirectory(_ dir: URL, scope: LaunchScope) -> [LaunchAgentItem] {
+    public static func parseDirectory(
+        _ dir: URL,
+        scope: LaunchScope,
+        disabledOverrides: [String: Bool] = [:]
+    ) -> [LaunchAgentItem] {
         let fm = FileManager.default
         guard let entries = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) else {
             return []
@@ -89,7 +96,8 @@ public actor LaunchAgentManager {
                 program = ""
             }
             let runAtLoad = (dict["RunAtLoad"] as? Bool) ?? false
-            let disabled = (dict["Disabled"] as? Bool) ?? false
+            let plistDisabled = (dict["Disabled"] as? Bool) ?? false
+            let effectiveDisabled = disabledOverrides[label] ?? plistDisabled
             let lower = label.lowercased()
             let isProtected = protectedPrefixes.contains { lower.hasPrefix($0) }
 
@@ -99,52 +107,99 @@ public actor LaunchAgentManager {
                 programPath: program,
                 scope: scope,
                 runAtLoad: runAtLoad,
-                isEnabled: !disabled,
+                isEnabled: !effectiveDisabled,
                 isProtected: isProtected
             ))
         }
         return items
     }
 
+    private static func readDisabledOverrides(domain: String) -> [String: Bool] {
+        let proc = Process()
+        proc.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+        proc.arguments = ["print-disabled", domain]
+        let pipe = Pipe()
+        proc.standardOutput = pipe
+        proc.standardError = FileHandle.nullDevice
+        do {
+            try proc.run()
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            proc.waitUntilExit()
+            guard proc.terminationStatus == 0 else { return [:] }
+            let text = String(decoding: data, as: UTF8.self)
+            var overrides: [String: Bool] = [:]
+            for line in text.components(separatedBy: .newlines) {
+                let trimmed = line.trimmingCharacters(in: .whitespaces)
+                guard trimmed.hasPrefix("\""), let endQuote = trimmed.dropFirst().firstIndex(of: "\"") else { continue }
+                let label = String(trimmed[trimmed.index(after: trimmed.startIndex)..<endQuote])
+                if trimmed.contains("=> disabled") || trimmed.contains("=> true") {
+                    overrides[label] = true
+                } else if trimmed.contains("=> enabled") || trimmed.contains("=> false") {
+                    overrides[label] = false
+                }
+            }
+            return overrides
+        } catch {
+            return [:]
+        }
+    }
+
     public func setEnabled(_ item: LaunchAgentItem, enabled: Bool) async throws {
         guard !item.isProtected else { return }
+        let uid = getuid()
 
         if item.scope == .userAgent {
-            let uid = getuid()
             let domainTarget = "gui/\(uid)"
             let proc = Process()
             proc.executableURL = URL(fileURLWithPath: "/bin/launchctl")
             proc.arguments = enabled
                 ? ["enable", "\(domainTarget)/\(item.label)"]
                 : ["disable", "\(domainTarget)/\(item.label)"]
-            proc.standardOutput = Pipe()
-            proc.standardError = Pipe()
+            proc.standardOutput = FileHandle.nullDevice
+            proc.standardError = FileHandle.nullDevice
             try proc.run()
             proc.waitUntilExit()
+            guard proc.terminationStatus == 0 else {
+                throw PrivilegedError.executionFailed("launchctl \(enabled ? "enable" : "disable") failed (\(proc.terminationStatus))")
+            }
 
-            // Also bootout/bootstrap cleanly
             let ctl = Process()
             ctl.executableURL = URL(fileURLWithPath: "/bin/launchctl")
             ctl.arguments = enabled
                 ? ["bootstrap", domainTarget, item.plistURL.path]
                 : ["bootout", domainTarget, item.plistURL.path]
-            ctl.standardOutput = Pipe()
-            ctl.standardError = Pipe()
+            ctl.standardOutput = FileHandle.nullDevice
+            ctl.standardError = FileHandle.nullDevice
             try? ctl.run()
             ctl.waitUntilExit()
 
-            // Persist Disabled key in user plist
-            if let data = try? Data(contentsOf: item.plistURL),
-               var dict = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] {
+            let data = try Data(contentsOf: item.plistURL)
+            if var dict = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] {
                 dict["Disabled"] = !enabled
-                if let out = try? PropertyListSerialization.data(fromPropertyList: dict, format: .xml, options: 0) {
-                    try? out.write(to: item.plistURL)
-                }
+                let out = try PropertyListSerialization.data(fromPropertyList: dict, format: .xml, options: 0)
+                try out.write(to: item.plistURL)
             }
+        } else if item.scope == .systemAgent {
+            var cmds: [PrivilegedCommand] = []
+            if enabled {
+                cmds.append(.launchctlBootstrapUser(uid: uid, plistURL: item.plistURL))
+            } else {
+                cmds.append(.launchctlBootoutUser(uid: uid, plistURL: item.plistURL))
+            }
+            // Also toggle user gui override directly
+            let proc = Process()
+            proc.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+            proc.arguments = [enabled ? "enable" : "disable", "gui/\(uid)/\(item.label)"]
+            proc.standardOutput = FileHandle.nullDevice
+            proc.standardError = FileHandle.nullDevice
+            try? proc.run()
+            proc.waitUntilExit()
+            _ = try await privilegedRunner.execute(cmds)
         } else {
             var cmds: [PrivilegedCommand] = []
             if enabled {
                 cmds.append(.launchctlEnableSystem(label: item.label))
+                cmds.append(.launchctlBootstrapSystem(plistURL: item.plistURL))
             } else {
                 cmds.append(.launchctlDisableSystem(label: item.label))
                 cmds.append(.launchctlBootoutSystem(plistURL: item.plistURL))

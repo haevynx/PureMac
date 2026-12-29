@@ -79,18 +79,17 @@ public actor DeepCleanEngine {
             }
         }
 
-        // 2. Known safe user app/tool caches
-        let knownSafeCaches: [(String, String)] = [
-            ("Library/Caches/JetBrains", "JetBrains IDE Cache"),
-            ("Library/Caches/Google", "Google Updater & Cache"),
-            ("Library/Caches/typescript", "TypeScript Server Cache"),
-            ("Library/Caches/Yarn", "Yarn Cache"),
-            ("Library/Caches/CocoaPods", "CocoaPods Cache"),
-            ("Library/Caches/Homebrew", "Homebrew Download Cache"),
-            ("Library/Caches/com.apple.dt.Xcode", "Xcode HTTP/Index Cache"),
-            ("Library/Logs", "User Application Logs")
+        // 2. Known safe user app/tool caches (excluding Google/Chrome which belongs in Review)
+        let knownSafeCaches: [(String, String, Bool)] = [
+            ("Library/Caches/JetBrains", "JetBrains IDE Cache", false),
+            ("Library/Caches/typescript", "TypeScript Server Cache", false),
+            ("Library/Caches/Yarn", "Yarn Cache", false),
+            ("Library/Caches/CocoaPods", "CocoaPods Cache", false),
+            ("Library/Caches/Homebrew", "Homebrew Download Cache", false),
+            ("Library/Caches/com.apple.dt.Xcode", "Xcode HTTP/Index Cache", false),
+            ("Library/Logs", "User Application Logs", true)
         ]
-        for (rel, title) in knownSafeCaches {
+        for (rel, title, clearOnly) in knownSafeCaches {
             let url = home.appendingPathComponent(rel)
             guard fm.fileExists(atPath: url.path) else { continue }
             let size = FileSizeCalculator.allocatedSize(of: url)
@@ -104,10 +103,14 @@ public actor DeepCleanEngine {
                     tier: .safe,
                     deletionMode: .permanent,
                     requiresAdmin: false,
-                    isSelected: true
+                    isSelected: true,
+                    clearContentsOnly: clearOnly
                 ))
             }
         }
+
+        // Google non-browser caches only (never touch Library/Caches/Google/Chrome in Safe tier)
+        items.append(contentsOf: Self.scanSafeGoogleCacheChildren(googleDir: home.appendingPathComponent("Library/Caches/Google")))
 
         // 3. Trash
         let trashURL = home.appendingPathComponent(".Trash")
@@ -167,6 +170,38 @@ public actor DeepCleanEngine {
         return items.sorted { $0.sizeBytes > $1.sizeBytes }
     }
 
+    public static func scanSafeGoogleCacheChildren(googleDir: URL) -> [CleanItem] {
+        let fm = FileManager.default
+        guard let children = try? fm.contentsOfDirectory(
+            at: googleDir,
+            includingPropertiesForKeys: [.isSymbolicLinkKey],
+            options: [.skipsHiddenFiles]
+        ) else { return [] }
+
+        let excludedBrowserFolders: Set<String> = ["chrome", "chrome beta", "chrome canary", "chrome dev"]
+        var result: [CleanItem] = []
+        for child in children {
+            let name = child.lastPathComponent
+            if excludedBrowserFolders.contains(name.lowercased()) { continue }
+            guard (try? child.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) != true else { continue }
+            let size = FileSizeCalculator.allocatedSize(of: child)
+            if size > 1_048_576 {
+                result.append(CleanItem(
+                    id: "sys-google-\(name)",
+                    title: "Google Cache: \(name)",
+                    detail: child.path,
+                    path: child,
+                    sizeBytes: size,
+                    tier: .safe,
+                    deletionMode: .permanent,
+                    requiresAdmin: false,
+                    isSelected: true
+                ))
+            }
+        }
+        return result
+    }
+
     private func scanDeveloperJunk(home: URL, workspaceRoots: [URL]) async -> [CleanItem] {
         let fm = FileManager.default
         var items: [CleanItem] = []
@@ -211,13 +246,13 @@ public actor DeepCleanEngine {
         let fm = FileManager.default
         var items: [CleanItem] = []
 
-        let xcodePaths: [(String, String, SafetyTier)] = [
-            ("Library/Developer/Xcode/DerivedData", "Xcode DerivedData", .safe),
-            ("Library/Developer/CoreSimulator/Caches", "CoreSimulator User Caches", .safe),
-            ("Library/Developer/Xcode/Archives", "Xcode Archives", .review),
-            ("Library/Developer/Xcode/iOS DeviceSupport", "iOS DeviceSupport Symbols", .review)
+        let xcodePaths: [(String, String, SafetyTier, Bool)] = [
+            ("Library/Developer/Xcode/DerivedData", "Xcode DerivedData", .safe, true),
+            ("Library/Developer/CoreSimulator/Caches", "CoreSimulator User Caches", .safe, true),
+            ("Library/Developer/Xcode/Archives", "Xcode Archives", .review, false),
+            ("Library/Developer/Xcode/iOS DeviceSupport", "iOS DeviceSupport Symbols", .review, false)
         ]
-        for (rel, title, tier) in xcodePaths {
+        for (rel, title, tier, clearOnly) in xcodePaths {
             let url = home.appendingPathComponent(rel)
             guard fm.fileExists(atPath: url.path) else { continue }
             let size = FileSizeCalculator.allocatedSize(of: url)
@@ -231,7 +266,8 @@ public actor DeepCleanEngine {
                     tier: tier,
                     deletionMode: .permanent,
                     requiresAdmin: false,
-                    isSelected: tier == .safe
+                    isSelected: tier == .safe,
+                    clearContentsOnly: clearOnly
                 ))
             }
         }

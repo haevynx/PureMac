@@ -90,13 +90,20 @@ public struct DevDaemonClassifier: Sendable {
             return (.interactiveRuntime, .sigterm)
         }
 
+        // Exclude Apple system framework binaries from heavyApp classification
+        if lowerPath.hasPrefix("/system/") || lowerPath.hasPrefix("/usr/") || lowerName.hasPrefix("com.apple.") || lowerName == "xcode" {
+            return (.regular, .sigterm)
+        }
+
         // Tier C: Heavy Browser & Electron helpers
-        if lowerName.contains("helper") ||
+        if lowerName.contains("code helper") ||
+            lowerName == "visual studio code" ||
             lowerName.contains("chrome") ||
             lowerName.contains("coccoc") ||
             lowerName.contains("electron") ||
             lowerName.contains("zalo") ||
-            lowerName.contains("code") ||
+            lowerName.contains("slack") ||
+            lowerName.contains("discord") ||
             lowerName.contains("safari") {
             return (.heavyApp, .sigterm)
         }

@@ -311,7 +311,8 @@ public struct DiskLensView: View {
 
     private func deleteNode(_ node: DiskNode, permanent: Bool) {
         let validator = SafePathValidator()
-        let check = validator.validate(url: node.url)
+        // Explicit user-driven Disk Lens action allows deleting user files inside ~/Documents/Desktop while still protecting system dirs & .git
+        let check = validator.validate(url: node.url, protectUserContentSubtrees: false)
         guard check.isAllowed else {
             appState.statusBannerError = check.reason
             return

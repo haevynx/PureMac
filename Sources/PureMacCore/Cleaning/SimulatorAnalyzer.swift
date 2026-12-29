@@ -62,12 +62,12 @@ public struct SimulatorAnalyzer: Sendable {
         proc.arguments = ["simctl", "runtime", "list", "-j"]
         let pipe = Pipe()
         proc.standardOutput = pipe
-        proc.standardError = Pipe()
+        proc.standardError = FileHandle.nullDevice
         do {
             try proc.run()
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
             proc.waitUntilExit()
             guard proc.terminationStatus == 0 else { return [] }
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
             return parseRuntimeListJSON(data, referencedRuntimeIDs: referencedRuntimes)
         } catch {
             return []

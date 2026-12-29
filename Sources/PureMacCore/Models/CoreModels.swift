@@ -29,6 +29,7 @@ public struct CleanItem: Identifiable, Sendable, Hashable {
     public let badge: String?
     public let isLockedFromAutoSelect: Bool
     public let actionKind: CleanActionKind
+    public let clearContentsOnly: Bool
 
     public init(
         id: String,
@@ -42,7 +43,8 @@ public struct CleanItem: Identifiable, Sendable, Hashable {
         isSelected: Bool,
         badge: String? = nil,
         isLockedFromAutoSelect: Bool = false,
-        actionKind: CleanActionKind = .filePath
+        actionKind: CleanActionKind = .filePath,
+        clearContentsOnly: Bool = false
     ) {
         self.id = id
         self.title = title
@@ -56,6 +58,7 @@ public struct CleanItem: Identifiable, Sendable, Hashable {
         self.badge = badge
         self.isLockedFromAutoSelect = isLockedFromAutoSelect
         self.actionKind = actionKind
+        self.clearContentsOnly = clearContentsOnly
     }
 }
 

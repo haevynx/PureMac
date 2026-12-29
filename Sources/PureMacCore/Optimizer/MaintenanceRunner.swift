@@ -202,11 +202,12 @@ public actor MaintenanceRunner {
         proc.arguments = ["listlocalsnapshots", "/"]
         let pipe = Pipe()
         proc.standardOutput = pipe
-        proc.standardError = Pipe()
+        proc.standardError = FileHandle.nullDevice
         do {
             try proc.run()
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
             proc.waitUntilExit()
-            let output = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+            let output = String(decoding: data, as: UTF8.self)
             return Self.parseRemovableSnapshots(output)
         } catch {
             return []
@@ -218,8 +219,8 @@ public actor MaintenanceRunner {
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: path)
         proc.arguments = args
-        proc.standardOutput = Pipe()
-        proc.standardError = Pipe()
+        proc.standardOutput = FileHandle.nullDevice
+        proc.standardError = FileHandle.nullDevice
         do {
             try proc.run()
             proc.waitUntilExit()

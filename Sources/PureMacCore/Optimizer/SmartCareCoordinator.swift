@@ -116,7 +116,19 @@ public actor SmartCareCoordinator {
 
         // 4. Batch ALL root-level operations into ONE single Touch ID / password prompt
         var batchedPrivCommands: [PrivilegedCommand] = []
-        batchedPrivCommands.append(contentsOf: await fileDeleter.buildPrivilegedCommands(for: adminDiskItems))
+        var acceptedAdminItems: [CleanItem] = []
+        var failed = userDeleteResult.failedItems
+
+        for item in adminDiskItems {
+            let cmds = await fileDeleter.buildPrivilegedCommands(for: [item])
+            if cmds.isEmpty {
+                failed.append(FailedCleanItem(id: item.id, path: item.path, reason: "Blocked by safety guard"))
+            } else {
+                batchedPrivCommands.append(contentsOf: cmds)
+                acceptedAdminItems.append(item)
+            }
+        }
+
         batchedPrivCommands.append(contentsOf: await maintenanceRunner.buildPrivilegedCommands(for: plan.maintenanceTasks))
         if plan.includeRAMPurge {
             batchedPrivCommands.append(.purgeRAM)
@@ -125,20 +137,22 @@ public actor SmartCareCoordinator {
         var adminFreedBytes: Int64 = 0
         var adminDeletedCount = 0
         var adminMaintCompleted = 0
-        var failed = userDeleteResult.failedItems
 
         if !batchedPrivCommands.isEmpty {
             do {
                 _ = try await privilegedRunner.execute(batchedPrivCommands)
-                adminFreedBytes = adminDiskItems.reduce(0) { $0 + $1.sizeBytes }
-                adminDeletedCount = adminDiskItems.count
+                adminFreedBytes = acceptedAdminItems.reduce(0) { $0 + $1.sizeBytes }
+                adminDeletedCount = acceptedAdminItems.count
                 adminMaintCompleted = plan.maintenanceTasks.filter { $0.isSelected && $0.requiresAdmin }.count
                 if plan.includeRAMPurge {
                     try? await Task.sleep(for: .milliseconds(1500))
                 }
             } catch {
-                for item in adminDiskItems {
+                for item in acceptedAdminItems {
                     failed.append(FailedCleanItem(id: item.id, path: item.path, reason: error.localizedDescription))
+                }
+                if acceptedAdminItems.isEmpty && plan.includeRAMPurge {
+                    failed.append(FailedCleanItem(id: "ram-purge", path: URL(fileURLWithPath: "/usr/sbin/purge"), reason: error.localizedDescription))
                 }
             }
         }

@@ -55,11 +55,23 @@ public actor DaemonStopExecutor {
                 return StopResult(pid: process.pid, name: process.name, succeeded: true, message: "Stopped Simulator cleanly")
             }
         case .adbEmuKill:
+            let env = ProcessInfo.processInfo.environment
             let home = FileManager.default.homeDirectoryForCurrentUser.path
-            _ = runToolIfPresent(
-                candidates: ["\(home)/Library/Android/sdk/platform-tools/adb", "/opt/homebrew/bin/adb"],
-                args: ["emu", "kill"]
-            )
+            var adbCandidates = [
+                "\(home)/Library/Android/sdk/platform-tools/adb",
+                "/opt/homebrew/bin/adb",
+                "/usr/local/bin/adb"
+            ]
+            if let sdk = env["ANDROID_HOME"] ?? env["ANDROID_SDK_ROOT"], !sdk.isEmpty {
+                adbCandidates.insert("\(sdk)/platform-tools/adb", at: 0)
+            }
+            let adbArgs: [String]
+            if let port = extractEmulatorPort(from: process.argumentsSummary) {
+                adbArgs = ["-s", "emulator-\(port)", "emu", "kill"]
+            } else {
+                adbArgs = ["emu", "kill"]
+            }
+            _ = runToolIfPresent(candidates: adbCandidates, args: adbArgs)
             if await waitForExit(pid: process.pid, timeoutMs: 2500) {
                 return StopResult(pid: process.pid, name: process.name, succeeded: true, message: "Stopped Emulator via adb emu kill")
             }
@@ -81,8 +93,8 @@ public actor DaemonStopExecutor {
         return StopResult(
             pid: process.pid,
             name: process.name,
-            succeeded: exited || res == 0,
-            message: exited ? "Stopped gracefully (SIGTERM)" : "SIGTERM sent (still shutting down)"
+            succeeded: exited,
+            message: exited ? "Stopped gracefully (SIGTERM)" : "Process still running after SIGTERM"
         )
     }
 
@@ -113,6 +125,15 @@ public actor DaemonStopExecutor {
         return kill(pid, 0) != 0 && errno == ESRCH
     }
 
+    private func extractEmulatorPort(from cmdLine: String) -> String? {
+        let tokens = cmdLine.split(separator: " ").map(String.init)
+        for i in 0..<(tokens.count - 1) where tokens[i] == "-port" {
+            let candidate = tokens[i + 1]
+            if candidate.allSatisfy(\.isNumber) { return candidate }
+        }
+        return nil
+    }
+
     @discardableResult
     private func runToolIfPresent(candidates: [String], args: [String]) -> Bool {
         guard let executable = candidates.first(where: { FileManager.default.isExecutableFile(atPath: $0) }) else {
@@ -121,8 +142,8 @@ public actor DaemonStopExecutor {
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: executable)
         proc.arguments = args
-        proc.standardOutput = Pipe()
-        proc.standardError = Pipe()
+        proc.standardOutput = FileHandle.nullDevice
+        proc.standardError = FileHandle.nullDevice
         do {
             try proc.run()
             proc.waitUntilExit()

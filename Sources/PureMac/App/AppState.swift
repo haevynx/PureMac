@@ -228,7 +228,13 @@ public final class AppState {
             let report = try await smartCare.execute(plan: plan)
             smartCareReport = report
             smartCarePlan = nil
-            // Refresh live telemetry & processes
+            cleanCategories = []
+            if !report.failedItems.isEmpty {
+                let firstReason = report.failedItems.first?.reason ?? ""
+                statusBannerError = l10n.language == .vietnamese
+                    ? "Có \(report.failedItems.count) mục không thể dọn: \(firstReason)"
+                    : "\(report.failedItems.count) items failed to clean: \(firstReason)"
+            }
             snapshot = await metricsService.sample()
             await refreshProcesses()
         } catch {

@@ -7,12 +7,13 @@ public struct WorkspaceBuildScanner: Sendable {
         var found: [CleanItem] = []
         for root in roots where FileManager.default.fileExists(atPath: root.path) {
             if Task.isCancelled { break }
-            scanDirectory(root, currentDepth: 0, maxDepth: maxDepth, results: &found)
+            let canonicalRoot = root.resolvingSymlinksInPath().standardizedFileURL
+            scanDirectory(canonicalRoot, workspaceRoot: canonicalRoot, currentDepth: 0, maxDepth: maxDepth, results: &found)
         }
         return found.sorted { $0.sizeBytes > $1.sizeBytes }
     }
 
-    private func scanDirectory(_ dir: URL, currentDepth: Int, maxDepth: Int, results: inout [CleanItem]) {
+    private func scanDirectory(_ dir: URL, workspaceRoot: URL, currentDepth: Int, maxDepth: Int, results: inout [CleanItem]) {
         guard currentDepth <= maxDepth, !Task.isCancelled else { return }
         let fm = FileManager.default
         guard let entries = try? fm.contentsOfDirectory(
@@ -26,7 +27,7 @@ public struct WorkspaceBuildScanner: Sendable {
         // Check React Native / Android / iOS / Web project markers
         let isProject = names.contains("package.json") || names.contains("android") || names.contains("ios")
         if isProject {
-            collectProjectArtifacts(projectDir: dir, results: &results)
+            collectProjectArtifacts(projectDir: dir, workspaceRoot: workspaceRoot, results: &results)
         }
 
         for entry in entries {
@@ -39,11 +40,27 @@ public struct WorkspaceBuildScanner: Sendable {
                   rv.isDirectory == true, rv.isSymbolicLink != true else {
                 continue
             }
-            scanDirectory(entry, currentDepth: currentDepth + 1, maxDepth: maxDepth, results: &results)
+            scanDirectory(entry, workspaceRoot: workspaceRoot, currentDepth: currentDepth + 1, maxDepth: maxDepth, results: &results)
         }
     }
 
-    private func collectProjectArtifacts(projectDir: URL, results: inout [CleanItem]) {
+    private func isSafeNonSymlinkDescendant(_ target: URL, relativeTo base: URL, workspaceRoot: URL) -> Bool {
+        // Check every intermediate path component from base down to target for symlinks
+        var cursor = base
+        let relComponents = target.standardizedFileURL.pathComponents.dropFirst(base.standardizedFileURL.pathComponents.count)
+        for comp in relComponents {
+            cursor = cursor.appendingPathComponent(comp)
+            guard let rv = try? cursor.resourceValues(forKeys: [.isSymbolicLinkKey]),
+                  rv.isSymbolicLink != true else {
+                return false
+            }
+        }
+        let resolvedTarget = target.resolvingSymlinksInPath().path
+        let rootPath = workspaceRoot.resolvingSymlinksInPath().path
+        return resolvedTarget == rootPath || resolvedTarget.hasPrefix(rootPath + "/")
+    }
+
+    private func collectProjectArtifacts(projectDir: URL, workspaceRoot: URL, results: inout [CleanItem]) {
         let projectName = projectDir.lastPathComponent
         let relativeTargets: [(String, String)] = [
             ("android/app/build", "Android App Build"),
@@ -60,7 +77,7 @@ public struct WorkspaceBuildScanner: Sendable {
         for (rel, label) in relativeTargets {
             let target = projectDir.appendingPathComponent(rel)
             if fm.fileExists(atPath: target.path),
-               (try? target.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) != true {
+               isSafeNonSymlinkDescendant(target, relativeTo: projectDir, workspaceRoot: workspaceRoot) {
                 let size = FileSizeCalculator.allocatedSize(of: target)
                 if size > 0 {
                     results.append(CleanItem(
@@ -80,11 +97,12 @@ public struct WorkspaceBuildScanner: Sendable {
 
         // Scan node_modules/*/android/{build,.cxx} and node_modules/@scope/*/android/{build,.cxx}
         let nm = projectDir.appendingPathComponent("node_modules")
-        guard let packages = try? fm.contentsOfDirectory(
-            at: nm,
-            includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey],
-            options: [.skipsHiddenFiles]
-        ) else { return }
+        guard isSafeNonSymlinkDescendant(nm, relativeTo: projectDir, workspaceRoot: workspaceRoot),
+              let packages = try? fm.contentsOfDirectory(
+                at: nm,
+                includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey],
+                options: [.skipsHiddenFiles]
+              ) else { return }
 
         for pkg in packages {
             guard let rv = try? pkg.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
@@ -92,21 +110,21 @@ public struct WorkspaceBuildScanner: Sendable {
             if pkg.lastPathComponent.hasPrefix("@") {
                 if let scoped = try? fm.contentsOfDirectory(at: pkg, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey], options: [.skipsHiddenFiles]) {
                     for sub in scoped {
-                        collectNodeModuleNativeBuilds(pkgDir: sub, projectName: projectName, results: &results)
+                        collectNodeModuleNativeBuilds(pkgDir: sub, projectDir: projectDir, workspaceRoot: workspaceRoot, projectName: projectName, results: &results)
                     }
                 }
             } else {
-                collectNodeModuleNativeBuilds(pkgDir: pkg, projectName: projectName, results: &results)
+                collectNodeModuleNativeBuilds(pkgDir: pkg, projectDir: projectDir, workspaceRoot: workspaceRoot, projectName: projectName, results: &results)
             }
         }
     }
 
-    private func collectNodeModuleNativeBuilds(pkgDir: URL, projectName: String, results: inout [CleanItem]) {
+    private func collectNodeModuleNativeBuilds(pkgDir: URL, projectDir: URL, workspaceRoot: URL, projectName: String, results: inout [CleanItem]) {
         let fm = FileManager.default
         for sub in ["android/build", "android/.cxx"] {
             let candidate = pkgDir.appendingPathComponent(sub)
             guard fm.fileExists(atPath: candidate.path),
-                  (try? candidate.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) != true else { continue }
+                  isSafeNonSymlinkDescendant(candidate, relativeTo: projectDir, workspaceRoot: workspaceRoot) else { continue }
             let size = FileSizeCalculator.allocatedSize(of: candidate)
             if size > 0 {
                 results.append(CleanItem(

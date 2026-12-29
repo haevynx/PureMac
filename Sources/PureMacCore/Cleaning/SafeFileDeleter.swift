@@ -55,33 +55,52 @@ public actor SafeFileDeleter {
                     continue
                 }
 
-                // Special handling: if deleting inside ~/.Trash or Library/Logs directory itself, clear contents instead of removing container
-                let clearContentsOnly = item.path.lastPathComponent == "Logs" || item.path.lastPathComponent == "DerivedData"
-                do {
-                    if clearContentsOnly {
-                        let children = try fm.contentsOfDirectory(at: item.path, includingPropertiesForKeys: nil)
+                if item.clearContentsOnly {
+                    // Never enumerate a symlink container
+                    if (try? item.path.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) == true {
+                        failed.append(FailedCleanItem(id: item.id, path: item.path, reason: "Refused symlink container"))
+                        continue
+                    }
+                    do {
+                        let children = try fm.contentsOfDirectory(at: item.path, includingPropertiesForKeys: [.isSymbolicLinkKey])
+                        var actualFreed: Int64 = 0
+                        var anyRemoved = false
                         for child in children {
                             let childVal = validator.validate(url: child, allowedRoots: [item.path])
-                            guard childVal.isAllowed else { continue }
+                            guard childVal.isAllowed else {
+                                failed.append(FailedCleanItem(id: "\(item.id)-\(child.lastPathComponent)", path: child, reason: childVal.reason ?? "Blocked"))
+                                continue
+                            }
+                            let childSize = FileSizeCalculator.allocatedSize(of: child)
                             if item.deletionMode == .trash {
                                 try fm.trashItem(at: child, resultingItemURL: nil)
                             } else {
                                 try fm.removeItem(at: child)
                             }
+                            actualFreed += childSize
+                            anyRemoved = true
                         }
-                        freed += item.sizeBytes
-                        if item.deletionMode == .trash { trashedCount += 1 } else { deletedCount += 1 }
-                    } else if item.deletionMode == .trash {
-                        try fm.trashItem(at: item.path, resultingItemURL: nil)
-                        freed += item.sizeBytes
-                        trashedCount += 1
-                    } else {
-                        try fm.removeItem(at: item.path)
-                        freed += item.sizeBytes
-                        deletedCount += 1
+                        if anyRemoved {
+                            freed += actualFreed
+                            if item.deletionMode == .trash { trashedCount += 1 } else { deletedCount += 1 }
+                        }
+                    } catch {
+                        failed.append(FailedCleanItem(id: item.id, path: item.path, reason: error.localizedDescription))
                     }
-                } catch {
-                    failed.append(FailedCleanItem(id: item.id, path: item.path, reason: error.localizedDescription))
+                } else {
+                    do {
+                        if item.deletionMode == .trash {
+                            try fm.trashItem(at: item.path, resultingItemURL: nil)
+                            freed += item.sizeBytes
+                            trashedCount += 1
+                        } else {
+                            try fm.removeItem(at: item.path)
+                            freed += item.sizeBytes
+                            deletedCount += 1
+                        }
+                    } catch {
+                        failed.append(FailedCleanItem(id: item.id, path: item.path, reason: error.localizedDescription))
+                    }
                 }
             }
         }
@@ -144,8 +163,8 @@ public actor SafeFileDeleter {
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
         proc.arguments = ["-e", "tell application \"Finder\" to empty trash"]
-        proc.standardOutput = Pipe()
-        proc.standardError = Pipe()
+        proc.standardOutput = FileHandle.nullDevice
+        proc.standardError = FileHandle.nullDevice
         do {
             try proc.run()
             proc.waitUntilExit()

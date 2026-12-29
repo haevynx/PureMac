@@ -60,10 +60,22 @@ public actor AppScanner {
             }
         }
 
+        // First pass: collect bundle IDs of all installed apps to prevent sibling leftover collisions
+        var bundleIDByURL: [URL: String] = [:]
+        for url in appURLs {
+            let plistURL = url.appendingPathComponent("Contents/Info.plist")
+            if let data = try? Data(contentsOf: plistURL),
+               let dict = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+               let bid = dict["CFBundleIdentifier"] as? String {
+                bundleIDByURL[url] = bid
+            }
+        }
+        let allInstalledBundleIDs = Set(bundleIDByURL.values)
+
         let apps: [InstalledApp] = await withTaskGroup(of: InstalledApp?.self) { group in
             for url in appURLs {
                 group.addTask {
-                    Self.inspectBundle(url: url, leftoverFinder: self.leftoverFinder)
+                    Self.inspectBundle(url: url, allBundleIDs: allInstalledBundleIDs, leftoverFinder: self.leftoverFinder)
                 }
             }
             var collected: [InstalledApp] = []
@@ -75,7 +87,7 @@ public actor AppScanner {
         return apps
     }
 
-    private static func inspectBundle(url: URL, leftoverFinder: LeftoverFinder) -> InstalledApp? {
+    private static func inspectBundle(url: URL, allBundleIDs: Set<String>, leftoverFinder: LeftoverFinder) -> InstalledApp? {
         let plistURL = url.appendingPathComponent("Contents/Info.plist")
         let dict = (try? Data(contentsOf: plistURL))
             .flatMap { try? PropertyListSerialization.propertyList(from: $0, format: nil) as? [String: Any] } ?? [:]
@@ -88,7 +100,11 @@ public actor AppScanner {
             ?? url.deletingPathExtension().lastPathComponent
         let version = (dict["CFBundleShortVersionString"] as? String) ?? "—"
         let size = FileSizeCalculator.allocatedSize(of: url)
-        let leftovers = leftoverFinder.findLeftovers(bundleID: bundleID, appName: name)
+        let leftovers = leftoverFinder.findLeftovers(
+            bundleID: bundleID,
+            appName: name,
+            otherInstalledBundleIDs: allBundleIDs
+        )
 
         return InstalledApp(
             name: name,

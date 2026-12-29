@@ -21,14 +21,17 @@ public enum FileSizeCalculator {
         guard let enumerator = fm.enumerator(
             at: url,
             includingPropertiesForKeys: Array(keys),
-            options: [.skipsPackageDescendants],
+            options: [],
             errorHandler: { _, _ in true }
         ) else { return 0 }
 
         var total: Int64 = 0
         for case let fileURL as URL in enumerator {
             guard let rv = try? fileURL.resourceValues(forKeys: keys) else { continue }
-            if rv.isSymbolicLink == true { continue }
+            if rv.isSymbolicLink == true {
+                enumerator.skipDescendants()
+                continue
+            }
             if rv.isRegularFile == true {
                 total += Int64(rv.totalFileAllocatedSize ?? rv.fileAllocatedSize ?? rv.fileSize ?? 0)
             }

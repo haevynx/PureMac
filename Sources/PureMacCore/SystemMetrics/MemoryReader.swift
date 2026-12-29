@@ -33,7 +33,7 @@ public struct MemorySnapshot: Sendable, Hashable {
     }
 
     public var availableBytes: UInt64 {
-        min(totalBytes, freeBytes &+ cachedBytes)
+        freeBytes
     }
 
     public init(
