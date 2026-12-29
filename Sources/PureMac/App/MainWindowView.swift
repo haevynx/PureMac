@@ -24,25 +24,25 @@ public struct MainWindowView: View {
     }
 
     public var body: some View {
-        ZStack {
-            PureMacTheme.canvasBackground(for: colorScheme)
-                .ignoresSafeArea()
+        VStack(spacing: 0) {
+            topNavigationBar
 
-            VStack(spacing: 0) {
-                topNavigationBar
-
-                if let err = appState.statusBannerError {
-                    errorBanner(err)
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                }
-
-                activeDetailView
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .clipped()
+            if let err = appState.statusBannerError {
+                errorBanner(err)
+                    .transition(.move(edge: .top).combined(with: .opacity))
             }
+
+            activeDetailView
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipped()
         }
-        .ignoresSafeArea(.container, edges: .top)
         .frame(minWidth: 1020, minHeight: 680)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            PureMacTheme.canvasBackground(for: colorScheme)
+                .ignoresSafeArea(.all)
+        }
+        .ignoresSafeArea(.container, edges: .all)
         .onAppear {
             SolarIconCache.shared.prewarmAll()
         }

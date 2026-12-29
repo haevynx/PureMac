@@ -74,7 +74,7 @@ struct PureMacApp: App {
     }
 }
 
-/// Ensures macOS titlebar is 100% transparent & edge-to-edge full-size across both sidebar and detail pane.
+/// Ensures macOS titlebar & entire window frame share the exact seamless PureMac canvas background (zero white bottom strip).
 private struct WindowChromeConfigurator: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView {
         let view = NSView()
@@ -84,7 +84,13 @@ private struct WindowChromeConfigurator: NSViewRepresentable {
                 window.titlebarAppearsTransparent = true
                 window.isMovableByWindowBackground = true
                 window.styleMask.insert(.fullSizeContentView)
-                window.backgroundColor = .clear
+                window.isOpaque = true
+                window.backgroundColor = NSColor(name: nil) { appearance in
+                    let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+                    return isDark
+                        ? NSColor(srgbRed: 0.058, green: 0.075, blue: 0.105, alpha: 1.0)
+                        : NSColor(srgbRed: 0.953, green: 0.965, blue: 0.982, alpha: 1.0)
+                }
             }
         }
         return view
