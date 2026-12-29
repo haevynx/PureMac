@@ -10,6 +10,7 @@ public struct SystemMonitorView: View {
     }
 
     public var body: some View {
+        let activeHistory = appState.selectedSection == .monitor ? appState.history : []
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -21,10 +22,10 @@ public struct SystemMonitorView: View {
                 }
 
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)], spacing: 16) {
-                    cpuCard
-                    ramCard
-                    diskCard
-                    networkAndThermalCard
+                    cpuCard(history: activeHistory)
+                    ramCard(history: activeHistory)
+                    diskCard(history: activeHistory)
+                    networkAndThermalCard(history: activeHistory)
                 }
 
                 topProcessesCard
@@ -33,12 +34,13 @@ public struct SystemMonitorView: View {
         }
         .task {
             if appState.processes.isEmpty {
+                try? await Task.sleep(for: .milliseconds(240))
                 await appState.refreshProcesses()
             }
         }
     }
 
-    private var cpuCard: some View {
+    private func cpuCard(history: [MetricHistoryPoint]) -> some View {
         let cpu = appState.snapshot.cpu
         return GlassCard {
             VStack(alignment: .leading, spacing: 12) {
@@ -52,7 +54,7 @@ public struct SystemMonitorView: View {
                         .foregroundStyle(PureMacTheme.accentStart)
                 }
 
-                Chart(appState.history) { point in
+                Chart(history) { point in
                     AreaMark(x: .value("T", point.timestamp), y: .value("CPU", point.cpuPercent))
                         .interpolationMethod(.catmullRom)
                         .foregroundStyle(
@@ -69,7 +71,6 @@ public struct SystemMonitorView: View {
                 }
                 .chartYScale(domain: 0...100)
                 .chartXAxis(.hidden)
-                .animation(PureMacMotion.smooth, value: appState.history.count)
                 .frame(height: 110)
 
                 HStack {
@@ -85,7 +86,7 @@ public struct SystemMonitorView: View {
         }
     }
 
-    private var ramCard: some View {
+    private func ramCard(history: [MetricHistoryPoint]) -> some View {
         let mem = appState.snapshot.memory
         return GlassCard {
             VStack(alignment: .leading, spacing: 12) {
@@ -99,7 +100,7 @@ public struct SystemMonitorView: View {
                         .foregroundStyle(PureMacTheme.violet)
                 }
 
-                Chart(appState.history) { point in
+                Chart(history) { point in
                     AreaMark(x: .value("T", point.timestamp), y: .value("RAM", point.ramPercent))
                         .interpolationMethod(.catmullRom)
                         .foregroundStyle(
@@ -116,7 +117,6 @@ public struct SystemMonitorView: View {
                 }
                 .chartYScale(domain: 0...100)
                 .chartXAxis(.hidden)
-                .animation(PureMacMotion.smooth, value: appState.history.count)
                 .frame(height: 110)
 
                 HStack {
@@ -132,7 +132,7 @@ public struct SystemMonitorView: View {
         }
     }
 
-    private var diskCard: some View {
+    private func diskCard(history: [MetricHistoryPoint]) -> some View {
         let disk = appState.snapshot.disk
         return GlassCard {
             VStack(alignment: .leading, spacing: 12) {
@@ -149,7 +149,7 @@ public struct SystemMonitorView: View {
                 ProgressView(value: disk.usedPercentage, total: 100)
                     .tint(disk.usedPercentage > 85 ? PureMacTheme.coral : PureMacTheme.emerald)
 
-                Chart(appState.history) { point in
+                Chart(history) { point in
                     LineMark(x: .value("T", point.timestamp), y: .value("Read", point.diskReadMBs), series: .value("Type", "Read"))
                         .interpolationMethod(.catmullRom)
                         .foregroundStyle(PureMacTheme.emerald)
@@ -160,7 +160,6 @@ public struct SystemMonitorView: View {
                         .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
                 }
                 .chartXAxis(.hidden)
-                .animation(PureMacMotion.smooth, value: appState.history.count)
                 .frame(height: 92)
 
                 HStack {
@@ -175,7 +174,7 @@ public struct SystemMonitorView: View {
         }
     }
 
-    private var networkAndThermalCard: some View {
+    private func networkAndThermalCard(history: [MetricHistoryPoint]) -> some View {
         let net = appState.snapshot.network
         let tb = appState.snapshot.thermalBattery
         return GlassCard {
@@ -187,7 +186,7 @@ public struct SystemMonitorView: View {
                     PillBadge(thermalLabel(tb.thermalState), color: thermalColor(tb.thermalState), icon: .flame)
                 }
 
-                Chart(appState.history) { point in
+                Chart(history) { point in
                     LineMark(x: .value("T", point.timestamp), y: .value("Down", point.netDownMBs), series: .value("Dir", "Down"))
                         .interpolationMethod(.catmullRom)
                         .foregroundStyle(PureMacTheme.cyan)
@@ -198,7 +197,6 @@ public struct SystemMonitorView: View {
                         .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
                 }
                 .chartXAxis(.hidden)
-                .animation(PureMacMotion.smooth, value: appState.history.count)
                 .frame(height: 110)
 
                 HStack {

@@ -2,6 +2,22 @@ import AppKit
 import PureMacCore
 import SwiftUI
 
+@MainActor
+private final class WorkspaceAppIconCache {
+    static let shared = WorkspaceAppIconCache()
+    private var cache: [String: NSImage] = [:]
+
+    func icon(for path: String) -> NSImage {
+        if let existing = cache[path] {
+            return existing
+        }
+        let img = NSWorkspace.shared.icon(forFile: path)
+        img.size = NSSize(width: 48, height: 48)
+        cache[path] = img
+        return img
+    }
+}
+
 public struct UninstallerView: View {
     @Bindable var appState: AppState
     @State private var searchText = ""
@@ -85,7 +101,7 @@ public struct UninstallerView: View {
                                         }
                                     } label: {
                                         HStack(spacing: 10) {
-                                            Image(nsImage: NSWorkspace.shared.icon(forFile: app.bundleURL.path))
+                                            Image(nsImage: WorkspaceAppIconCache.shared.icon(for: app.bundleURL.path))
                                                 .resizable()
                                                 .frame(width: 30, height: 30)
                                             VStack(alignment: .leading, spacing: 1) {
@@ -143,6 +159,8 @@ public struct UninstallerView: View {
         .padding(26)
         .task {
             if appState.installedApps.isEmpty {
+                // Wait for sidebar slide-in animation to settle at 120Hz before scanning /Applications
+                try? await Task.sleep(for: .milliseconds(240))
                 await appState.scanInstalledApps()
                 selectedAppID = appState.installedApps.first?.id
             }
@@ -177,7 +195,7 @@ public struct UninstallerView: View {
         let app = appState.installedApps[appIndex]
         return VStack(spacing: 0) {
             HStack(spacing: 14) {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: app.bundleURL.path))
+                Image(nsImage: WorkspaceAppIconCache.shared.icon(for: app.bundleURL.path))
                     .resizable()
                     .frame(width: 48, height: 48)
                 VStack(alignment: .leading, spacing: 3) {

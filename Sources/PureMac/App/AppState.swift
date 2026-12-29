@@ -175,6 +175,22 @@ public final class AppState {
 
         self.hasFullDiskAccess = fdaChecker.hasFullDiskAccess()
         startPolling()
+        prewarmBackgroundData()
+    }
+
+    private func prewarmBackgroundData() {
+        Task.detached(priority: .utility) { [processScanner, maintenanceRunner, launchAgentManager] in
+            async let procs = processScanner.scanUserProcesses()
+            async let tasks = maintenanceRunner.availableTasks()
+            async let agents = launchAgentManager.scanAll()
+            let (p, t, a) = await (procs, tasks, agents)
+            await MainActor.run { [weak self] in
+                guard let self else { return }
+                if self.processes.isEmpty { self.processes = p }
+                if self.maintenanceTasks.isEmpty { self.maintenanceTasks = t }
+                if self.launchAgents.isEmpty { self.launchAgents = a }
+            }
+        }
     }
 
     public func startPolling() {

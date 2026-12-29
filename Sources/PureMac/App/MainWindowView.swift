@@ -5,6 +5,14 @@ import SwiftUI
 public struct MainWindowView: View {
     @Bindable var appState: AppState
     @Namespace private var sidebarNS
+    @State private var mountedSections: Set<SidebarSection> = [.dashboard]
+
+    private static let cachedBrandIcon: NSImage? = {
+        let url = Bundle.main.url(forResource: "AppIcon", withExtension: "png")
+            ?? Bundle.module.url(forResource: "AppIcon", withExtension: "png", subdirectory: "Resources")
+            ?? Bundle.module.url(forResource: "AppIcon", withExtension: "png")
+        return url.flatMap { NSImage(contentsOf: $0) }
+    }()
 
     public init(appState: AppState) {
         self.appState = appState
@@ -20,27 +28,42 @@ public struct MainWindowView: View {
                 VStack(spacing: 0) {
                     if let err = appState.statusBannerError {
                         errorBanner(err)
+                            .transition(.move(edge: .top).combined(with: .opacity))
                     }
-                    detailView
-                        .id(appState.selectedSection)
-                        .transition(PureMacMotion.pageTransition)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .animation(PureMacMotion.snappy, value: appState.selectedSection)
+                    // Retained GPU-composited deck: switching visited sections never rebuilds views or stalls 120Hz!
+                    ZStack {
+                        ForEach(SidebarSection.allCases) { section in
+                            if mountedSections.contains(section) {
+                                let isActive = appState.selectedSection == section
+                                sectionView(for: section)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                    .opacity(isActive ? 1 : 0)
+                                    .offset(y: isActive ? 0 : 6)
+                                    .allowsHitTesting(isActive)
+                                    .zIndex(isActive ? 1 : 0)
+                                    .accessibilityHidden(!isActive)
+                            }
+                        }
+                    }
                 }
             }
         }
         .navigationSplitViewStyle(.balanced)
         .frame(minWidth: 980, minHeight: 640)
+        .onChange(of: appState.selectedSection) { _, newValue in
+            mountedSections.insert(newValue)
+        }
+        .onAppear {
+            SolarIconCache.shared.prewarmAll()
+            mountedSections.insert(appState.selectedSection)
+        }
     }
 
     private var sidebarContent: some View {
         VStack(spacing: 0) {
             // App Brand Header
             HStack(spacing: 11) {
-                if let iconURL = Bundle.main.url(forResource: "AppIcon", withExtension: "png")
-                    ?? Bundle.module.url(forResource: "AppIcon", withExtension: "png", subdirectory: "Resources")
-                    ?? Bundle.module.url(forResource: "AppIcon", withExtension: "png"),
-                   let img = NSImage(contentsOf: iconURL) {
+                if let img = Self.cachedBrandIcon {
                     Image(nsImage: img)
                         .resizable()
                         .interpolation(.high)
@@ -74,41 +97,17 @@ public struct MainWindowView: View {
 
             Spacer(minLength: 8)
 
-            // Compact Live Health Footer Pill
-            GlassCard(padding: 12, cornerRadius: 14) {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        SolarIconView(.cpuBolt, size: 15, color: PureMacTheme.accentStart)
-                        Text("RAM")
-                            .font(.system(size: 11.5, weight: .semibold))
-                        Spacer()
-                        Text(String(format: "%.0f%%", appState.snapshot.memory.usedPercentage))
-                            .font(.system(size: 11.5, weight: .bold, design: .rounded))
-                            .monospacedDigit()
-                            .foregroundStyle(pressureColor(appState.snapshot.memory.pressureLevel))
-                    }
-                    ProgressView(value: appState.snapshot.memory.usedPercentage, total: 100)
-                        .tint(pressureColor(appState.snapshot.memory.pressureLevel))
-
-                    HStack {
-                        SolarIconView(.ssdRound, size: 15, color: PureMacTheme.cyan)
-                        Text(appState.l10n.language == .vietnamese ? "Ổ đĩa trống" : "Disk Free")
-                            .font(.system(size: 11.5, weight: .semibold))
-                        Spacer()
-                        Text(ByteFormatting.format(appState.snapshot.disk.availableBytes))
-                            .font(.system(size: 11.5, weight: .bold, design: .rounded))
-                            .monospacedDigit()
-                    }
-                }
-            }
-            .padding(.horizontal, 12)
-            .padding(.bottom, 14)
+            // Isolated live telemetry footer so 1.5s ticks NEVER re-render MainWindowView or sidebar buttons!
+            SidebarTelemetryFooter(appState: appState)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 14)
         }
     }
 
     private func sidebarRow(_ section: SidebarSection) -> some View {
         let isSelected = appState.selectedSection == section
         return Button {
+            mountedSections.insert(section)
             withAnimation(PureMacMotion.snappy) {
                 appState.selectedSection = section
             }
@@ -130,7 +129,7 @@ public struct MainWindowView: View {
                 if isSelected {
                     RoundedRectangle(cornerRadius: 11, style: .continuous)
                         .fill(PureMacTheme.primaryGradient)
-                        .shadow(color: PureMacTheme.accentStart.opacity(0.28), radius: 8, y: 3)
+                        .shadow(color: PureMacTheme.accentStart.opacity(0.26), radius: 7, y: 2)
                         .matchedGeometryEffect(id: "sidebar-selection-pill", in: sidebarNS)
                 }
             }
@@ -141,8 +140,8 @@ public struct MainWindowView: View {
     }
 
     @ViewBuilder
-    private var detailView: some View {
-        switch appState.selectedSection {
+    private func sectionView(for section: SidebarSection) -> some View {
+        switch section {
         case .dashboard:
             DashboardView(appState: appState)
         case .ramBooster:
@@ -164,13 +163,13 @@ public struct MainWindowView: View {
         ZStack {
             Color(nsColor: .windowBackgroundColor)
             RadialGradient(
-                colors: [PureMacTheme.accentStart.opacity(0.08), .clear],
+                colors: [PureMacTheme.accentStart.opacity(0.065), .clear],
                 center: .topTrailing,
                 startRadius: 20,
                 endRadius: 520
             )
             RadialGradient(
-                colors: [PureMacTheme.accentEnd.opacity(0.06), .clear],
+                colors: [PureMacTheme.accentEnd.opacity(0.05), .clear],
                 center: .bottomLeading,
                 startRadius: 20,
                 endRadius: 480
@@ -187,7 +186,9 @@ public struct MainWindowView: View {
                 .lineLimit(2)
             Spacer()
             Button {
-                appState.statusBannerError = nil
+                withAnimation(PureMacMotion.snappy) {
+                    appState.statusBannerError = nil
+                }
             } label: {
                 SolarIconView(.closeCircle, size: 16, color: .secondary)
             }
@@ -196,6 +197,44 @@ public struct MainWindowView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .background(PureMacTheme.coral.opacity(0.12))
+    }
+}
+
+private struct SidebarTelemetryFooter: View {
+    let appState: AppState
+
+    var body: some View {
+        let mem = appState.snapshot.memory
+        let disk = appState.snapshot.disk
+        GlassCard(padding: 12, cornerRadius: 14) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    SolarIconView(.cpuBolt, size: 15, color: PureMacTheme.accentStart)
+                    Text("RAM")
+                        .font(.system(size: 11.5, weight: .semibold))
+                    Spacer()
+                    Text(String(format: "%.0f%%", mem.usedPercentage))
+                        .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(pressureColor(mem.pressureLevel))
+                        .contentTransition(.numericText())
+                }
+                ProgressView(value: mem.usedPercentage, total: 100)
+                    .tint(pressureColor(mem.pressureLevel))
+                    .animation(PureMacMotion.smooth, value: mem.usedPercentage)
+
+                HStack {
+                    SolarIconView(.ssdRound, size: 15, color: PureMacTheme.cyan)
+                    Text(appState.l10n.language == .vietnamese ? "Ổ đĩa trống" : "Disk Free")
+                        .font(.system(size: 11.5, weight: .semibold))
+                    Spacer()
+                    Text(ByteFormatting.format(disk.availableBytes))
+                        .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                }
+            }
+        }
     }
 
     private func pressureColor(_ level: MemoryPressureLevel) -> Color {

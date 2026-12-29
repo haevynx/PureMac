@@ -49,17 +49,19 @@ public struct RamBoosterView: View {
                     }
                 }
                 .id(selectedTab)
-                .transition(PureMacMotion.pageTransition)
-                .animation(PureMacMotion.snappy, value: selectedTab)
+                .transition(.opacity.combined(with: .offset(y: 4)))
             }
             .padding(26)
         }
         .task {
-            if appState.processes.isEmpty {
-                await appState.refreshProcesses()
-            }
-            if appState.maintenanceTasks.isEmpty {
-                await appState.loadMaintenanceAndLaunchAgents()
+            if appState.processes.isEmpty || appState.maintenanceTasks.isEmpty {
+                try? await Task.sleep(for: .milliseconds(220))
+                if appState.processes.isEmpty {
+                    await appState.refreshProcesses()
+                }
+                if appState.maintenanceTasks.isEmpty {
+                    await appState.loadMaintenanceAndLaunchAgents()
+                }
             }
         }
         .confirmationDialog(

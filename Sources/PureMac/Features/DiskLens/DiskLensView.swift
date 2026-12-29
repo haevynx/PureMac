@@ -102,8 +102,7 @@ public struct DiskLensView: View {
                     }
                 }
                 .id(mode)
-                .transition(PureMacMotion.pageTransition)
-                .animation(PureMacMotion.snappy, value: mode)
+                .transition(.opacity.combined(with: .offset(y: 4)))
             } else if !appState.isDiskScanning {
                 VStack(spacing: 14) {
                     Spacer()

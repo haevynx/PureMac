@@ -47,37 +47,33 @@ public enum SolarIconName: String, CaseIterable, Sendable {
 }
 
 @MainActor
-private final class SolarIconCache {
-    static let shared = SolarIconCache()
-    private var svgStrings: [String: String] = [:]
-    private var renderedImages: [String: NSImage] = [:]
+public final class SolarIconCache {
+    public static let shared = SolarIconCache()
+    private var templateImages: [String: NSImage] = [:]
 
-    func image(named fileName: String, hexColor: String, size: CGFloat) -> NSImage? {
-        let cacheKey = "\(fileName)|\(hexColor)|\(Int(size * 2))"
-        if let cached = renderedImages[cacheKey] {
+    /// Pre-loads all 39 bundled Solar Icons as GPU-tintable template images (preserving duotone 0.5 alpha).
+    public func prewarmAll() {
+        for icon in SolarIconName.allCases {
+            _ = templateImage(named: icon.rawValue)
+        }
+    }
+
+    func templateImage(named fileName: String) -> NSImage? {
+        if let cached = templateImages[fileName] {
             return cached
         }
-
-        let rawSVG: String
-        if let cachedSVG = svgStrings[fileName] {
-            rawSVG = cachedSVG
-        } else {
-            guard let url = Self.findResourceURL(fileName: fileName, ext: "svg", subdir: "SolarIcons"),
-                  let text = try? String(contentsOf: url, encoding: .utf8) else {
-                return nil
-            }
-            svgStrings[fileName] = text
-            rawSVG = text
+        guard let url = Self.findResourceURL(fileName: fileName, ext: "svg", subdir: "SolarIcons"),
+              let rawSVG = try? String(contentsOf: url, encoding: .utf8) else {
+            return nil
         }
-
-        // Preserve Solar Bold Duotone opacities while tinting currentColor cleanly
-        let tintedSVG = rawSVG.replacingOccurrences(of: "currentColor", with: hexColor)
-        guard let data = tintedSVG.data(using: .utf8),
+        // Replace currentColor with pure black once; isTemplate preserves 0.5 duotone alpha on GPU tinting!
+        let blackSVG = rawSVG.replacingOccurrences(of: "currentColor", with: "#000000")
+        guard let data = blackSVG.data(using: .utf8),
               let img = NSImage(data: data) else {
             return nil
         }
-        img.size = NSSize(width: size, height: size)
-        renderedImages[cacheKey] = img
+        img.isTemplate = true
+        templateImages[fileName] = img
         return img
     }
 
@@ -113,7 +109,6 @@ private final class SolarIconCache {
 }
 
 public struct SolarIconView: View {
-    @Environment(\.colorScheme) private var colorScheme
     private let fileName: String
     private let size: CGFloat
     private let color: Color
@@ -131,11 +126,13 @@ public struct SolarIconView: View {
     }
 
     public var body: some View {
-        let hex = resolvedHexColor(color, scheme: colorScheme)
-        if let nsImg = SolarIconCache.shared.image(named: fileName, hexColor: hex, size: size) {
+        if let nsImg = SolarIconCache.shared.templateImage(named: fileName) {
             Image(nsImage: nsImg)
+                .resizable()
+                .renderingMode(.template)
                 .interpolation(.high)
-                .antialiased(true)
+                .aspectRatio(contentMode: .fit)
+                .foregroundStyle(color)
                 .frame(width: size, height: size)
         } else {
             Image(systemName: "sparkles")
@@ -143,21 +140,5 @@ public struct SolarIconView: View {
                 .foregroundStyle(color)
                 .frame(width: size, height: size)
         }
-    }
-
-    private func resolvedHexColor(_ color: Color, scheme: ColorScheme) -> String {
-        let nsColor = NSColor(color)
-        let appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
-        var resolved = nsColor
-        appearance?.performAsCurrentDrawingAppearance {
-            resolved = nsColor.usingColorSpace(.sRGB) ?? nsColor
-        }
-        if let srgb = resolved.usingColorSpace(.sRGB) {
-            let r = Int(round(srgb.redComponent * 255))
-            let g = Int(round(srgb.greenComponent * 255))
-            let b = Int(round(srgb.blueComponent * 255))
-            return String(format: "#%02X%02X%02X", r, g, b)
-        }
-        return scheme == .dark ? "#FFFFFF" : "#111111"
     }
 }

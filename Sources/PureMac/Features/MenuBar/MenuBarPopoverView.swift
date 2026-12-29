@@ -6,6 +6,13 @@ public struct MenuBarPopoverView: View {
     @Bindable var appState: AppState
     @Environment(\.openWindow) private var openWindow
 
+    private static let cachedBrandIcon: NSImage? = {
+        let url = Bundle.main.url(forResource: "AppIcon", withExtension: "png")
+            ?? Bundle.module.url(forResource: "AppIcon", withExtension: "png", subdirectory: "Resources")
+            ?? Bundle.module.url(forResource: "AppIcon", withExtension: "png")
+        return url.flatMap { NSImage(contentsOf: $0) }
+    }()
+
     public init(appState: AppState) {
         self.appState = appState
     }
@@ -19,10 +26,7 @@ public struct MenuBarPopoverView: View {
         VStack(spacing: 14) {
             // Header
             HStack {
-                if let iconURL = Bundle.main.url(forResource: "AppIcon", withExtension: "png")
-                    ?? Bundle.module.url(forResource: "AppIcon", withExtension: "png", subdirectory: "Resources")
-                    ?? Bundle.module.url(forResource: "AppIcon", withExtension: "png"),
-                   let img = NSImage(contentsOf: iconURL) {
+                if let img = Self.cachedBrandIcon {
                     Image(nsImage: img)
                         .resizable()
                         .frame(width: 24, height: 24)
