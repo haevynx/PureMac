@@ -27,22 +27,30 @@ public struct RamBoosterView: View {
                     purgeResultBanner(result)
                 }
 
-                Picker("", selection: $selectedTab) {
-                    Text(appState.l10n.t("ram.tab.processes")).tag(RamTab.processes)
-                    Text(appState.l10n.t("ram.tab.maintenance")).tag(RamTab.maintenance)
-                    Text(appState.l10n.t("ram.tab.launch")).tag(RamTab.launchAgents)
+                FluidSegmentedControl(
+                    options: RamTab.allCases,
+                    selection: $selectedTab
+                ) { tab in
+                    switch tab {
+                    case .processes: return appState.l10n.t("ram.tab.processes")
+                    case .maintenance: return appState.l10n.t("ram.tab.maintenance")
+                    case .launchAgents: return appState.l10n.t("ram.tab.launch")
+                    }
                 }
-                .pickerStyle(.segmented)
-                .frame(maxWidth: 520)
 
-                switch selectedTab {
-                case .processes:
-                    processesSection
-                case .maintenance:
-                    maintenanceSection
-                case .launchAgents:
-                    launchAgentsSection
+                Group {
+                    switch selectedTab {
+                    case .processes:
+                        processesSection
+                    case .maintenance:
+                        maintenanceSection
+                    case .launchAgents:
+                        launchAgentsSection
+                    }
                 }
+                .id(selectedTab)
+                .transition(PureMacMotion.pageTransition)
+                .animation(PureMacMotion.snappy, value: selectedTab)
             }
             .padding(26)
         }
@@ -111,7 +119,8 @@ public struct RamBoosterView: View {
                         size: 134,
                         gradient: PureMacTheme.ramGradient,
                         title: String(format: "%.0f%%", mem.usedPercentage),
-                        subtitle: ByteFormatting.formatMemory(mem.usedBytes)
+                        subtitle: ByteFormatting.formatMemory(mem.usedBytes),
+                        isScanning: appState.isPurgingRAM
                     )
 
                     VStack(alignment: .leading, spacing: 12) {
@@ -143,6 +152,7 @@ public struct RamBoosterView: View {
                             .frame(height: 12)
                             .background(Color.primary.opacity(0.08))
                             .clipShape(Capsule())
+                            .animation(PureMacMotion.smooth, value: mem)
                         }
                         .frame(height: 12)
 

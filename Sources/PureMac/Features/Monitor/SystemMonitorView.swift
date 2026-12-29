@@ -54,13 +54,22 @@ public struct SystemMonitorView: View {
 
                 Chart(appState.history) { point in
                     AreaMark(x: .value("T", point.timestamp), y: .value("CPU", point.cpuPercent))
-                        .foregroundStyle(PureMacTheme.primaryGradient.opacity(0.28))
+                        .interpolationMethod(.catmullRom)
+                        .foregroundStyle(
+                            LinearGradient(
+                                colors: [PureMacTheme.accentStart.opacity(0.32), PureMacTheme.accentStart.opacity(0.02)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
                     LineMark(x: .value("T", point.timestamp), y: .value("CPU", point.cpuPercent))
+                        .interpolationMethod(.catmullRom)
                         .foregroundStyle(PureMacTheme.accentStart)
-                        .lineStyle(StrokeStyle(lineWidth: 2))
+                        .lineStyle(StrokeStyle(lineWidth: 2.2, lineCap: .round))
                 }
                 .chartYScale(domain: 0...100)
                 .chartXAxis(.hidden)
+                .animation(PureMacMotion.smooth, value: appState.history.count)
                 .frame(height: 110)
 
                 HStack {
@@ -92,13 +101,22 @@ public struct SystemMonitorView: View {
 
                 Chart(appState.history) { point in
                     AreaMark(x: .value("T", point.timestamp), y: .value("RAM", point.ramPercent))
-                        .foregroundStyle(PureMacTheme.violet.opacity(0.24))
+                        .interpolationMethod(.catmullRom)
+                        .foregroundStyle(
+                            LinearGradient(
+                                colors: [PureMacTheme.violet.opacity(0.30), PureMacTheme.violet.opacity(0.02)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
                     LineMark(x: .value("T", point.timestamp), y: .value("RAM", point.ramPercent))
+                        .interpolationMethod(.catmullRom)
                         .foregroundStyle(PureMacTheme.violet)
-                        .lineStyle(StrokeStyle(lineWidth: 2))
+                        .lineStyle(StrokeStyle(lineWidth: 2.2, lineCap: .round))
                 }
                 .chartYScale(domain: 0...100)
                 .chartXAxis(.hidden)
+                .animation(PureMacMotion.smooth, value: appState.history.count)
                 .frame(height: 110)
 
                 HStack {
@@ -133,11 +151,16 @@ public struct SystemMonitorView: View {
 
                 Chart(appState.history) { point in
                     LineMark(x: .value("T", point.timestamp), y: .value("Read", point.diskReadMBs), series: .value("Type", "Read"))
+                        .interpolationMethod(.catmullRom)
                         .foregroundStyle(PureMacTheme.emerald)
+                        .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
                     LineMark(x: .value("T", point.timestamp), y: .value("Write", point.diskWriteMBs), series: .value("Type", "Write"))
+                        .interpolationMethod(.catmullRom)
                         .foregroundStyle(PureMacTheme.amber)
+                        .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
                 }
                 .chartXAxis(.hidden)
+                .animation(PureMacMotion.smooth, value: appState.history.count)
                 .frame(height: 92)
 
                 HStack {
@@ -166,11 +189,16 @@ public struct SystemMonitorView: View {
 
                 Chart(appState.history) { point in
                     LineMark(x: .value("T", point.timestamp), y: .value("Down", point.netDownMBs), series: .value("Dir", "Down"))
+                        .interpolationMethod(.catmullRom)
                         .foregroundStyle(PureMacTheme.cyan)
+                        .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
                     LineMark(x: .value("T", point.timestamp), y: .value("Up", point.netUpMBs), series: .value("Dir", "Up"))
+                        .interpolationMethod(.catmullRom)
                         .foregroundStyle(PureMacTheme.accentStart)
+                        .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
                 }
                 .chartXAxis(.hidden)
+                .animation(PureMacMotion.smooth, value: appState.history.count)
                 .frame(height: 110)
 
                 HStack {

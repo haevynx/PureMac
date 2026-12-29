@@ -4,6 +4,7 @@ import SwiftUI
 
 public struct MainWindowView: View {
     @Bindable var appState: AppState
+    @Namespace private var sidebarNS
 
     public init(appState: AppState) {
         self.appState = appState
@@ -21,7 +22,10 @@ public struct MainWindowView: View {
                         errorBanner(err)
                     }
                     detailView
+                        .id(appState.selectedSection)
+                        .transition(PureMacMotion.pageTransition)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .animation(PureMacMotion.snappy, value: appState.selectedSection)
                 }
             }
         }
@@ -105,7 +109,7 @@ public struct MainWindowView: View {
     private func sidebarRow(_ section: SidebarSection) -> some View {
         let isSelected = appState.selectedSection == section
         return Button {
-            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+            withAnimation(PureMacMotion.snappy) {
                 appState.selectedSection = section
             }
         } label: {
@@ -127,11 +131,10 @@ public struct MainWindowView: View {
                     RoundedRectangle(cornerRadius: 11, style: .continuous)
                         .fill(PureMacTheme.primaryGradient)
                         .shadow(color: PureMacTheme.accentStart.opacity(0.28), radius: 8, y: 3)
-                } else {
-                    RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .fill(Color.clear)
+                        .matchedGeometryEffect(id: "sidebar-selection-pill", in: sidebarNS)
                 }
             }
+            .hoverRow(cornerRadius: 11)
             .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
         }
         .buttonStyle(.plain)

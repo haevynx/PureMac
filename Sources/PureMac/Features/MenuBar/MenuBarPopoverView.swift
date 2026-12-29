@@ -46,7 +46,8 @@ public struct MenuBarPopoverView: View {
                         size: 76,
                         gradient: PureMacTheme.ramGradient,
                         title: String(format: "%.0f%%", mem.usedPercentage),
-                        subtitle: "RAM"
+                        subtitle: "RAM",
+                        isScanning: appState.isPurgingRAM
                     )
 
                     VStack(alignment: .leading, spacing: 5) {

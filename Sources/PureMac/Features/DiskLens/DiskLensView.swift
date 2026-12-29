@@ -86,19 +86,24 @@ public struct DiskLensView: View {
             }
 
             if let root = appState.diskRootNode {
-                Picker("", selection: $mode) {
-                    Text(appState.l10n.t("disk.tab.lens")).tag(LensMode.folderMap)
-                    Text(appState.l10n.t("disk.tab.large")).tag(LensMode.largeFiles)
+                FluidSegmentedControl(
+                    options: LensMode.allCases,
+                    selection: $mode
+                ) { m in
+                    m == .folderMap ? appState.l10n.t("disk.tab.lens") : appState.l10n.t("disk.tab.large")
                 }
-                .pickerStyle(.segmented)
-                .frame(maxWidth: 340)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                if mode == .folderMap, let active = currentNode {
-                    folderMapContent(active: active, root: root)
-                } else {
-                    largeFilesContent(root: root)
+                Group {
+                    if mode == .folderMap, let active = currentNode {
+                        folderMapContent(active: active, root: root)
+                    } else {
+                        largeFilesContent(root: root)
+                    }
                 }
+                .id(mode)
+                .transition(PureMacMotion.pageTransition)
+                .animation(PureMacMotion.snappy, value: mode)
             } else if !appState.isDiskScanning {
                 VStack(spacing: 14) {
                     Spacer()
@@ -208,10 +213,13 @@ public struct DiskLensView: View {
                                 }
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 9)
+                                .hoverRow(cornerRadius: 8)
                                 .contentShape(Rectangle())
                                 .onTapGesture {
                                     if child.isDirectory && !child.children.isEmpty {
-                                        breadcrumbStack.append(child)
+                                        withAnimation(PureMacMotion.snappy) {
+                                            breadcrumbStack.append(child)
+                                        }
                                     }
                                 }
                                 Divider().opacity(0.35)

@@ -18,8 +18,9 @@ mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources"
 cp "$BINARY" "$APP_DIR/Contents/MacOS/PureMac"
 if [ -d "$RESOURCE_BUNDLE" ]; then
   cp -R "$RESOURCE_BUNDLE" "$APP_DIR/Contents/Resources/"
-  # Also copy Resources directly into Contents/Resources so Bundle.main works seamlessly
-  if [ -d "$RESOURCE_BUNDLE/Resources" ]; then
+  if [ -d "$RESOURCE_BUNDLE/Contents/Resources/Resources" ]; then
+    cp -R "$RESOURCE_BUNDLE/Contents/Resources/Resources/." "$APP_DIR/Contents/Resources/"
+  elif [ -d "$RESOURCE_BUNDLE/Resources" ]; then
     cp -R "$RESOURCE_BUNDLE/Resources/." "$APP_DIR/Contents/Resources/"
   fi
 fi

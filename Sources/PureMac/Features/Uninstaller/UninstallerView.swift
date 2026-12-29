@@ -8,6 +8,7 @@ public struct UninstallerView: View {
     @State private var selectedAppID: String?
     @State private var pendingAction: (InstalledApp, UninstallMode)?
     @State private var lastUninstallBanner: String?
+    @Namespace private var appListNS
 
     public init(appState: AppState) {
         self.appState = appState
@@ -79,7 +80,9 @@ public struct UninstallerView: View {
                                     let app = appState.installedApps[idx]
                                     let isSelected = selectedAppID == app.id
                                     Button {
-                                        selectedAppID = app.id
+                                        withAnimation(PureMacMotion.snappy) {
+                                            selectedAppID = app.id
+                                        }
                                     } label: {
                                         HStack(spacing: 10) {
                                             Image(nsImage: NSWorkspace.shared.icon(forFile: app.bundleURL.path))
@@ -102,10 +105,14 @@ public struct UninstallerView: View {
                                         }
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 8)
-                                        .background(
-                                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                                .fill(isSelected ? PureMacTheme.accentStart : .clear)
-                                        )
+                                        .background {
+                                            if isSelected {
+                                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                                    .fill(PureMacTheme.primaryGradient)
+                                                    .matchedGeometryEffect(id: "app-list-pill", in: appListNS)
+                                            }
+                                        }
+                                        .hoverRow(cornerRadius: 10)
                                     }
                                     .buttonStyle(.plain)
                                 }

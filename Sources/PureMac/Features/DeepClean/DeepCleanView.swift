@@ -6,6 +6,7 @@ public struct DeepCleanView: View {
     @Bindable var appState: AppState
     @State private var selectedCategoryID: String = "system"
     @State private var showingCleanConfirm = false
+    @Namespace private var catNS
 
     public init(appState: AppState) {
         self.appState = appState
@@ -134,9 +135,11 @@ public struct DeepCleanView: View {
     private func categoryRow(_ cat: CleanCategory) -> some View {
         let selected = selectedCategoryID == cat.id
         return Button {
-            selectedCategoryID = cat.id
+            withAnimation(PureMacMotion.snappy) {
+                selectedCategoryID = cat.id
+            }
         } label: {
-            GlassCard(padding: 14, cornerRadius: 14) {
+            GlassCard(padding: 14, cornerRadius: 14, interactive: !selected) {
                 HStack(spacing: 12) {
                     SolarIconView(rawName: cat.iconName, size: 24, color: selected ? PureMacTheme.accentStart : .secondary)
                     VStack(alignment: .leading, spacing: 2) {
@@ -158,10 +161,13 @@ public struct DeepCleanView: View {
                     }
                 }
             }
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(selected ? PureMacTheme.accentStart : .clear, lineWidth: 1.5)
-            )
+            .overlay {
+                if selected {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(PureMacTheme.accentStart, lineWidth: 1.5)
+                        .matchedGeometryEffect(id: "clean-cat-ring", in: catNS)
+                }
+            }
         }
         .buttonStyle(.plain)
     }
@@ -255,6 +261,7 @@ public struct DeepCleanView: View {
                             }
                             .padding(.horizontal, 16)
                             .padding(.vertical, 10)
+                            .hoverRow(cornerRadius: 8)
                             Divider().opacity(0.35).padding(.leading, 44)
                         }
                     }

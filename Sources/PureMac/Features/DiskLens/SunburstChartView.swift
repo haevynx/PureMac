@@ -1,6 +1,43 @@
 import PureMacCore
 import SwiftUI
 
+private struct SunburstArcShape: Shape {
+    var startAngle: Double
+    var endAngle: Double
+    var innerRadius: CGFloat
+    var outerRadius: CGFloat
+
+    var animatableData: AnimatablePair<CGFloat, CGFloat> {
+        get { AnimatablePair(innerRadius, outerRadius) }
+        set {
+            innerRadius = newValue.first
+            outerRadius = newValue.second
+        }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+        var path = Path()
+        let gap = min(0.012, max(0.002, (endAngle - startAngle) * 0.08))
+        path.addArc(
+            center: center,
+            radius: outerRadius,
+            startAngle: .radians(startAngle),
+            endAngle: .radians(endAngle - gap),
+            clockwise: false
+        )
+        path.addArc(
+            center: center,
+            radius: innerRadius,
+            startAngle: .radians(endAngle - gap),
+            endAngle: .radians(startAngle),
+            clockwise: true
+        )
+        path.closeSubpath()
+        return path
+    }
+}
+
 public struct SunburstChartView: View {
     public let node: DiskNode
     public let onSelectChild: (DiskNode) -> Void
@@ -17,7 +54,7 @@ public struct SunburstChartView: View {
         let startAngle: Double
         let endAngle: Double
         let color: Color
-        let ring: Int // 0 = inner ring (direct children), 1 = outer ring (grandchildren)
+        let ring: Int
     }
 
     private var slices: [ArcSlice] {
@@ -35,7 +72,6 @@ public struct SunburstChartView: View {
             let end = cursor + sweep
             result.append(ArcSlice(id: child.id, node: child, startAngle: start, endAngle: end, color: color, ring: 0))
 
-            // Outer ring for grandchildren
             if child.isDirectory && !child.children.isEmpty && child.sizeBytes > 0 {
                 var subCursor = start
                 let childTotal = Double(child.sizeBytes)
@@ -67,59 +103,56 @@ public struct SunburstChartView: View {
             let center = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
             let r0 = side * 0.22
             let r1 = side * 0.36
-            let r2 = side * 0.47
+            let r2 = side * 0.46
 
             ZStack {
-                Canvas { ctx, _ in
-                    // Base subtle ring
-                    var baseCircle = Path()
-                    baseCircle.addArc(center: center, radius: (r0 + r1) / 2, startAngle: .zero, endAngle: .degrees(360), clockwise: false)
-                    ctx.stroke(baseCircle, with: .color(.primary.opacity(0.06)), lineWidth: r1 - r0)
+                Circle()
+                    .stroke(Color.primary.opacity(0.06), lineWidth: r1 - r0)
+                    .frame(width: (r0 + r1), height: (r0 + r1))
 
-                    for slice in activeSlices {
-                        let innerR = slice.ring == 0 ? r0 : r1 + 3
-                        let outerR = slice.ring == 0 ? r1 : r2
-                        let isHovered = hoveredID == slice.id
-                        let expandedOuter = isHovered ? outerR + 6 : outerR
+                // Smoothly animatable native SwiftUI vector arcs
+                ForEach(activeSlices) { slice in
+                    let isHovered = hoveredID == slice.id
+                    let baseInner = slice.ring == 0 ? r0 : r1 + 3
+                    let baseOuter = slice.ring == 0 ? r1 : r2
+                    let targetOuter = isHovered ? baseOuter + 8 : baseOuter
+                    let dimmed = hoveredID != nil && !isHovered
 
-                        var path = Path()
-                        path.addArc(
-                            center: center,
-                            radius: expandedOuter,
-                            startAngle: .radians(slice.startAngle),
-                            endAngle: .radians(slice.endAngle - 0.008),
-                            clockwise: false
-                        )
-                        path.addArc(
-                            center: center,
-                            radius: innerR,
-                            startAngle: .radians(slice.endAngle - 0.008),
-                            endAngle: .radians(slice.startAngle),
-                            clockwise: true
-                        )
-                        path.closeSubpath()
-
-                        ctx.fill(path, with: .color(isHovered ? slice.color : slice.color.opacity(0.88)))
-                    }
+                    SunburstArcShape(
+                        startAngle: slice.startAngle,
+                        endAngle: slice.endAngle,
+                        innerRadius: baseInner,
+                        outerRadius: targetOuter
+                    )
+                    .fill(slice.color.opacity(dimmed ? 0.45 : (isHovered ? 1.0 : 0.88)))
+                    .shadow(color: isHovered ? slice.color.opacity(0.35) : .clear, radius: 8)
+                    .animation(PureMacMotion.snappy, value: isHovered)
+                    .animation(PureMacMotion.snappy, value: hoveredID)
                 }
+                .contentShape(Circle())
                 .gesture(
                     SpatialTapGesture().onEnded { value in
                         if let hit = hitTest(point: value.location, center: center, r0: r0, r1: r1, r2: r2, slices: activeSlices),
                            hit.node.isDirectory {
-                            onSelectChild(hit.node)
+                            withAnimation(PureMacMotion.smooth) {
+                                onSelectChild(hit.node)
+                            }
                         }
                     }
                 )
                 .onContinuousHover { phase in
                     switch phase {
                     case .active(let loc):
-                        hoveredID = hitTest(point: loc, center: center, r0: r0, r1: r1, r2: r2, slices: activeSlices)?.id
+                        let next = hitTest(point: loc, center: center, r0: r0, r1: r1, r2: r2, slices: activeSlices)?.id
+                        if next != hoveredID {
+                            hoveredID = next
+                        }
                     case .ended:
                         hoveredID = nil
                     }
                 }
 
-                // Center readout
+                // Center readout with smooth numeric text transitions
                 VStack(spacing: 3) {
                     Text(hoveredNode?.name ?? node.name)
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
@@ -129,8 +162,10 @@ public struct SunburstChartView: View {
                         .font(.system(size: 16, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(PureMacTheme.accentStart)
+                        .contentTransition(.numericText())
                 }
                 .frame(width: r0 * 1.75)
+                .animation(PureMacMotion.snappy, value: hoveredID)
             }
         }
     }
@@ -139,7 +174,7 @@ public struct SunburstChartView: View {
         let dx = point.x - center.x
         let dy = point.y - center.y
         let dist = hypot(dx, dy)
-        guard dist >= r0 && dist <= r2 + 8 else { return nil }
+        guard dist >= r0 && dist <= r2 + 10 else { return nil }
         let ring = dist <= r1 ? 0 : 1
 
         var angle = atan2(dy, dx)

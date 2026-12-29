@@ -77,7 +77,8 @@ public struct DashboardView: View {
                     size: 152,
                     gradient: appState.smartCarePlan != nil ? PureMacTheme.cleanGradient : PureMacTheme.primaryGradient,
                     title: ringTitle,
-                    subtitle: ringSub
+                    subtitle: ringSub,
+                    isScanning: appState.isSmartScanning || appState.isSmartCleaning
                 )
 
                 VStack(alignment: .leading, spacing: 12) {
@@ -176,8 +177,10 @@ public struct DashboardView: View {
         let disk = appState.snapshot.disk
         return LazyVGrid(columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)], spacing: 16) {
             // Card 1: Disk Junk
-            Button { appState.selectedSection = .deepClean } label: {
-                GlassCard {
+            Button {
+                withAnimation(PureMacMotion.snappy) { appState.selectedSection = .deepClean }
+            } label: {
+                GlassCard(interactive: true) {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
                             SolarIconView(.broom, size: 26, color: PureMacTheme.emerald)
@@ -205,8 +208,10 @@ public struct DashboardView: View {
             .buttonStyle(.plain)
 
             // Card 2: RAM & Daemons
-            Button { appState.selectedSection = .ramBooster } label: {
-                GlassCard {
+            Button {
+                withAnimation(PureMacMotion.snappy) { appState.selectedSection = .ramBooster }
+            } label: {
+                GlassCard(interactive: true) {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
                             SolarIconView(.boltCircle, size: 26, color: PureMacTheme.accentStart)
@@ -228,8 +233,10 @@ public struct DashboardView: View {
             .buttonStyle(.plain)
 
             // Card 3: Speed & Maintenance
-            Button { appState.selectedSection = .monitor } label: {
-                GlassCard {
+            Button {
+                withAnimation(PureMacMotion.snappy) { appState.selectedSection = .monitor }
+            } label: {
+                GlassCard(interactive: true) {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
                             SolarIconView(.cpuBolt, size: 26, color: PureMacTheme.violet)
