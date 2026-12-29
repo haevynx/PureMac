@@ -1,0 +1,4521 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PureMac — Chăm sóc máy Mac. Mượt như mới khui hộp.</title>
+  <meta name="description" content="PureMac — Ứng dụng macOS 100% native (Swift 6 + SwiftUI) dọn rác sâu hệ thống & developer, giải phóng RAM thật với purge, phân tích ổ đĩa Sunburst và Menu Bar Control Center sống động. Miễn phí & Mã nguồn mở." />
+  <meta name="theme-color" content="#EEF2F7" />
+  <link rel="icon" type="image/png" href="assets/app-icon.png" />
+  <link rel="apple-touch-icon" href="assets/app-icon.png" />
+
+  <!-- Fonts: Apple SF Pro primary with Plus Jakarta Sans & JetBrains Mono for flawless Vietnamese diacritics across all platforms -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================================================
+       PureMac Official Product Landing Page — Apple Bento Liquid Glass System
+       ========================================================================= */
+    :root {
+      /* Brand Palette (Matched 100% to PureMac App & AppIcon) */
+      --sapphire: #0070FF;
+      --sky: #0AA6FF;
+      --aqua: #14D4C2;
+      --emerald: #10B981;
+      --amber: #F59E0B;
+      --violet: #7C5CFF;
+      --rose: #F43F5E;
+      --brand-grad: linear-gradient(135deg, #0070FF 0%, #0AA6FF 52%, #14D4C2 100%);
+      --brand-grad-text: linear-gradient(115deg, #0066F5 0%, #0698F5 50%, #0CC2B2 100%);
+
+      /* Light Theme (Default — Cool Pearl Atmospheric Canvas) */
+      --bg-canvas: #EEF2F7;
+      --bg-surface: #FFFFFF;
+      --bg-surface-soft: #F6F8FC;
+      --bg-glass: rgba(255, 255, 255, 0.78);
+      --bg-glass-strong: rgba(255, 255, 255, 0.90);
+      --bg-pill-subtle: rgba(15, 23, 42, 0.045);
+      --bg-pill-hover: rgba(15, 23, 42, 0.08);
+      --ink-primary: #0B1324;
+      --ink-secondary: #435068;
+      --ink-tertiary: #66758F;
+      --border-hairline: rgba(15, 23, 42, 0.085);
+      --border-strong: rgba(15, 23, 42, 0.14);
+      --specular-top: rgba(255, 255, 255, 0.95);
+      --shadow-card:
+        0 1px 0 var(--specular-top) inset,
+        0 14px 36px -14px rgba(11, 24, 52, 0.10),
+        0 2px 6px -1px rgba(11, 24, 52, 0.045);
+      --shadow-card-hover:
+        0 1px 0 var(--specular-top) inset,
+        0 22px 48px -16px rgba(0, 112, 255, 0.14),
+        0 4px 12px -2px rgba(11, 24, 52, 0.06);
+      --shadow-window:
+        0 1px 0 rgba(255, 255, 255, 0.96) inset,
+        0 34px 80px -22px rgba(10, 26, 58, 0.22),
+        0 10px 24px -8px rgba(10, 26, 58, 0.09);
+      --shadow-nav:
+        0 1px 0 rgba(255, 255, 255, 0.92) inset,
+        0 12px 32px -10px rgba(11, 24, 52, 0.12),
+        0 2px 6px rgba(11, 24, 52, 0.05);
+      --glow-sapphire: rgba(0, 112, 255, 0.11);
+      --glow-aqua: rgba(20, 212, 194, 0.10);
+      --code-bg: #0E1525;
+      --code-border: rgba(255, 255, 255, 0.12);
+
+      /* macOS Window Showcase (Light Default) */
+      --win-bg: rgba(250, 252, 255, 0.92);
+      --win-chrome: rgba(242, 246, 251, 0.85);
+      --win-card: #FFFFFF;
+      --win-card-soft: #F3F6FB;
+
+      /* Typography */
+      --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Rounded', 'Plus Jakarta Sans', system-ui, sans-serif;
+      --font-mono: 'SF Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      /* Radii */
+      --radius-pill: 9999px;
+      --radius-bento: 26px;
+      --radius-window: 26px;
+      --radius-inner: 16px;
+
+      /* Motion */
+      --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html[data-theme="dark"] {
+      --bg-canvas: #0B0F17;
+      --bg-surface: #121927;
+      --bg-surface-soft: #172033;
+      --bg-glass: rgba(18, 25, 39, 0.74);
+      --bg-glass-strong: rgba(20, 29, 46, 0.88);
+      --bg-pill-subtle: rgba(255, 255, 255, 0.065);
+      --bg-pill-hover: rgba(255, 255, 255, 0.11);
+      --ink-primary: #F4F7FC;
+      --ink-secondary: #A1AFC6;
+      --ink-tertiary: #73839E;
+      --border-hairline: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.15);
+      --specular-top: rgba(255, 255, 255, 0.11);
+      --brand-grad-text: linear-gradient(115deg, #3B95FF 0%, #34BCFF 50%, #24E5D2 100%);
+      --shadow-card:
+        0 1px 0 var(--specular-top) inset,
+        0 18px 42px -16px rgba(0, 0, 0, 0.62),
+        0 2px 8px rgba(0, 0, 0, 0.32);
+      --shadow-card-hover:
+        0 1px 0 rgba(255, 255, 255, 0.16) inset,
+        0 26px 56px -16px rgba(0, 112, 255, 0.22),
+        0 6px 16px rgba(0, 0, 0, 0.45);
+      --shadow-window:
+        0 1px 0 rgba(255, 255, 255, 0.13) inset,
+        0 40px 90px -20px rgba(0, 0, 0, 0.75),
+        0 0 0 1px rgba(255, 255, 255, 0.06);
+      --shadow-nav:
+        0 1px 0 rgba(255, 255, 255, 0.12) inset,
+        0 16px 38px -10px rgba(0, 0, 0, 0.65);
+      --glow-sapphire: rgba(0, 112, 255, 0.19);
+      --glow-aqua: rgba(20, 212, 194, 0.13);
+      --code-bg: #070B12;
+      --code-border: rgba(255, 255, 255, 0.11);
+
+      --win-bg: rgba(15, 21, 34, 0.90);
+      --win-chrome: rgba(21, 29, 46, 0.88);
+      --win-card: rgba(24, 34, 53, 0.86);
+      --win-card-soft: rgba(30, 42, 65, 0.68);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      line-height: 1.55;
+      overflow-x: clip;
+      transition: background-color 0.35s var(--ease-apple), color 0.35s var(--ease-apple);
+      position: relative;
+    }
+
+    /* Atmospheric Canvas Glows */
+    .atmosphere {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -1;
+      overflow: hidden;
+    }
+
+    .atmosphere::before {
+      content: "";
+      position: absolute;
+      top: -18%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(1400px, 140vw);
+      height: 760px;
+      background:
+        radial-gradient(ellipse 48% 54% at 36% 32%, var(--glow-sapphire), transparent 72%),
+        radial-gradient(ellipse 46% 52% at 68% 28%, var(--glow-aqua), transparent 72%);
+      filter: blur(28px);
+      transition: opacity 0.4s ease;
+    }
+
+    .atmosphere::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(var(--border-hairline) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.08) 45%, transparent 80%);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.08) 45%, transparent 80%);
+      opacity: 0.55;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--sapphire);
+      outline-offset: 2px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    section[id] {
+      scroll-margin-top: 96px;
+    }
+
+    /* =========================================================================
+       1. Floating Centered Glass Top Nav
+       ========================================================================= */
+    .nav-wrap {
+      position: sticky;
+      top: 14px;
+      z-index: 100;
+      padding: 0 16px;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .nav-bar {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 1060px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 8px 10px 8px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-glass);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-nav);
+      transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 2px 6px 2px 2px;
+      border-radius: var(--radius-pill);
+      flex-shrink: 0;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 7.5px;
+      display: block;
+      box-shadow: 0 3px 10px rgba(0, 112, 255, 0.24);
+    }
+
+    .brand-name {
+      font-size: 1.02rem;
+      font-weight: 750;
+      letter-spacing: -0.025em;
+      color: var(--ink-primary);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .nav-link {
+      font-size: 0.875rem;
+      font-weight: 550;
+      color: var(--ink-secondary);
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
+      transition: color 0.2s ease, background 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .nav-link:hover {
+      color: var(--ink-primary);
+      background: var(--bg-pill-subtle);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Segmented VI / EN Switcher */
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-pill-subtle);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .lang-btn {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      color: var(--ink-secondary);
+      transition: all 0.22s var(--ease-apple);
+    }
+
+    .lang-btn[aria-pressed="true"] {
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      box-shadow: 0 2px 6px rgba(11, 24, 52, 0.10);
+    }
+
+    html[data-theme="dark"] .lang-btn[aria-pressed="true"] {
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Theme Toggle Button */
+    .icon-pill-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-pill);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-pill-subtle);
+      border: 1px solid var(--border-hairline);
+      color: var(--ink-secondary);
+      transition: all 0.22s var(--ease-apple);
+    }
+
+    .icon-pill-btn:hover {
+      color: var(--ink-primary);
+      background: var(--bg-pill-hover);
+      transform: translateY(-1px);
+    }
+
+    .icon-pill-btn svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    /* Primary & Secondary Capsule Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: var(--radius-pill);
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      transition: transform 0.24s var(--ease-apple), box-shadow 0.24s var(--ease-apple), background 0.24s ease, border-color 0.24s ease;
+    }
+
+    .btn-primary {
+      background: var(--brand-grad);
+      color: #FFFFFF;
+      box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.34) inset,
+        0 10px 26px -8px rgba(0, 112, 255, 0.52),
+        0 2px 6px rgba(0, 112, 255, 0.25);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1.5px);
+      box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.42) inset,
+        0 16px 34px -10px rgba(0, 112, 255, 0.62),
+        0 4px 10px rgba(20, 212, 194, 0.28);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-glass {
+      background: var(--bg-glass-strong);
+      color: var(--ink-primary);
+      border: 1px solid var(--border-strong);
+      box-shadow:
+        0 1px 0 var(--specular-top) inset,
+        0 6px 18px -8px rgba(11, 24, 52, 0.12);
+    }
+
+    .btn-glass:hover {
+      transform: translateY(-1.5px);
+      border-color: rgba(0, 112, 255, 0.35);
+      box-shadow:
+        0 1px 0 var(--specular-top) inset,
+        0 12px 26px -10px rgba(0, 112, 255, 0.18);
+    }
+
+    .btn-sm {
+      font-size: 0.84rem;
+      padding: 8px 16px;
+    }
+
+    .btn-lg {
+      font-size: 0.96rem;
+      padding: 13px 24px;
+    }
+
+    /* =========================================================================
+       2. Hero Section
+       ========================================================================= */
+    .hero {
+      padding: 32px 0 28px;
+      text-align: center;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 9px;
+      max-width: 100%;
+      padding: 6px 15px 6px 11px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-glass-strong);
+      border: 1px solid var(--border-hairline);
+      box-shadow: 0 1px 0 var(--specular-top) inset, 0 6px 18px -8px rgba(11, 24, 52, 0.10);
+      font-size: 0.81rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      margin-bottom: 16px;
+      animation: fadeUp 0.6s var(--ease-apple) both;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+      position: relative;
+    }
+
+    .pulse-dot::after {
+      content: "";
+      position: absolute;
+      inset: -3px;
+      border-radius: 50%;
+      border: 1.5px solid var(--emerald);
+      animation: pulseRing 2.2s ease-out infinite;
+    }
+
+    .hero-title {
+      font-size: clamp(2.3rem, 4.6vw, 3.9rem);
+      font-weight: 800;
+      letter-spacing: -0.038em;
+      line-height: 1.07;
+      max-width: 880px;
+      margin: 0 auto 14px;
+      color: var(--ink-primary);
+      animation: fadeUp 0.68s var(--ease-apple) 0.06s both;
+    }
+
+    .hero-title .grad-line {
+      display: block;
+      background: var(--brand-grad-text);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      padding-bottom: 4px;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(0.98rem, 1.4vw, 1.12rem);
+      color: var(--ink-secondary);
+      max-width: 740px;
+      text-wrap: balance;
+      margin: 0 auto 22px;
+      line-height: 1.58;
+      font-weight: 450;
+      animation: fadeUp 0.72s var(--ease-apple) 0.12s both;
+    }
+
+    .hero-cta-group {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+      animation: fadeUp 0.75s var(--ease-apple) 0.18s both;
+    }
+
+    .hero-release-note {
+      font-size: 0.8rem;
+      color: var(--ink-tertiary);
+      margin-bottom: 16px;
+      animation: fadeUp 0.78s var(--ease-apple) 0.21s both;
+    }
+
+    .hero-release-note a {
+      color: var(--sapphire);
+      font-weight: 600;
+      text-decoration: underline;
+      text-decoration-color: rgba(0, 112, 255, 0.35);
+      text-underline-offset: 3px;
+    }
+
+    .hero-release-note a:hover {
+      text-decoration-color: var(--sapphire);
+    }
+
+    .trust-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px 22px;
+      margin-bottom: 26px;
+      animation: fadeUp 0.8s var(--ease-apple) 0.24s both;
+    }
+
+    .trust-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.83rem;
+      font-weight: 560;
+      color: var(--ink-secondary);
+    }
+
+    .trust-item svg {
+      width: 15px;
+      height: 15px;
+      color: var(--sapphire);
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+       Interactive macOS PureMac Window Showcase
+       ========================================================================= */
+    .showcase-shell {
+      position: relative;
+      max-width: 1040px;
+      margin: 0 auto;
+      animation: fadeUp 0.9s var(--ease-apple) 0.28s both;
+    }
+
+    .showcase-glow {
+      position: absolute;
+      inset: -14px 40px auto 40px;
+      height: 220px;
+      background: linear-gradient(90deg, rgba(0, 112, 255, 0.24), rgba(10, 166, 255, 0.20), rgba(20, 212, 194, 0.24));
+      filter: blur(52px);
+      opacity: 0.55;
+      z-index: -1;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .mac-window {
+      border-radius: var(--radius-window);
+      background: var(--win-bg);
+      backdrop-filter: blur(28px) saturate(160%);
+      -webkit-backdrop-filter: blur(28px) saturate(160%);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-window);
+      overflow: hidden;
+      text-align: left;
+      transition: background 0.35s ease, border-color 0.35s ease;
+    }
+
+    /* Window Titlebar with Authentic Traffic Lights & Centered Capsule Nav */
+    .mac-titlebar {
+      display: grid;
+      grid-template-columns: 150px 1fr 150px;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 18px;
+      background: var(--win-chrome);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .traffic-lights {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tl {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+      box-shadow: 0 1px 1px rgba(0, 0, 0, 0.18) inset;
+    }
+    .tl-red { background: #FF5F57; border: 0.5px solid #E0443E; }
+    .tl-yellow { background: #FEBC2E; border: 0.5px solid #D89E24; }
+    .tl-green { background: #28C840; border: 0.5px solid #1AAB29; }
+
+    .win-brand-mini {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 7px;
+      font-size: 0.76rem;
+      font-weight: 650;
+      color: var(--ink-tertiary);
+    }
+
+    .win-brand-mini img {
+      width: 18px;
+      height: 18px;
+      border-radius: 4.5px;
+    }
+
+    /* PureMac Centered Horizontal Capsule Segmented Bar */
+    .app-capsule-nav {
+      display: flex;
+      align-items: center;
+      justify-self: center;
+      gap: 3px;
+      padding: 4px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-pill-subtle);
+      border: 1px solid var(--border-hairline);
+      overflow-x: auto;
+      min-width: 0;
+      max-width: 100%;
+      scrollbar-width: none;
+    }
+    .app-capsule-nav::-webkit-scrollbar { display: none; }
+
+    .app-tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 0.8rem;
+      font-weight: 620;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      transition: all 0.24s var(--ease-apple);
+    }
+
+    .app-tab-btn svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .app-tab-btn:hover {
+      color: var(--ink-primary);
+    }
+
+    .app-tab-btn[aria-selected="true"] {
+      background: var(--brand-grad);
+      color: #FFFFFF;
+      box-shadow: 0 4px 14px -4px rgba(0, 112, 255, 0.55), 0 1px 0 rgba(255, 255, 255, 0.28) inset;
+    }
+
+    /* Window Viewport Content */
+    .mac-viewport {
+      padding: 26px 28px 28px;
+      min-height: 448px;
+      position: relative;
+    }
+
+    .app-panel {
+      display: none;
+      animation: panelIn 0.34s var(--ease-apple) both;
+    }
+
+    .app-panel.active {
+      display: block;
+    }
+
+    /* Panel 1: Overview (3D Orbital Crystal Sphere + Telemetry Bento) */
+    .overview-grid {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .overview-grid > *,
+    .ram-grid > *,
+    .disk-grid > *,
+    .spotlight-stage > *,
+    .mac-titlebar > * {
+      min-width: 0;
+    }
+
+    .orb-stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
+      border-radius: 22px;
+      background: radial-gradient(circle at 50% 42%, rgba(0, 112, 255, 0.10), rgba(20, 212, 194, 0.04) 55%, transparent 78%), var(--win-card);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-card);
+    }
+
+    .orb-canvas-wrap {
+      position: relative;
+      width: 230px;
+      height: 230px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #orbitalCanvas {
+      width: 230px;
+      height: 230px;
+      display: block;
+    }
+
+    .orb-center-readout {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      text-align: center;
+    }
+
+    .orb-score {
+      font-size: 2.35rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      color: #FFFFFF;
+      text-shadow: 0 3px 16px rgba(0, 56, 150, 0.45);
+      line-height: 1;
+    }
+
+    .orb-status-pill {
+      margin-top: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      background: rgba(255, 255, 255, 0.20);
+      backdrop-filter: blur(8px);
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+    }
+
+    .orb-action-row {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .overview-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    .win-metric-card {
+      padding: 18px;
+      border-radius: 18px;
+      background: var(--win-card);
+      border: 1px solid var(--border-hairline);
+      box-shadow: 0 1px 0 var(--specular-top) inset, 0 6px 18px -10px rgba(11, 24, 52, 0.08);
+    }
+
+    .win-metric-card.span-2 {
+      grid-column: span 2;
+    }
+
+    .metric-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .metric-label {
+      font-size: 0.78rem;
+      font-weight: 640;
+      color: var(--ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .metric-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .metric-badge {
+      font-size: 0.7rem;
+      font-weight: 680;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--emerald);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .metric-badge.blue {
+      background: rgba(0, 112, 255, 0.12);
+      color: var(--sapphire);
+    }
+
+    .metric-value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--ink-primary);
+      line-height: 1.15;
+    }
+
+    .metric-sub {
+      font-size: 0.76rem;
+      color: var(--ink-tertiary);
+      margin-top: 4px;
+    }
+
+    .mini-bar-track {
+      margin-top: 12px;
+      height: 7px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-pill-subtle);
+      overflow: hidden;
+      display: flex;
+      gap: 2px;
+    }
+
+    .mini-bar-seg {
+      height: 100%;
+      border-radius: var(--radius-pill);
+      transition: width 0.6s var(--ease-apple);
+    }
+
+    .dev-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .dev-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      background: var(--win-card-soft);
+      border: 1px solid var(--border-hairline);
+      color: var(--ink-secondary);
+    }
+
+    .dev-chip strong {
+      color: var(--ink-primary);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+    }
+
+    /* Panel 2: RAM Cleaner (Liquid Wave Sphere + 4-Segment Bar + Daemon Sweeper) */
+    .ram-grid {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .ram-orb-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 22px 18px;
+      border-radius: 22px;
+      background: var(--win-card);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-card);
+    }
+
+    .ram-canvas-wrap {
+      position: relative;
+      width: 210px;
+      height: 210px;
+    }
+
+    #ramWaveCanvas {
+      width: 210px;
+      height: 210px;
+      display: block;
+    }
+
+    .ram-pct-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .ram-readout-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 18px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px) saturate(160%);
+      -webkit-backdrop-filter: blur(12px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      box-shadow:
+        0 1px 0 #FFFFFF inset,
+        0 10px 26px -8px rgba(11, 24, 52, 0.22);
+    }
+
+    html[data-theme="dark"] .ram-readout-pill {
+      background: rgba(11, 16, 28, 0.82);
+      border-color: rgba(255, 255, 255, 0.16);
+      box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.14) inset,
+        0 12px 28px -8px rgba(0, 0, 0, 0.62);
+    }
+
+    .ram-pct-num {
+      font-size: 2.05rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      color: #0B1324;
+      line-height: 1;
+    }
+
+    html[data-theme="dark"] .ram-pct-num {
+      color: #FFFFFF;
+    }
+
+    .ram-pct-caption {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #334155;
+      margin-top: 4px;
+      white-space: nowrap;
+    }
+
+    html[data-theme="dark"] .ram-pct-caption {
+      color: #CBD5E1;
+    }
+
+    .ram-right {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .ram-bar-lg {
+      height: 14px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-pill-subtle);
+      display: flex;
+      gap: 3px;
+      padding: 2px;
+      overflow: hidden;
+      margin: 12px 0 14px;
+    }
+
+    .ram-legend {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .ram-legend-item {
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: var(--win-card-soft);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .ram-legend-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--ink-tertiary);
+    }
+
+    .ram-legend-val {
+      font-size: 0.9rem;
+      font-weight: 750;
+      color: var(--ink-primary);
+      margin-top: 3px;
+    }
+
+    .daemon-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .daemon-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--win-card-soft);
+      border: 1px solid var(--border-hairline);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .daemon-row.swept {
+      opacity: 0.48;
+      text-decoration: line-through;
+    }
+
+    .daemon-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .daemon-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 112, 255, 0.11);
+      color: var(--sapphire);
+      font-size: 0.72rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      flex-shrink: 0;
+    }
+
+    .daemon-name {
+      font-size: 0.82rem;
+      font-weight: 680;
+      color: var(--ink-primary);
+    }
+
+    .daemon-meta {
+      font-size: 0.71rem;
+      color: var(--ink-tertiary);
+    }
+
+    .daemon-mem {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--amber);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Panel 3: Deep Clean (Dry-Run Interactive Dev Junk Cards) */
+    .clean-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .dryrun-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px;
+      border-radius: var(--radius-pill);
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      color: var(--emerald);
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .clean-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .clean-card {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+      padding: 15px 16px;
+      border-radius: 18px;
+      background: var(--win-card);
+      border: 1px solid var(--border-hairline);
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .clean-card:hover:not(.locked) {
+      border-color: rgba(0, 112, 255, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .clean-card.checked {
+      border-color: rgba(0, 112, 255, 0.45);
+      background: linear-gradient(180deg, rgba(0, 112, 255, 0.045), transparent), var(--win-card);
+    }
+
+    .clean-card.locked {
+      cursor: not-allowed;
+      opacity: 0.84;
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.04), transparent), var(--win-card);
+      border-style: dashed;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .clean-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .clean-left > div {
+      min-width: 0;
+    }
+
+    .check-circle {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1.8px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+      transition: all 0.2s ease;
+    }
+
+    .clean-card.checked .check-circle {
+      background: var(--brand-grad);
+      border-color: transparent;
+      color: #FFFFFF;
+    }
+
+    .clean-card.locked .check-circle {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: var(--emerald);
+    }
+
+    .clean-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .clean-path {
+      font-size: 0.72rem;
+      color: var(--ink-tertiary);
+      margin-top: 3px;
+      word-break: break-all;
+    }
+
+    .clean-size {
+      font-size: 0.88rem;
+      font-weight: 750;
+      color: var(--ink-primary);
+      white-space: nowrap;
+    }
+
+    .clean-footer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 18px;
+      border-radius: 18px;
+      background: var(--win-card);
+      border: 1px solid var(--border-hairline);
+    }
+
+    /* Panel 4: Disk Lens (Interactive Sunburst Chart + Large/Old Files) */
+    .disk-grid {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .sunburst-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 18px;
+      border-radius: 22px;
+      background: var(--win-card);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-card);
+    }
+
+    .sunburst-wrap {
+      position: relative;
+      width: 248px;
+      height: 248px;
+    }
+
+    .sunburst-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .sun-seg {
+      cursor: pointer;
+      transition: transform 0.24s var(--ease-apple), opacity 0.24s ease, filter 0.24s ease;
+      transform-origin: 124px 124px;
+    }
+
+    .sun-seg:hover, .sun-seg.active {
+      transform: scale(1.035);
+      filter: brightness(1.08);
+    }
+
+    .sunburst-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      text-align: center;
+      padding: 0 58px;
+    }
+
+    .sunburst-size {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--ink-primary);
+      line-height: 1.1;
+    }
+
+    .sunburst-name {
+      font-size: 0.7rem;
+      font-weight: 650;
+      color: var(--ink-tertiary);
+      margin-top: 3px;
+    }
+
+    .disk-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .disk-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 15px;
+      border-radius: 15px;
+      background: var(--win-card);
+      border: 1px solid var(--border-hairline);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .disk-row:hover, .disk-row.active {
+      border-color: rgba(0, 112, 255, 0.42);
+      transform: translateX(2px);
+    }
+
+    .disk-row-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .disk-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .disk-row-path {
+      font-size: 0.82rem;
+      font-weight: 680;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .disk-row-tag {
+      font-size: 0.7rem;
+      color: var(--ink-tertiary);
+    }
+
+    .disk-row-size {
+      font-size: 0.86rem;
+      font-weight: 750;
+      color: var(--ink-primary);
+      white-space: nowrap;
+    }
+
+    /* Panel 5: Menu Bar Showcase Inside Hero Window */
+    .hero-menubar-stage {
+      border-radius: 20px;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 68% 82% at 22% 95%, rgba(0, 112, 255, 0.48), transparent 65%),
+        radial-gradient(ellipse 65% 75% at 85% 88%, rgba(20, 212, 194, 0.42), transparent 62%),
+        linear-gradient(160deg, #091121 0%, #0F1E3A 55%, #0A1529 100%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      min-height: 388px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mock-macos-bar {
+      height: 30px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(12, 16, 26, 0.56);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+
+    .mock-bar-left, .mock-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .puremac-bar-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 2px 9px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+      font-size: 0.72rem;
+    }
+
+    .hero-popover-area {
+      flex: 1;
+      padding: 20px 26px 26px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .hero-popover-copy {
+      max-width: 420px;
+      color: #F4F7FC;
+      padding-top: 28px;
+    }
+
+    .hero-popover-copy h4 {
+      font-size: 1.35rem;
+      font-weight: 780;
+      letter-spacing: -0.025em;
+      margin-bottom: 10px;
+    }
+
+    .hero-popover-copy p {
+      font-size: 0.9rem;
+      color: rgba(236, 243, 255, 0.76);
+      line-height: 1.6;
+      margin-bottom: 16px;
+    }
+
+    /* Borderless 24pt Floating Control Center Popover */
+    .cc-popover {
+      width: 318px;
+      flex-shrink: 0;
+      border-radius: 24px;
+      padding: 16px;
+      background: rgba(22, 30, 46, 0.80);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.18) inset,
+        0 26px 56px -14px rgba(0, 0, 0, 0.65);
+      color: #F4F7FC;
+    }
+
+    .cc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .cc-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 720;
+    }
+
+    .cc-brand img {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+    }
+
+    .cc-status-badge {
+      font-size: 0.67rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: rgba(16, 185, 129, 0.18);
+      color: #34D399;
+      border: 1px solid rgba(52, 211, 153, 0.30);
+    }
+
+    .cc-tiles {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+      margin-bottom: 11px;
+    }
+
+    .cc-tile {
+      padding: 11px 12px;
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.075);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      min-width: 0;
+    }
+
+    .cc-tile-label {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: rgba(226, 236, 250, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .cc-tile-val {
+      font-size: clamp(0.9rem, 1.15vw, 1.02rem);
+      font-weight: 780;
+      margin-top: 4px;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .cc-tile-bar {
+      margin-top: 7px;
+      height: 4px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .cc-tile-fill {
+      height: 100%;
+      border-radius: var(--radius-pill);
+      transition: width 0.55s var(--ease-apple);
+    }
+
+    .cc-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .cc-btn {
+      flex: 1;
+      font-size: 0.75rem;
+      font-weight: 680;
+      padding: 9px 10px;
+      border-radius: var(--radius-pill);
+      text-align: center;
+      transition: all 0.2s ease;
+    }
+
+    .cc-btn-primary {
+      background: var(--brand-grad);
+      color: #FFFFFF;
+      box-shadow: 0 6px 16px -6px rgba(0, 112, 255, 0.65);
+    }
+
+    .cc-btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .cc-btn-ghost {
+      background: rgba(255, 255, 255, 0.10);
+      color: rgba(255, 255, 255, 0.90);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .cc-btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    /* =========================================================================
+       Section Headings
+       ========================================================================= */
+    .section {
+      padding: 86px 0;
+    }
+
+    .section-head {
+      max-width: 680px;
+      margin-bottom: 42px;
+    }
+
+    .section-head.centered {
+      margin-left: auto;
+      margin-right: auto;
+      text-align: center;
+    }
+
+    .section-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.78rem;
+      font-weight: 720;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--sapphire);
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: clamp(1.9rem, 3.4vw, 2.75rem);
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.12;
+      color: var(--ink-primary);
+      margin-bottom: 14px;
+    }
+
+    .section-desc {
+      font-size: 1.02rem;
+      color: var(--ink-secondary);
+      line-height: 1.62;
+    }
+
+    /* =========================================================================
+       3. Apple Bento Feature Grid (6 Cards, Asymmetric Proportions)
+       ========================================================================= */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 20px;
+    }
+
+    .bento-card {
+      position: relative;
+      border-radius: var(--radius-bento);
+      padding: 28px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.32s var(--ease-apple), box-shadow 0.32s var(--ease-apple), border-color 0.32s ease;
+    }
+
+    .bento-card > * {
+      min-width: 0;
+    }
+
+    .bento-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-card-hover);
+      border-color: rgba(0, 112, 255, 0.25);
+    }
+
+    .col-7 { grid-column: span 7; }
+    .col-6 { grid-column: span 6; }
+    .col-5 { grid-column: span 5; }
+
+    .bento-icon-wrap {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+      background: linear-gradient(135deg, rgba(0, 112, 255, 0.13), rgba(20, 212, 194, 0.13));
+      border: 1px solid rgba(0, 112, 255, 0.18);
+      color: var(--sapphire);
+    }
+
+    .bento-icon-wrap.emerald {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.22);
+      color: var(--emerald);
+    }
+
+    .bento-icon-wrap.violet {
+      background: rgba(124, 92, 255, 0.12);
+      border-color: rgba(124, 92, 255, 0.22);
+      color: var(--violet);
+    }
+
+    .bento-icon-wrap.amber {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.22);
+      color: var(--amber);
+    }
+
+    .bento-icon-wrap svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .bento-title {
+      font-size: 1.24rem;
+      font-weight: 760;
+      letter-spacing: -0.025em;
+      color: var(--ink-primary);
+      margin-bottom: 9px;
+      line-height: 1.24;
+    }
+
+    .bento-text {
+      font-size: 0.92rem;
+      color: var(--ink-secondary);
+      line-height: 1.6;
+      max-width: 56ch;
+    }
+
+    .bento-visual {
+      margin-top: 22px;
+      padding: 16px;
+      border-radius: 18px;
+      background: var(--bg-surface-soft);
+      border: 1px solid var(--border-hairline);
+    }
+
+    /* Bento 1: Dev Junk Visual Pills */
+    .target-pill-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .target-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      font-size: 0.77rem;
+      font-weight: 630;
+      color: var(--ink-primary);
+    }
+
+    .target-pill .sz {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--sapphire);
+      font-weight: 650;
+    }
+
+    .target-pill.shielded {
+      border-color: rgba(16, 185, 129, 0.35);
+      background: rgba(16, 185, 129, 0.08);
+      color: var(--emerald);
+    }
+
+    /* Bento 2: Purge Compare */
+    .purge-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .purge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 13px;
+      border-radius: 13px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      font-size: 0.78rem;
+      font-weight: 640;
+      min-width: 0;
+    }
+
+    .purge-row > span:first-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .purge-tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .purge-tag.good { background: rgba(16, 185, 129, 0.14); color: var(--emerald); }
+    .purge-tag.muted { background: rgba(124, 92, 255, 0.14); color: var(--violet); }
+
+    /* Bento 3: Mini Sunburst + Radar */
+    .mini-lens-flex {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .mini-lens-badges {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1;
+    }
+
+    .mini-lens-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      font-weight: 620;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+    }
+
+    /* Bento 4: App Uninstaller Anatomy */
+    .uninstall-flow {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 9px;
+    }
+
+    .uninstall-node {
+      padding: 11px 10px;
+      border-radius: 14px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      text-align: center;
+    }
+
+    .uninstall-node.protected {
+      border-color: rgba(16, 185, 129, 0.35);
+      background: rgba(16, 185, 129, 0.07);
+    }
+
+    .uninstall-node .u-tag {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--ink-tertiary);
+    }
+
+    .uninstall-node.protected .u-tag { color: var(--emerald); }
+
+    .uninstall-node .u-name {
+      font-size: 0.77rem;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--ink-primary);
+    }
+
+    /* Bento 5: Mini macOS Menu Bar Preview Visual */
+    .bento-menubar-preview {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bento-dark-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #0D1629 0%, #14223D 100%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #F4F7FC;
+      font-size: 0.72rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .bento-dark-strip::-webkit-scrollbar { display: none; }
+
+    .bento-strip-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 3px 10px 3px 6px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.13);
+      border: 1px solid rgba(255, 255, 255, 0.20);
+      white-space: nowrap;
+    }
+
+    .mini-orb-svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .bento-strip-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.74rem;
+      color: var(--ink-secondary);
+      padding: 0 2px;
+    }
+
+    /* Bento 6: Privacy & Safety Audit Matrix */
+    .privacy-matrix {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+    }
+
+    .privacy-cell {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 13px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      min-width: 0;
+    }
+
+    .privacy-cell-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.76rem;
+      font-weight: 640;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .privacy-cell-label svg {
+      width: 14px;
+      height: 14px;
+      color: var(--emerald);
+      flex-shrink: 0;
+    }
+
+    .privacy-cell-val {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--emerald);
+      background: rgba(16, 185, 129, 0.11);
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+       4. Menu Bar & Developer Craft Spotlight (Interactive Live Preview)
+       ========================================================================= */
+    .spotlight-card {
+      border-radius: 28px;
+      overflow: hidden;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-window);
+    }
+
+    .spotlight-desktop {
+      position: relative;
+      background:
+        radial-gradient(ellipse 56% 90% at 15% 100%, rgba(0, 112, 255, 0.52), transparent 64%),
+        radial-gradient(ellipse 50% 80% at 88% 92%, rgba(20, 212, 194, 0.46), transparent 60%),
+        radial-gradient(ellipse 40% 60% at 52% 45%, rgba(10, 166, 255, 0.24), transparent 68%),
+        linear-gradient(155deg, #070D1B 0%, #0D1A33 48%, #091326 100%);
+      padding-bottom: 34px;
+    }
+
+    /* Silk Glass Ribbon Effect on Spotlight Wallpaper */
+    .spotlight-desktop::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(118deg, transparent 22%, rgba(255, 255, 255, 0.06) 44%, rgba(20, 212, 194, 0.09) 50%, transparent 66%),
+        linear-gradient(242deg, transparent 30%, rgba(0, 112, 255, 0.14) 52%, transparent 72%);
+      pointer-events: none;
+    }
+
+    .live-menubar {
+      position: relative;
+      z-index: 2;
+      height: 34px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(10, 14, 24, 0.60);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.94);
+      font-size: 0.77rem;
+      font-weight: 600;
+    }
+
+    .menubar-puremac-cluster {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 3px 11px 3px 7px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+      transition: all 0.25s var(--ease-apple);
+    }
+    .menubar-puremac-cluster::-webkit-scrollbar { display: none; }
+
+    .mono-orb-canvas {
+      width: 18px;
+      height: 18px;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .menubar-telemetry-strip {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #FFFFFF;
+    }
+
+    .menubar-metric-seg {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .menubar-metric-seg .dim {
+      opacity: 0.65;
+      font-size: 0.66rem;
+    }
+
+    .menubar-metric-seg.hidden {
+      display: none;
+    }
+
+    .spotlight-stage {
+      position: relative;
+      z-index: 2;
+      padding: 30px 32px 6px;
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .spotlight-controls-col {
+      color: #F4F7FC;
+    }
+
+    .spotlight-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 0.74rem;
+      font-weight: 680;
+      color: #7CE7DF;
+      margin-bottom: 14px;
+    }
+
+    .spotlight-controls-col h3 {
+      font-size: clamp(1.55rem, 2.8vw, 2.15rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: 12px;
+    }
+
+    .spotlight-controls-col p {
+      font-size: 0.94rem;
+      color: rgba(226, 236, 252, 0.78);
+      line-height: 1.62;
+      max-width: 52ch;
+      margin-bottom: 22px;
+    }
+
+    .metric-toggle-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: rgba(226, 236, 252, 0.58);
+      margin-bottom: 10px;
+    }
+
+    .metric-toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-bottom: 20px;
+    }
+
+    .metric-pill-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 15px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 0.82rem;
+      font-weight: 650;
+      transition: all 0.22s var(--ease-apple);
+    }
+
+    .metric-pill-toggle:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+    }
+
+    .metric-pill-toggle[aria-pressed="true"] {
+      background: rgba(255, 255, 255, 0.94);
+      color: #0B1324;
+      border-color: #FFFFFF;
+      box-shadow: 0 8px 20px -6px rgba(0, 112, 255, 0.55);
+    }
+
+    .toggle-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.32);
+      transition: background 0.2s ease;
+    }
+
+    .metric-pill-toggle[aria-pressed="true"] .toggle-dot {
+      background: var(--sapphire);
+    }
+
+    .load-sim-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .sim-pill-btn {
+      font-size: 0.78rem;
+      font-weight: 650;
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
+      background: rgba(20, 212, 194, 0.15);
+      border: 1px solid rgba(20, 212, 194, 0.35);
+      color: #67F2E4;
+      transition: all 0.2s ease;
+    }
+
+    .sim-pill-btn:hover {
+      background: rgba(20, 212, 194, 0.24);
+      color: #FFFFFF;
+    }
+
+    /* =========================================================================
+       5. Quick Free Installation & Gatekeeper Guide (3-Step Bento Stepper)
+       ========================================================================= */
+    .install-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.28fr 1fr;
+      gap: 20px;
+    }
+
+    .step-card {
+      border-radius: var(--radius-bento);
+      padding: 26px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-card);
+      min-width: 0;
+      max-width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.28s var(--ease-apple), box-shadow 0.28s var(--ease-apple);
+    }
+
+    .step-card > * {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .step-card.featured-step {
+      border-color: rgba(0, 112, 255, 0.30);
+      background: linear-gradient(180deg, rgba(0, 112, 255, 0.045) 0%, transparent 48%), var(--bg-surface);
+    }
+
+    .step-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-card-hover);
+    }
+
+    .step-num-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-pill-subtle);
+      border: 1px solid var(--border-hairline);
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--sapphire);
+      margin-bottom: 16px;
+      width: fit-content;
+    }
+
+    .step-title {
+      font-size: 1.14rem;
+      font-weight: 760;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+      margin-bottom: 9px;
+    }
+
+    .step-desc {
+      font-size: 0.9rem;
+      color: var(--ink-secondary);
+      line-height: 1.6;
+      margin-bottom: 18px;
+    }
+
+    /* Two-Row macOS Terminal Card (Zero Command Clipping Across All Viewports) */
+    .terminal-pill {
+      display: flex;
+      flex-direction: column;
+      border-radius: 16px;
+      background: var(--code-bg);
+      border: 1px solid var(--code-border);
+      box-shadow: 0 10px 26px -12px rgba(0, 0, 0, 0.45);
+      margin-bottom: 12px;
+      overflow: hidden;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .terminal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px 8px 13px;
+      background: rgba(255, 255, 255, 0.045);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .terminal-top-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      font-weight: 600;
+      color: rgba(226, 236, 255, 0.65);
+    }
+
+    .term-dots {
+      display: inline-flex;
+      gap: 5px;
+    }
+
+    .term-dots span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      opacity: 0.85;
+    }
+
+    .terminal-code-wrap {
+      padding: 12px 14px;
+      min-width: 0;
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .terminal-code-wrap::-webkit-scrollbar { display: none; }
+
+    .terminal-code {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      line-height: 1.4;
+      color: #E6F0FF;
+      white-space: nowrap;
+    }
+
+    .terminal-prompt {
+      color: #14D4C2;
+      user-select: none;
+      margin-right: 7px;
+    }
+
+    .copy-cmd-btn {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.13);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #FFFFFF;
+      font-size: 0.72rem;
+      font-weight: 680;
+      white-space: nowrap;
+      transition: all 0.22s var(--ease-apple);
+    }
+
+    .copy-cmd-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .copy-cmd-btn.copied {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #FFFFFF;
+    }
+
+    .step-alt-note {
+      font-size: 0.79rem;
+      color: var(--ink-tertiary);
+      line-height: 1.5;
+      padding: 10px 12px;
+      border-radius: 13px;
+      background: var(--bg-surface-soft);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .step-alt-note strong {
+      color: var(--ink-secondary);
+      font-weight: 650;
+    }
+
+    /* =========================================================================
+       6. Final CTA Banner & Minimal Footer
+       ========================================================================= */
+    .cta-banner {
+      position: relative;
+      border-radius: 30px;
+      padding: 56px 36px;
+      text-align: center;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-window);
+      overflow: hidden;
+    }
+
+    .cta-banner::before {
+      content: "";
+      position: absolute;
+      inset: -40% 10% auto 10%;
+      height: 300px;
+      background: linear-gradient(90deg, rgba(0, 112, 255, 0.18), rgba(10, 166, 255, 0.16), rgba(20, 212, 194, 0.20));
+      filter: blur(56px);
+      pointer-events: none;
+    }
+
+    .cta-banner-inner {
+      position: relative;
+      z-index: 1;
+      max-width: 660px;
+      margin: 0 auto;
+    }
+
+    .cta-app-icon {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      margin: 0 auto 20px;
+      display: block;
+      box-shadow: 0 14px 32px -8px rgba(0, 112, 255, 0.42);
+    }
+
+    .cta-title {
+      font-size: clamp(1.8rem, 3.2vw, 2.55rem);
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.14;
+      color: var(--ink-primary);
+      margin-bottom: 14px;
+    }
+
+    .cta-sub {
+      font-size: 1rem;
+      color: var(--ink-secondary);
+      margin-bottom: 28px;
+    }
+
+    .cta-compat {
+      margin-top: 16px;
+      font-size: 0.79rem;
+      color: var(--ink-tertiary);
+    }
+
+    .site-footer {
+      padding: 40px 0 54px;
+      margin-top: 20px;
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 18px;
+      padding-top: 26px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .footer-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+    }
+
+    .footer-left img {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+    }
+
+    .version-chip {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 650;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-pill-subtle);
+      border: 1px solid var(--border-hairline);
+      color: var(--ink-secondary);
+    }
+
+    .footer-links {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 0.84rem;
+      font-weight: 560;
+      color: var(--ink-secondary);
+    }
+
+    .footer-links a:hover {
+      color: var(--sapphire);
+    }
+
+    /* =========================================================================
+       Animations & Reduced Motion
+       ========================================================================= */
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes panelIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.75; }
+      100% { transform: scale(1.9); opacity: 0; }
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.65s var(--ease-apple), transform 0.65s var(--ease-apple);
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    /* =========================================================================
+       Responsive Breakpoints (1280px, Tablet 740–980px, Mobile <= 739px & 375px)
+       ========================================================================= */
+    @media (max-width: 980px) {
+      .nav-bar {
+        gap: 8px;
+      }
+
+      .nav-link {
+        font-size: 0.81rem;
+        padding: 6px 10px;
+      }
+
+      .mac-titlebar {
+        grid-template-columns: auto 1fr;
+      }
+
+      .win-brand-mini {
+        display: none;
+      }
+
+      .overview-grid,
+      .ram-grid,
+      .disk-grid,
+      .spotlight-stage {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-popover-area {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .cc-popover {
+        width: 100%;
+        max-width: 360px;
+        margin: 0 auto;
+      }
+
+      .col-7, .col-6, .col-5 {
+        grid-column: span 12;
+      }
+
+      .install-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 739px) {
+      .nav-links {
+        display: none;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .container {
+        padding: 0 16px;
+      }
+
+      .nav-wrap {
+        top: 10px;
+        padding: 0 10px;
+      }
+
+      .nav-bar {
+        padding: 6px 8px 6px 10px;
+        gap: 8px;
+      }
+
+      .brand-name {
+        font-size: 0.94rem;
+      }
+
+      .btn-nav-cta {
+        display: none;
+      }
+
+      .hero {
+        padding: 28px 0 22px;
+      }
+
+      .mac-titlebar {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+        padding: 12px 12px;
+      }
+
+      .app-capsule-nav {
+        width: 100%;
+        justify-self: stretch;
+      }
+
+      .mac-viewport {
+        padding: 14px;
+      }
+
+      .overview-metrics,
+      .clean-list,
+      .privacy-matrix {
+        grid-template-columns: 1fr;
+      }
+
+      .win-metric-card.span-2 {
+        grid-column: span 1;
+      }
+
+      .ram-legend {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .uninstall-flow {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .step-card,
+      .bento-card {
+        padding: 20px;
+      }
+
+      .terminal-code {
+        font-size: 0.7rem;
+      }
+
+      .live-menubar {
+        padding: 0 12px;
+        font-size: 0.68rem;
+      }
+
+      .mock-bar-left .hide-sm,
+      .mock-bar-right .hide-sm {
+        display: none;
+      }
+
+      .spotlight-stage {
+        padding: 20px 16px 4px;
+      }
+
+      .section {
+        padding: 58px 0;
+      }
+
+      .cta-banner {
+        padding: 38px 20px;
+      }
+
+      .footer-inner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="atmosphere" aria-hidden="true"></div>
+
+  <!-- =======================================================================
+       1. FLOATING CENTERED GLASS TOP NAV
+       ======================================================================= -->
+  <header class="nav-wrap">
+    <nav class="nav-bar" aria-label="Main navigation">
+      <a href="#top" class="brand-link">
+        <img src="assets/app-icon.png" alt="PureMac App Icon" class="brand-icon" width="30" height="30" />
+        <span class="brand-name">PureMac</span>
+      </a>
+
+      <div class="nav-links">
+        <a href="#features" class="nav-link" data-i18n="nav.features">Tính năng</a>
+        <a href="#menubar" class="nav-link" data-i18n="nav.menubar">Menu Bar</a>
+        <a href="#install" class="nav-link" data-i18n="nav.install">Cài đặt</a>
+        <a href="https://github.com/haevynx/PureMac" target="_blank" rel="noopener noreferrer" class="nav-link">
+          GitHub
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M7 7h10v10"/></svg>
+        </a>
+      </div>
+
+      <div class="nav-actions">
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-btn" id="langVi" data-lang="vi" aria-pressed="true">VI</button>
+          <button type="button" class="lang-btn" id="langEn" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+
+        <button type="button" class="icon-pill-btn" id="themeToggle" aria-label="Chuyển giao diện Sáng / Tối" title="Light / Dark">
+          <!-- Moon icon (shown in light mode) -->
+          <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>
+          </svg>
+          <!-- Sun icon (shown in dark mode) -->
+          <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+        </button>
+
+        <a href="https://github.com/haevynx/PureMac/releases/latest" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm btn-nav-cta" data-i18n="nav.download">
+          Tải miễn phí
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- =====================================================================
+         2. HERO SECTION + INTERACTIVE MACOS PUREMAC APP SHOWCASE
+         ===================================================================== -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-badge">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span data-i18n="hero.badge">macOS 15+ · Apple Silicon · Miễn phí &amp; Mã nguồn mở</span>
+        </div>
+
+        <h1 class="hero-title">
+          <span data-i18n="hero.title1">Chăm sóc máy Mac.</span>
+          <span class="grad-line" data-i18n="hero.title2">Mượt như mới khui hộp.</span>
+        </h1>
+
+        <p class="hero-subtitle" data-i18n="hero.subtitle">
+          Dọn sâu rác hệ thống &amp; developer, giải phóng RAM thật bằng <code class="mono">purge</code>, phân tích ổ đĩa Sunburst và Menu Bar sống động — viết 100% native bằng Swift 6 &amp; SwiftUI.
+        </p>
+
+        <div class="hero-cta-group">
+          <a href="https://github.com/haevynx/PureMac/releases/latest/download/PureMac-1.0.0-arm64.dmg" class="btn btn-primary btn-lg">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 17v1a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-1"/></svg>
+            <span data-i18n="hero.ctaPrimary">Tải PureMac v1.0.0 (.dmg)</span>
+          </a>
+          <a href="https://github.com/haevynx/PureMac" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-lg">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/></svg>
+            <span data-i18n="hero.ctaSecondary">Xem trên GitHub</span>
+          </a>
+        </div>
+
+        <p class="hero-release-note">
+          <span data-i18n="hero.releasePrefix">Bản phát hành trực tiếp Apple Silicon ·</span>
+          <a href="https://github.com/haevynx/PureMac/releases/latest" target="_blank" rel="noopener noreferrer" data-i18n="hero.releaseLink">Xem tất cả Releases ↗</a>
+        </p>
+
+        <div class="trust-row" aria-label="Highlights">
+          <span class="trust-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            <span data-i18n="trust.swift">Swift 6 Native</span>
+          </span>
+          <span class="trust-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span data-i18n="trust.nodaemon">Không daemon chạy ngầm</span>
+          </span>
+          <span class="trust-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span data-i18n="trust.dryrun">Xem trước Dry-Run 100%</span>
+          </span>
+          <span class="trust-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+            <span data-i18n="trust.git">Bảo vệ Source Code &amp; .git</span>
+          </span>
+        </div>
+
+        <!-- =================================================================
+             INTERACTIVE MACOS DESKTOP WINDOW SHOWCASE
+             ================================================================= -->
+        <div class="showcase-shell">
+          <div class="showcase-glow" aria-hidden="true"></div>
+          <div class="mac-window" role="region" aria-label="Interactive PureMac macOS app preview">
+            <div class="mac-titlebar">
+              <div class="traffic-lights" aria-hidden="true">
+                <span class="tl tl-red"></span>
+                <span class="tl tl-yellow"></span>
+                <span class="tl tl-green"></span>
+              </div>
+
+              <div class="app-capsule-nav" role="tablist" aria-label="PureMac sections">
+                <button type="button" class="app-tab-btn" role="tab" aria-selected="true" data-tab="overview">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+                  <span data-i18n="app.tab.overview">Tổng quan</span>
+                </button>
+                <button type="button" class="app-tab-btn" role="tab" aria-selected="false" data-tab="ram">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" rx="3"/><path d="M8 10v4M12 10v4M16 10v4"/></svg>
+                  <span data-i18n="app.tab.ram">Dọn RAM</span>
+                </button>
+                <button type="button" class="app-tab-btn" role="tab" aria-selected="false" data-tab="clean">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+                  <span data-i18n="app.tab.clean">Dọn rác</span>
+                </button>
+                <button type="button" class="app-tab-btn" role="tab" aria-selected="false" data-tab="disk">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M19.8 16.5l-5.2-3"/></svg>
+                  <span data-i18n="app.tab.disk">Ổ đĩa</span>
+                </button>
+                <button type="button" class="app-tab-btn" role="tab" aria-selected="false" data-tab="menubar">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="2"/><rect x="10" y="10" width="11" height="10" rx="2.5"/></svg>
+                  <span data-i18n="app.tab.menubar">Menu Bar</span>
+                </button>
+              </div>
+
+              <div class="win-brand-mini">
+                <img src="assets/app-icon.png" alt="" width="18" height="18" />
+                <span>PureMac 1.0</span>
+              </div>
+            </div>
+
+            <div class="mac-viewport">
+              <!-- TAB 1: OVERVIEW -->
+              <div class="app-panel active" id="panel-overview" role="tabpanel">
+                <div class="overview-grid">
+                  <div class="orb-stage">
+                    <div class="orb-canvas-wrap">
+                      <canvas id="orbitalCanvas" width="460" height="460" aria-label="PureMac animated 3D orbital crystal sphere"></canvas>
+                      <div class="orb-center-readout">
+                        <div class="orb-score tabular" id="healthScoreNum">94%</div>
+                        <div class="orb-status-pill" id="healthStatusText" data-i18n="app.ov.status">Rất tối ưu</div>
+                      </div>
+                    </div>
+                    <div class="orb-action-row">
+                      <button type="button" class="btn btn-primary btn-sm" id="btnSmartScan">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5l3 2"/></svg>
+                        <span id="smartScanLabel" data-i18n="app.ov.scanBtn">Quét thông minh</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="overview-metrics">
+                    <div class="win-metric-card">
+                      <div class="metric-head">
+                        <span class="metric-label">
+                          <span class="metric-dot" style="background:var(--sapphire)"></span>
+                          <span data-i18n="app.ov.junkTitle">Rác có thể dọn</span>
+                        </span>
+                        <span class="metric-badge blue" data-i18n="app.ov.dryRunTag">Dry-Run</span>
+                      </div>
+                      <div class="metric-value mono" id="ovReclaimVal">18.4 GB</div>
+                      <div class="metric-sub" data-i18n="app.ov.junkSub">Xcode DerivedData, Gradle &amp; Caches</div>
+                      <div class="mini-bar-track">
+                        <div class="mini-bar-seg" style="width:52%;background:var(--sapphire)"></div>
+                        <div class="mini-bar-seg" style="width:28%;background:var(--aqua)"></div>
+                        <div class="mini-bar-seg" style="width:20%;background:var(--violet)"></div>
+                      </div>
+                    </div>
+
+                    <div class="win-metric-card">
+                      <div class="metric-head">
+                        <span class="metric-label">
+                          <span class="metric-dot" style="background:var(--emerald)"></span>
+                          <span data-i18n="app.ov.ramTitle">Unified Memory</span>
+                        </span>
+                        <span class="metric-badge" data-i18n="app.ov.pressureLow">Áp lực thấp</span>
+                      </div>
+                      <div class="metric-value mono" id="ovRamVal">14.6 / 24 GB</div>
+                      <div class="metric-sub" data-i18n="app.ov.ramSub">Sẵn sàng purge · 3 dev daemon rảnh</div>
+                      <div class="mini-bar-track">
+                        <div class="mini-bar-seg" style="width:36%;background:var(--sapphire)"></div>
+                        <div class="mini-bar-seg" style="width:16%;background:var(--amber)"></div>
+                        <div class="mini-bar-seg" style="width:12%;background:var(--violet)"></div>
+                        <div class="mini-bar-seg" style="width:36%;background:var(--emerald)"></div>
+                      </div>
+                    </div>
+
+                    <div class="win-metric-card span-2">
+                      <div class="metric-head">
+                        <span class="metric-label">
+                          <span class="metric-dot" style="background:var(--aqua)"></span>
+                          <span data-i18n="app.ov.devTitle">Phát hiện bộ nhớ đệm Developer (An toàn xoá)</span>
+                        </span>
+                        <span class="metric-badge" data-i18n="app.ov.gitSafe">✓ .git được bảo vệ</span>
+                      </div>
+                      <div class="dev-chips">
+                        <span class="dev-chip">Xcode DerivedData <strong>8.64 GB</strong></span>
+                        <span class="dev-chip">Gradle Caches <strong>4.92 GB</strong></span>
+                        <span class="dev-chip">React Native .cxx <strong>2.18 GB</strong></span>
+                        <span class="dev-chip">System Caches <strong>2.66 GB</strong></span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- TAB 2: RAM CLEANER -->
+              <div class="app-panel" id="panel-ram" role="tabpanel">
+                <div class="ram-grid">
+                  <div class="ram-orb-card">
+                    <div class="ram-canvas-wrap">
+                      <canvas id="ramWaveCanvas" width="420" height="420" aria-label="Animated liquid wave RAM sphere"></canvas>
+                      <div class="ram-pct-overlay">
+                        <div class="ram-readout-pill">
+                          <div class="ram-pct-num tabular" id="ramPctNum">61%</div>
+                          <div class="ram-pct-caption mono" id="ramUsedCaption">14.6 / 24 GB</div>
+                        </div>
+                      </div>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" id="btnPurgeRam" style="margin-top:16px">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                      <span id="purgeBtnLabel" data-i18n="app.ram.purgeBtn">Giải phóng RAM (purge)</span>
+                    </button>
+                  </div>
+
+                  <div class="ram-right">
+                    <div class="win-metric-card">
+                      <div class="metric-head">
+                        <span class="metric-label" data-i18n="app.ram.breakdown">Phân bổ Unified Memory 4 thành phần</span>
+                        <span class="metric-badge blue" data-i18n="app.ram.touchId">Touch ID · Real purge</span>
+                      </div>
+                      <div class="ram-bar-lg">
+                        <div class="mini-bar-seg" id="segApp" style="width:34%;background:var(--sapphire)"></div>
+                        <div class="mini-bar-seg" id="segWired" style="width:15%;background:var(--amber)"></div>
+                        <div class="mini-bar-seg" id="segComp" style="width:12%;background:var(--violet)"></div>
+                        <div class="mini-bar-seg" id="segFree" style="width:39%;background:var(--emerald)"></div>
+                      </div>
+                      <div class="ram-legend">
+                        <div class="ram-legend-item">
+                          <div class="ram-legend-top"><span class="metric-dot" style="background:var(--sapphire)"></span>App</div>
+                          <div class="ram-legend-val mono" id="legApp">8.1 GB</div>
+                        </div>
+                        <div class="ram-legend-item">
+                          <div class="ram-legend-top"><span class="metric-dot" style="background:var(--amber)"></span>Wired</div>
+                          <div class="ram-legend-val mono" id="legWired">3.6 GB</div>
+                        </div>
+                        <div class="ram-legend-item">
+                          <div class="ram-legend-top"><span class="metric-dot" style="background:var(--violet)"></span>Compressed</div>
+                          <div class="ram-legend-val mono" id="legComp">2.9 GB</div>
+                        </div>
+                        <div class="ram-legend-item">
+                          <div class="ram-legend-top"><span class="metric-dot" style="background:var(--emerald)"></span>Free</div>
+                          <div class="ram-legend-val mono" id="legFree">9.4 GB</div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="win-metric-card">
+                      <div class="metric-head" style="margin-bottom:4px">
+                        <span class="metric-label" data-i18n="app.ram.daemons">Idle Dev Daemon Sweeper</span>
+                        <button type="button" class="metric-badge" id="btnSweepDaemons" style="cursor:pointer" data-i18n="app.ram.sweepAll">Dọn 1 chạm</button>
+                      </div>
+                      <div class="daemon-list" id="daemonList">
+                        <div class="daemon-row">
+                          <div class="daemon-info">
+                            <span class="daemon-icon">GR</span>
+                            <div>
+                              <div class="daemon-name">GradleDaemon</div>
+                              <div class="daemon-meta" data-i18n="app.ram.d1">Rảnh 42 phút · Java 17</div>
+                            </div>
+                          </div>
+                          <span class="daemon-mem mono">1.42 GB</span>
+                        </div>
+                        <div class="daemon-row">
+                          <div class="daemon-info">
+                            <span class="daemon-icon">SK</span>
+                            <div>
+                              <div class="daemon-name">SourceKitService</div>
+                              <div class="daemon-meta" data-i18n="app.ram.d2">Xcode đã đóng · Rảnh 18 phút</div>
+                            </div>
+                          </div>
+                          <span class="daemon-mem mono">860 MB</span>
+                        </div>
+                        <div class="daemon-row">
+                          <div class="daemon-info">
+                            <span class="daemon-icon">JS</span>
+                            <div>
+                              <div class="daemon-name">node (Metro Bundler)</div>
+                              <div class="daemon-meta" data-i18n="app.ram.d3">Phiên React Native cũ · Rảnh 1 giờ</div>
+                            </div>
+                          </div>
+                          <span class="daemon-mem mono">510 MB</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- TAB 3: DEEP CLEAN (DRY-RUN INTERACTIVE CARDS) -->
+              <div class="app-panel" id="panel-clean" role="tabpanel">
+                <div class="clean-header">
+                  <div>
+                    <strong style="font-size:1.05rem;letter-spacing:-0.02em" data-i18n="app.clean.title">Xem trước mục dọn rác (Click để chọn / bỏ chọn)</strong>
+                    <div style="font-size:0.78rem;color:var(--ink-tertiary);margin-top:2px" data-i18n="app.clean.sub">Thư mục mã nguồn, tệp .git và AVD quan trọng được tự động khoá bảo vệ</div>
+                  </div>
+                  <span class="dryrun-pill">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+                    <span data-i18n="app.clean.dryrun">Dry-Run 100% · Chưa xoá tệp nào</span>
+                  </span>
+                </div>
+
+                <div class="clean-list" id="cleanList">
+                  <div class="clean-card checked" data-size="8.64" role="checkbox" aria-checked="true" tabindex="0">
+                    <div class="clean-left">
+                      <span class="check-circle"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
+                      <div>
+                        <div class="clean-title">Xcode DerivedData</div>
+                        <div class="clean-path mono">~/Library/Developer/Xcode/DerivedData</div>
+                      </div>
+                    </div>
+                    <span class="clean-size mono">8.64 GB</span>
+                  </div>
+
+                  <div class="clean-card checked" data-size="4.92" role="checkbox" aria-checked="true" tabindex="0">
+                    <div class="clean-left">
+                      <span class="check-circle"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
+                      <div>
+                        <div class="clean-title">Gradle &amp; React Native (.cxx / build)</div>
+                        <div class="clean-path mono">~/.gradle/caches · android/app/.cxx</div>
+                      </div>
+                    </div>
+                    <span class="clean-size mono">4.92 GB</span>
+                  </div>
+
+                  <div class="clean-card checked" data-size="2.85" role="checkbox" aria-checked="true" tabindex="0">
+                    <div class="clean-left">
+                      <span class="check-circle"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
+                      <div>
+                        <div class="clean-title" data-i18n="app.clean.sysCaches">Bộ nhớ đệm Hệ thống &amp; Trình duyệt</div>
+                        <div class="clean-path mono">~/Library/Caches · Logs</div>
+                      </div>
+                    </div>
+                    <span class="clean-size mono">2.85 GB</span>
+                  </div>
+
+                  <div class="clean-card" data-size="3.40" role="checkbox" aria-checked="false" tabindex="0">
+                    <div class="clean-left">
+                      <span class="check-circle"></span>
+                      <div>
+                        <div class="clean-title">iOS Simulator Old Runtimes</div>
+                        <div class="clean-path mono">~/Library/Developer/CoreSimulator</div>
+                      </div>
+                    </div>
+                    <span class="clean-size mono">3.40 GB</span>
+                  </div>
+
+                  <div class="clean-card locked" aria-disabled="true" style="grid-column:1 / -1">
+                    <div class="clean-left">
+                      <span class="check-circle"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+                      <div>
+                        <div class="clean-title">Android SDK AVD &amp; .git Repositories</div>
+                        <div class="clean-path mono" data-i18n="app.clean.lockedPath">~/.android/avd · Tự động khoá bảo vệ máy ảo &amp; source code</div>
+                      </div>
+                    </div>
+                    <span class="metric-badge" data-i18n="app.clean.protected">Đã bảo vệ</span>
+                  </div>
+                </div>
+
+                <div class="clean-footer-bar">
+                  <div>
+                    <span style="font-size:0.78rem;color:var(--ink-tertiary)" data-i18n="app.clean.selectedLabel">Tổng dung lượng đã chọn:</span>
+                    <strong class="mono" id="cleanTotalSize" style="font-size:1.15rem;margin-left:8px;color:var(--sapphire)">16.41 GB</strong>
+                  </div>
+                  <span style="font-size:0.78rem;color:var(--ink-secondary)" data-i18n="app.clean.hint">Xoá an toàn vào Thùng rác hoặc dọn vĩnh viễn theo tuỳ chọn</span>
+                </div>
+              </div>
+
+              <!-- TAB 4: DISK LENS (INTERACTIVE SUNBURST) -->
+              <div class="app-panel" id="panel-disk" role="tabpanel">
+                <div class="disk-grid">
+                  <div class="sunburst-card">
+                    <div class="sunburst-wrap">
+                      <svg class="sunburst-svg" viewBox="0 0 248 248" aria-label="Interactive Sunburst Disk Lens">
+                        <!-- Outer Ring Segments -->
+                        <circle class="sun-seg active" data-disk="0" cx="124" cy="124" r="96" fill="none" stroke="#0070FF" stroke-width="24" stroke-dasharray="198 405" stroke-dashoffset="0" stroke-linecap="round"/>
+                        <circle class="sun-seg" data-disk="1" cx="124" cy="124" r="96" fill="none" stroke="#14D4C2" stroke-width="24" stroke-dasharray="142 461" stroke-dashoffset="-208" stroke-linecap="round"/>
+                        <circle class="sun-seg" data-disk="2" cx="124" cy="124" r="96" fill="none" stroke="#7C5CFF" stroke-width="24" stroke-dasharray="96 507" stroke-dashoffset="-360" stroke-linecap="round"/>
+                        <circle class="sun-seg" data-disk="3" cx="124" cy="124" r="96" fill="none" stroke="#F59E0B" stroke-width="24" stroke-dasharray="74 529" stroke-dashoffset="-466" stroke-linecap="round"/>
+                        <circle class="sun-seg" data-disk="4" cx="124" cy="124" r="96" fill="none" stroke="#10B981" stroke-width="24" stroke-dasharray="48 555" stroke-dashoffset="-548" stroke-linecap="round"/>
+
+                        <!-- Inner Sunburst Ring -->
+                        <circle cx="124" cy="124" r="66" fill="none" stroke="#0AA6FF" stroke-width="14" stroke-dasharray="130 285" stroke-dashoffset="0" opacity="0.72" stroke-linecap="round"/>
+                        <circle cx="124" cy="124" r="66" fill="none" stroke="#14D4C2" stroke-width="14" stroke-dasharray="96 319" stroke-dashoffset="-140" opacity="0.68" stroke-linecap="round"/>
+                        <circle cx="124" cy="124" r="66" fill="none" stroke="#7C5CFF" stroke-width="14" stroke-dasharray="72 343" stroke-dashoffset="-246" opacity="0.65" stroke-linecap="round"/>
+                        <circle cx="124" cy="124" r="66" fill="none" stroke="#F59E0B" stroke-width="14" stroke-dasharray="76 339" stroke-dashoffset="-328" opacity="0.65" stroke-linecap="round"/>
+                      </svg>
+                      <div class="sunburst-center">
+                        <div class="sunburst-size mono" id="sunSize">32.4 GB</div>
+                        <div class="sunburst-name" id="sunLabel">/Applications</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="disk-list" id="diskList">
+                    <div class="disk-row active" data-disk="0" data-gb="32.4 GB" data-name="/Applications">
+                      <div class="disk-row-left">
+                        <span class="disk-swatch" style="background:#0070FF"></span>
+                        <div style="min-width:0">
+                          <div class="disk-row-path mono">/Applications</div>
+                          <div class="disk-row-tag" data-i18n="app.disk.d0">Ứng dụng đã cài đặt · 48 mục</div>
+                        </div>
+                      </div>
+                      <span class="disk-row-size mono">32.4 GB</span>
+                    </div>
+                    <div class="disk-row" data-disk="1" data-gb="24.8 GB" data-name="~/Library/Developer">
+                      <div class="disk-row-left">
+                        <span class="disk-swatch" style="background:#14D4C2"></span>
+                        <div style="min-width:0">
+                          <div class="disk-row-path mono">~/Library/Developer</div>
+                          <div class="disk-row-tag" data-i18n="app.disk.d1">Xcode DerivedData &amp; CoreSimulator</div>
+                        </div>
+                      </div>
+                      <span class="disk-row-size mono">24.8 GB</span>
+                    </div>
+                    <div class="disk-row" data-disk="2" data-gb="14.2 GB" data-name="~/Projects/node_modules">
+                      <div class="disk-row-left">
+                        <span class="disk-swatch" style="background:#7C5CFF"></span>
+                        <div style="min-width:0">
+                          <div class="disk-row-path mono">~/Projects/node_modules</div>
+                          <div class="disk-row-tag" data-i18n="app.disk.d2">Thư viện dự án cũ &gt; 90 ngày</div>
+                        </div>
+                      </div>
+                      <span class="disk-row-size mono">14.2 GB</span>
+                    </div>
+                    <div class="disk-row" data-disk="3" data-gb="9.6 GB" data-name="~/Downloads">
+                      <div class="disk-row-left">
+                        <span class="disk-swatch" style="background:#F59E0B"></span>
+                        <div style="min-width:0">
+                          <div class="disk-row-path mono">~/Downloads</div>
+                          <div class="disk-row-tag" data-i18n="app.disk.d3">Tệp cài đặt .dmg &amp; video dung lượng lớn</div>
+                        </div>
+                      </div>
+                      <span class="disk-row-size mono">9.6 GB</span>
+                    </div>
+                    <div class="disk-row" data-disk="4" data-gb="6.9 GB" data-name="~/Library/Caches">
+                      <div class="disk-row-left">
+                        <span class="disk-swatch" style="background:#10B981"></span>
+                        <div style="min-width:0">
+                          <div class="disk-row-path mono">~/Library/Caches</div>
+                          <div class="disk-row-tag" data-i18n="app.disk.d4">Bộ nhớ đệm ứng dụng có thể dọn an toàn</div>
+                        </div>
+                      </div>
+                      <span class="disk-row-size mono">6.9 GB</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- TAB 5: MENU BAR PREVIEW INSIDE SHOWCASE -->
+              <div class="app-panel" id="panel-menubar" role="tabpanel">
+                <div class="hero-menubar-stage">
+                  <div class="mock-macos-bar">
+                    <div class="mock-bar-left">
+                      <span style="font-size:0.9rem"></span>
+                      <strong>Xcode</strong>
+                      <span class="hide-sm" style="opacity:0.75">File</span>
+                      <span class="hide-sm" style="opacity:0.75">Edit</span>
+                      <span class="hide-sm" style="opacity:0.75">Product</span>
+                    </div>
+                    <div class="mock-bar-right">
+                      <span class="puremac-bar-pill">
+                        <canvas class="mono-orb-canvas" id="heroMiniOrb" width="36" height="36"></canvas>
+                        <span class="mono">61% · 18% CPU</span>
+                      </span>
+                      <span class="hide-sm mono" style="opacity:0.85">10:42</span>
+                    </div>
+                  </div>
+
+                  <div class="hero-popover-area">
+                    <div class="hero-popover-copy">
+                      <h4 data-i18n="app.mb.title">Control Center nổi 24pt không viền.</h4>
+                      <p data-i18n="app.mb.desc">Theo dõi tức thì CPU, áp lực RAM, dung lượng SSD trống và tốc độ mạng ngay trên thanh Menu Bar cùng quả cầu Liquid Wave đơn sắc tinh tế chuẩn Apple.</p>
+                      <a href="#menubar" class="btn btn-primary btn-sm" data-i18n="app.mb.tryBtn">Tuỳ biến Menu Bar bên dưới ↓</a>
+                    </div>
+
+                    <div class="cc-popover">
+                      <div class="cc-head">
+                        <span class="cc-brand">
+                          <img src="assets/app-icon.png" alt="" width="20" height="20" />
+                          PureMac
+                        </span>
+                        <span class="cc-status-badge" data-i18n="app.mb.healthy">Mượt mà</span>
+                      </div>
+                      <div class="cc-tiles">
+                        <div class="cc-tile">
+                          <div class="cc-tile-label"><span>RAM</span><span class="mono">24 GB</span></div>
+                          <div class="cc-tile-val mono">61%</div>
+                          <div class="cc-tile-bar"><div class="cc-tile-fill" style="width:61%;background:var(--brand-grad)"></div></div>
+                        </div>
+                        <div class="cc-tile">
+                          <div class="cc-tile-label"><span>CPU</span><span class="mono">M4 Pro</span></div>
+                          <div class="cc-tile-val mono">18%</div>
+                          <div class="cc-tile-bar"><div class="cc-tile-fill" style="width:18%;background:var(--aqua)"></div></div>
+                        </div>
+                        <div class="cc-tile">
+                          <div class="cc-tile-label"><span>SSD</span><span class="mono" data-i18n="app.mb.free">Trống</span></div>
+                          <div class="cc-tile-val mono">142 GB</div>
+                          <div class="cc-tile-bar"><div class="cc-tile-fill" style="width:72%;background:var(--violet)"></div></div>
+                        </div>
+                        <div class="cc-tile">
+                          <div class="cc-tile-label"><span data-i18n="app.mb.net">Mạng</span><span>Wi-Fi</span></div>
+                          <div class="cc-tile-val mono">↓ 4.2 MB/s</div>
+                          <div class="cc-tile-bar"><div class="cc-tile-fill" style="width:40%;background:var(--emerald)"></div></div>
+                        </div>
+                      </div>
+                      <div class="cc-actions">
+                        <button type="button" class="cc-btn cc-btn-primary" onclick="document.querySelector('[data-tab=ram]').click()" data-i18n="app.mb.quickPurge">Giải phóng RAM</button>
+                        <button type="button" class="cc-btn cc-btn-ghost" onclick="document.querySelector('[data-tab=overview]').click()" data-i18n="app.mb.openApp">Mở PureMac</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         3. APPLE BENTO FEATURE GRID (6 ASYMMETRIC CARDS)
+         ===================================================================== -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head reveal">
+          <div class="section-eyebrow" data-i18n="feat.eyebrow">THIẾT KẾ CHO MACOS HIỆN ĐẠI</div>
+          <h2 class="section-title" data-i18n="feat.title">Mọi công cụ tinh chỉnh Mac quan trọng, trong một ứng dụng native duy nhất.</h2>
+          <p class="section-desc" data-i18n="feat.desc">Không Electron nặng nề, không tiến trình chạy ngầm âm thầm. PureMac tận dụng trực tiếp Swift 6, SwiftUI và API hệ thống của macOS 15+.</p>
+        </div>
+
+        <div class="bento-grid">
+          <!-- Card 1 (Wide 7 cols): Deep System & Dev Clean -->
+          <article class="bento-card col-7 reveal">
+            <div>
+              <div class="bento-icon-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+              </div>
+              <h3 class="bento-title" data-i18n="b1.title">Chăm sóc thông minh &amp; Dọn rác sâu cho Developer</h3>
+              <p class="bento-text" data-i18n="b1.text">Quét sạch bộ nhớ đệm hệ thống, Gradle, React Native (android/build, .cxx), Xcode DerivedData và Simulator runtimes cũ. Tự động khoá bảo vệ Android SDK AVD để không bao giờ mất máy ảo của bạn.</p>
+            </div>
+            <div class="bento-visual">
+              <div class="target-pill-grid">
+                <span class="target-pill">Xcode DerivedData <span class="sz">8.6 GB</span></span>
+                <span class="target-pill">Gradle Caches <span class="sz">4.9 GB</span></span>
+                <span class="target-pill">RN android/build &amp; .cxx <span class="sz">2.2 GB</span></span>
+                <span class="target-pill">Simulator Runtimes <span class="sz">3.4 GB</span></span>
+                <span class="target-pill">System Caches <span class="sz">2.8 GB</span></span>
+                <span class="target-pill shielded">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                  <span data-i18n="b1.avdLock">Android SDK AVD · Tự khoá an toàn</span>
+                </span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 2 (5 cols): Real RAM Purge -->
+          <article class="bento-card col-5 reveal">
+            <div>
+              <div class="bento-icon-wrap amber">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+              </div>
+              <h3 class="bento-title" data-i18n="b2.title">Giải phóng RAM thật (purge)</h3>
+              <p class="bento-text" data-i18n="b2.text">Gọi trực tiếp lệnh purge của macOS xác thực qua Touch ID kết hợp bộ quét Idle Dev Daemon 1 chạm — nói không với thủ thuật cấp phát RAM giả.</p>
+            </div>
+            <div class="bento-visual">
+              <div class="purge-stack">
+                <div class="purge-row">
+                  <span class="mono">sudo /usr/sbin/purge</span>
+                  <span class="purge-tag good">Touch ID ✓</span>
+                </div>
+                <div class="purge-row">
+                  <span data-i18n="b2.daemon">Idle Dev Daemon Sweeper</span>
+                  <span class="purge-tag muted" data-i18n="b2.oneClick">1 chạm</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 3 (5 cols): Sunburst Disk Lens -->
+          <article class="bento-card col-5 reveal">
+            <div>
+              <div class="bento-icon-wrap violet">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v5.5M19.5 16.5l-4.8-2.8M4.5 16.5l4.8-2.8"/></svg>
+              </div>
+              <h3 class="bento-title" data-i18n="b3.title">Phân tích ổ đĩa Sunburst (Disk Lens)</h3>
+              <p class="bento-text" data-i18n="b3.text">Nhìn thấu từng thư mục chiếm dung lượng qua biểu đồ Sunburst trực quan kết hợp bộ lọc tìm tệp lớn &amp; lâu ngày không mở.</p>
+            </div>
+            <div class="bento-visual">
+              <div class="mini-lens-flex">
+                <svg width="74" height="74" viewBox="0 0 80 80" aria-hidden="true" style="flex-shrink:0">
+                  <circle cx="40" cy="40" r="31" fill="none" stroke="#0070FF" stroke-width="10" stroke-dasharray="70 130" stroke-linecap="round"/>
+                  <circle cx="40" cy="40" r="31" fill="none" stroke="#14D4C2" stroke-width="10" stroke-dasharray="52 148" stroke-dashoffset="-76" stroke-linecap="round"/>
+                  <circle cx="40" cy="40" r="31" fill="none" stroke="#7C5CFF" stroke-width="10" stroke-dasharray="40 160" stroke-dashoffset="-134" stroke-linecap="round"/>
+                  <circle cx="40" cy="40" r="19" fill="none" stroke="#F59E0B" stroke-width="7" stroke-dasharray="58 64" stroke-linecap="round"/>
+                </svg>
+                <div class="mini-lens-badges">
+                  <div class="mini-lens-item"><span data-i18n="b3.large">Tệp dung lượng lớn</span><span class="mono" style="color:var(--sapphire)">&gt; 500 MB</span></div>
+                  <div class="mini-lens-item"><span data-i18n="b3.old">Lâu không sử dụng</span><span class="mono" style="color:var(--violet)">&gt; 90d</span></div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 4 (7 cols): Complete App Uninstaller -->
+          <article class="bento-card col-7 reveal">
+            <div>
+              <div class="bento-icon-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9l6 6M15 9l-6 6"/></svg>
+              </div>
+              <h3 class="bento-title" data-i18n="b4.title">Gỡ ứng dụng triệt để không để lại tàn dư</h3>
+              <p class="bento-text" data-i18n="b4.text">Dọn sạch gói .app cùng toàn bộ caches, preferences và LaunchAgents mồ côi rải rác trong ~/Library — đồng thời thông minh giữ nguyên thư mục dùng chung của nhà phát triển.</p>
+            </div>
+            <div class="bento-visual">
+              <div class="uninstall-flow">
+                <div class="uninstall-node">
+                  <div class="u-tag" data-i18n="b4.remove">Gỡ bỏ</div>
+                  <div class="u-name mono">.app Bundle</div>
+                </div>
+                <div class="uninstall-node">
+                  <div class="u-tag" data-i18n="b4.remove">Gỡ bỏ</div>
+                  <div class="u-name mono">Caches &amp; Plist</div>
+                </div>
+                <div class="uninstall-node">
+                  <div class="u-tag" data-i18n="b4.remove">Gỡ bỏ</div>
+                  <div class="u-name mono">LaunchAgents</div>
+                </div>
+                <div class="uninstall-node protected">
+                  <div class="u-tag" data-i18n="b4.keep">Bảo toàn</div>
+                  <div class="u-name" data-i18n="b4.shared">Shared Vendor</div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 5 (6 cols): Menu Bar Control Center -->
+          <article class="bento-card col-6 reveal">
+            <div>
+              <div class="bento-icon-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="2"/><rect x="11" y="10" width="10" height="10" rx="2.5"/><path d="M14 14h4M14 17h2"/></svg>
+              </div>
+              <h3 class="bento-title" data-i18n="b5.title">Menu Bar Control Center sống động</h3>
+              <p class="bento-text" data-i18n="b5.text">Bảng điều khiển nổi bo góc 24pt không viền cùng quả cầu Liquid Wave đơn sắc chuyển động mượt mà và thanh thông số đa chỉ số tuỳ biến theo sở thích.</p>
+            </div>
+            <div class="bento-visual">
+              <div class="bento-menubar-preview">
+                <div class="bento-dark-strip" aria-hidden="true">
+                  <span style="opacity:0.75;font-weight:700"></span>
+                  <span class="bento-strip-pill mono">
+                    <svg class="mini-orb-svg" viewBox="0 0 20 20" fill="none">
+                      <circle cx="10" cy="10" r="8" stroke="rgba(255,255,255,0.85)" stroke-width="1.6"/>
+                      <path d="M2.8 11.5C5.2 9.5 7.5 13 10 11.2C12.5 9.4 14.8 12.6 17.2 11C16.8 14.8 13.8 17.6 10 17.6C6.2 17.6 3.2 14.9 2.8 11.5Z" fill="#FFFFFF" fill-opacity="0.92"/>
+                    </svg>
+                    <span>62% RAM</span>
+                    <span style="opacity:0.45">·</span>
+                    <span>18% CPU</span>
+                    <span style="opacity:0.45">·</span>
+                    <span>142G</span>
+                  </span>
+                </div>
+                <div class="bento-strip-meta">
+                  <span data-i18n="b5.orb">Quả cầu Liquid Wave đơn sắc</span>
+                  <span class="mono" style="color:var(--sapphire);font-weight:680" data-i18n="b5.panelTag">24pt Popover</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 6 (6 cols): Safety & Privacy -->
+          <article class="bento-card col-6 reveal">
+            <div>
+              <div class="bento-icon-wrap emerald">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+              </div>
+              <h3 class="bento-title" data-i18n="b6.title">An toàn &amp; Riêng tư tuyệt đối</h3>
+              <p class="bento-text" data-i18n="b6.text">Hoạt động 100% offline, không gửi telemetry hay dữ liệu người dùng. Chỉ yêu cầu Touch ID khi chạy purge, và khoá chặt mã nguồn cùng kho .git theo cơ chế toán học.</p>
+            </div>
+            <div class="bento-visual">
+              <div class="privacy-matrix">
+                <div class="privacy-cell">
+                  <span class="privacy-cell-label">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+                    <span data-i18n="b6.offline">100% Offline</span>
+                  </span>
+                  <span class="privacy-cell-val">0 B/s</span>
+                </div>
+                <div class="privacy-cell">
+                  <span class="privacy-cell-label">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+                    <span data-i18n="b6.notel">Zero Telemetry</span>
+                  </span>
+                  <span class="privacy-cell-val">OFF</span>
+                </div>
+                <div class="privacy-cell">
+                  <span class="privacy-cell-label">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+                    <span data-i18n="b6.git">Bảo vệ .git</span>
+                  </span>
+                  <span class="privacy-cell-val">LOCKED</span>
+                </div>
+                <div class="privacy-cell">
+                  <span class="privacy-cell-label">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+                    <span>Open Source</span>
+                  </span>
+                  <span class="privacy-cell-val">MIT</span>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         4. MENU BAR & DEVELOPER CRAFT SPOTLIGHT (LIVE INTERACTIVE PREVIEW)
+         ===================================================================== -->
+    <section class="section" id="menubar" style="padding-top:24px">
+      <div class="container">
+        <div class="spotlight-card reveal">
+          <div class="spotlight-desktop">
+            <!-- Realistic Dark macOS Menu Bar -->
+            <div class="live-menubar" aria-label="Interactive macOS Menu Bar preview">
+              <div class="mock-bar-left">
+                <span style="font-size:0.95rem"></span>
+                <strong>Finder</strong>
+                <span class="hide-sm" style="opacity:0.78">File</span>
+                <span class="hide-sm" style="opacity:0.78">Edit</span>
+                <span class="hide-sm" style="opacity:0.78">View</span>
+                <span class="hide-sm" style="opacity:0.78">Go</span>
+              </div>
+
+              <div class="mock-bar-right">
+                <div class="menubar-puremac-cluster" id="liveCluster" title="PureMac Menu Bar Indicator">
+                  <canvas class="mono-orb-canvas" id="spotlightMonoOrb" width="36" height="36" aria-label="Animated monochrome Liquid Wave Orb"></canvas>
+                  <div class="menubar-telemetry-strip">
+                    <span class="menubar-metric-seg" id="mbSegRam"><span id="mbRamVal">62%</span><span class="dim">RAM</span></span>
+                    <span class="menubar-metric-seg" id="mbSegCpu"><span id="mbCpuVal">18%</span><span class="dim">CPU</span></span>
+                    <span class="menubar-metric-seg hidden" id="mbSegDisk"><span id="mbDiskVal">142G</span><span class="dim">SSD</span></span>
+                    <span class="menubar-metric-seg hidden" id="mbSegNet"><span id="mbNetVal">↓4.2M</span></span>
+                  </div>
+                </div>
+                <svg class="hide-sm" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.88" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
+                <span class="hide-sm mono" style="opacity:0.9" data-i18n="mb.clock">T3 10:42</span>
+              </div>
+            </div>
+
+            <!-- Interactive Controls + Live Floating 24pt Popover -->
+            <div class="spotlight-stage">
+              <div class="spotlight-controls-col">
+                <span class="spotlight-kicker">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M7 13c2-2 4 2 6 0s3-1 4 0"/></svg>
+                  <span data-i18n="mb.kicker">MENU BAR CONTROL CENTER</span>
+                </span>
+                <h3 data-i18n="mb.title">Một cái liếc mắt — nắm trọn nhịp thở máy Mac.</h3>
+                <p data-i18n="mb.desc">Quả cầu Liquid Wave đơn sắc tự động gợn sóng và thay đổi mực chất lỏng theo áp lực RAM thực tế. Bật tắt các chỉ số bên dưới để xem trực tiếp thanh Menu Bar phía trên thay đổi.</p>
+
+                <div class="metric-toggle-label" data-i18n="mb.toggleHint">CHỌN CHỈ SỐ HIỂN THỊ TRÊN MENU BAR:</div>
+                <div class="metric-toggles" role="group" aria-label="Menu bar metrics">
+                  <button type="button" class="metric-pill-toggle" data-metric="ram" aria-pressed="true">
+                    <span class="toggle-dot"></span>
+                    <span data-i18n="mb.pillRam">% RAM</span>
+                  </button>
+                  <button type="button" class="metric-pill-toggle" data-metric="cpu" aria-pressed="true">
+                    <span class="toggle-dot"></span>
+                    <span data-i18n="mb.pillCpu">CPU</span>
+                  </button>
+                  <button type="button" class="metric-pill-toggle" data-metric="disk" aria-pressed="false">
+                    <span class="toggle-dot"></span>
+                    <span data-i18n="mb.pillDisk">Ổ đĩa</span>
+                  </button>
+                  <button type="button" class="metric-pill-toggle" data-metric="net" aria-pressed="false">
+                    <span class="toggle-dot"></span>
+                    <span data-i18n="mb.pillNet">Mạng</span>
+                  </button>
+                </div>
+
+                <div class="load-sim-row">
+                  <button type="button" class="sim-pill-btn" id="btnSimHeavy" data-i18n="mb.simHeavy">Mô phỏng build Xcode nặng (84% RAM)</button>
+                  <button type="button" class="sim-pill-btn" id="btnSimCalm" data-i18n="mb.simCalm">Purge về trạng thái mượt (39% RAM)</button>
+                </div>
+              </div>
+
+              <!-- Borderless 24pt Floating Control Center -->
+              <div class="cc-popover" aria-label="Live PureMac Control Center panel">
+                <div class="cc-head">
+                  <span class="cc-brand">
+                    <img src="assets/app-icon.png" alt="PureMac" width="20" height="20" />
+                    PureMac Control Center
+                  </span>
+                  <span class="cc-status-badge" id="ccPressureBadge" data-i18n="mb.statusNormal">Ổn định</span>
+                </div>
+                <div class="cc-tiles">
+                  <div class="cc-tile">
+                    <div class="cc-tile-label"><span>RAM</span><span class="mono" id="ccRamGb">14.9 GB</span></div>
+                    <div class="cc-tile-val mono" id="ccRamPct">62%</div>
+                    <div class="cc-tile-bar"><div class="cc-tile-fill" id="ccRamBar" style="width:62%;background:var(--brand-grad)"></div></div>
+                  </div>
+                  <div class="cc-tile">
+                    <div class="cc-tile-label"><span>CPU</span><span class="mono">Apple M4</span></div>
+                    <div class="cc-tile-val mono" id="ccCpuPct">18%</div>
+                    <div class="cc-tile-bar"><div class="cc-tile-fill" id="ccCpuBar" style="width:18%;background:var(--aqua)"></div></div>
+                  </div>
+                  <div class="cc-tile">
+                    <div class="cc-tile-label"><span data-i18n="mb.ssdFree">SSD Trống</span><span class="mono">512 GB</span></div>
+                    <div class="cc-tile-val mono">142 GB</div>
+                    <div class="cc-tile-bar"><div class="cc-tile-fill" style="width:72%;background:var(--violet)"></div></div>
+                  </div>
+                  <div class="cc-tile">
+                    <div class="cc-tile-label"><span data-i18n="mb.network">Mạng</span><span class="mono">↑ 1.1M</span></div>
+                    <div class="cc-tile-val mono" id="ccNetVal">↓ 4.2 MB/s</div>
+                    <div class="cc-tile-bar"><div class="cc-tile-fill" style="width:44%;background:var(--emerald)"></div></div>
+                  </div>
+                </div>
+                <div class="cc-actions">
+                  <button type="button" class="cc-btn cc-btn-primary" id="ccQuickPurge" data-i18n="mb.quickPurge">Giải phóng nhanh</button>
+                  <a href="#install" class="cc-btn cc-btn-ghost" data-i18n="mb.installNow">Cài lên Mac</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         5. QUICK FREE INSTALLATION & GATEKEEPER GUIDE (3-STEP BENTO STEPPER)
+         ===================================================================== -->
+    <section class="section" id="install">
+      <div class="container">
+        <div class="section-head centered reveal">
+          <div class="section-eyebrow" data-i18n="inst.eyebrow">CÀI ĐẶT TRONG 30 GIÂY</div>
+          <h2 class="section-title" data-i18n="inst.title">Cài đặt miễn phí &amp; mở Gatekeeper cực nhanh.</h2>
+          <p class="section-desc" data-i18n="inst.desc">PureMac phát hành miễn phí trực tiếp qua GitHub Releases (không dùng chứng chỉ Apple Developer trả phí), nên bạn chỉ cần xác nhận 1 lần duy nhất ở lần mở đầu tiên.</p>
+        </div>
+
+        <div class="install-grid">
+          <!-- Step 1 -->
+          <article class="step-card reveal">
+            <div>
+              <span class="step-num-pill">STEP 01</span>
+              <h3 class="step-title" data-i18n="inst.s1.title">Tải tệp .dmg &amp; kéo vào Applications</h3>
+              <p class="step-desc" data-i18n="inst.s1.desc">Tải về bản cài đặt <code class="mono">PureMac-1.0.0-arm64.dmg</code> siêu nhẹ cho máy Mac Apple Silicon (M1/M2/M3/M4), mở tệp và kéo biểu tượng PureMac vào thư mục <strong>Applications</strong>.</p>
+            </div>
+            <div>
+              <a href="https://github.com/haevynx/PureMac/releases/latest/download/PureMac-1.0.0-arm64.dmg" class="btn btn-primary btn-sm" style="width:100%">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 17v1a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-1"/></svg>
+                <span>PureMac-1.0.0-arm64.dmg</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- Step 2 (Gatekeeper + 1-Click Copy Command) -->
+          <article class="step-card featured-step reveal">
+            <div>
+              <span class="step-num-pill">STEP 02 · GATEKEEPER</span>
+              <h3 class="step-title" data-i18n="inst.s2.title">Xác nhận mở lần đầu (1 lệnh Terminal)</h3>
+              <p class="step-desc" data-i18n="inst.s2.desc">Gỡ cờ quarantine của macOS cho bản phát hành mã nguồn mở miễn phí bằng 1 lệnh duy nhất trong Terminal:</p>
+            </div>
+            <div>
+              <div class="terminal-pill">
+                <div class="terminal-top">
+                  <span class="terminal-top-left">
+                    <span class="term-dots" aria-hidden="true">
+                      <span style="background:#FF5F57"></span>
+                      <span style="background:#FEBC2E"></span>
+                      <span style="background:#28C840"></span>
+                    </span>
+                    <span>Terminal · zsh</span>
+                  </span>
+                  <button type="button" class="copy-cmd-btn" id="copyCmdBtn" aria-label="Copy xattr command">
+                    <svg id="copyIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <span id="copyBtnText" data-i18n="inst.copy">Sao chép</span>
+                  </button>
+                </div>
+                <div class="terminal-code-wrap">
+                  <code class="terminal-code" id="xattrCmd"><span class="terminal-prompt">$</span>xattr -cr /Applications/PureMac.app</code>
+                </div>
+              </div>
+              <div class="step-alt-note" data-i18n="inst.s2.alt">
+                Hoặc không dùng Terminal: <strong>Cài đặt hệ thống → Quyền riêng tư &amp; Bảo mật → Vẫn mở</strong>.
+              </div>
+            </div>
+          </article>
+
+          <!-- Step 3 -->
+          <article class="step-card reveal">
+            <div>
+              <span class="step-num-pill" data-i18n="inst.s3.badge">STEP 03 · TUỲ CHỌN</span>
+              <h3 class="step-title" data-i18n="inst.s3.title">Cấp quyền Full Disk Access</h3>
+              <p class="step-desc" data-i18n="inst.s3.desc">Bật nhanh <strong>Full Disk Access</strong> ngay trong mục Cài đặt của PureMac để ứng dụng có thể quét &amp; dọn triệt để Thùng rác, tệp đệm hệ thống và bộ nhớ đệm ứng dụng.</p>
+            </div>
+            <div class="step-alt-note" data-i18n="inst.s3.note">
+              <strong>Hoàn toàn minh bạch:</strong> PureMac không kết nối máy chủ ngoài và luôn hiển thị Dry-Run trước khi xoá bất kỳ tệp nào.
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         6. FINAL CTA BANNER
+         ===================================================================== -->
+    <section class="section" style="padding-top:20px;padding-bottom:36px">
+      <div class="container">
+        <div class="cta-banner reveal">
+          <div class="cta-banner-inner">
+            <img src="assets/app-icon.png" alt="PureMac App Icon" class="cta-app-icon" width="68" height="68" />
+            <h2 class="cta-title" data-i18n="cta.title">Sẵn sàng giải phóng hàng chục GB cho máy Mac?</h2>
+            <p class="cta-sub" data-i18n="cta.sub">Tải miễn phí PureMac ngay hôm nay — không quảng cáo, không gói thuê bao, mã nguồn mở minh bạch 100%.</p>
+            <div class="hero-cta-group" style="margin-bottom:0">
+              <a href="https://github.com/haevynx/PureMac/releases/latest/download/PureMac-1.0.0-arm64.dmg" class="btn btn-primary btn-lg">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 17v1a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-1"/></svg>
+                <span data-i18n="cta.primary">Tải PureMac v1.0.0 (.dmg)</span>
+              </a>
+              <a href="https://github.com/haevynx/PureMac" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-lg" data-i18n="cta.secondary">
+                Xem mã nguồn trên GitHub
+              </a>
+            </div>
+            <p class="cta-compat" data-i18n="cta.compat">macOS 15 Sequoia trở lên · Apple Silicon (M1–M4) · Miễn phí trọn đời</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =======================================================================
+       MINIMAL FOOTER
+       ======================================================================= -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-left">
+          <img src="assets/app-icon.png" alt="PureMac" width="24" height="24" />
+          <strong>PureMac</strong>
+          <span class="version-chip">v1.0.0</span>
+          <span data-i18n="footer.note">MIT License · 100% Native Swift 6 &amp; SwiftUI</span>
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/haevynx/PureMac" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://github.com/haevynx/PureMac/releases/latest" target="_blank" rel="noopener noreferrer">Releases</a>
+          <a href="https://github.com/haevynx/PureMac/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+          <a href="#install" data-i18n="footer.guide">Hướng dẫn Gatekeeper</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =======================================================================
+         1. BILINGUAL DICTIONARY (Default: Vietnamese, Instant Switch to English)
+         ======================================================================= */
+      const i18n = {
+        vi: {
+          pageTitle: 'PureMac — Chăm sóc máy Mac. Mượt như mới khui hộp.',
+          'nav.features': 'Tính năng',
+          'nav.menubar': 'Menu Bar',
+          'nav.install': 'Cài đặt',
+          'nav.download': 'Tải miễn phí',
+          'hero.badge': 'macOS 15+ · Apple Silicon · Miễn phí & Mã nguồn mở',
+          'hero.title1': 'Chăm sóc máy Mac.',
+          'hero.title2': 'Mượt như mới khui hộp.',
+          'hero.subtitle': 'Dọn sâu rác hệ thống & developer, giải phóng RAM thật bằng <code class="mono">purge</code>, phân tích ổ đĩa Sunburst và Menu Bar sống động — viết 100% native bằng Swift 6 & SwiftUI.',
+          'hero.ctaPrimary': 'Tải PureMac v1.0.0 (.dmg)',
+          'hero.ctaSecondary': 'Xem trên GitHub',
+          'hero.releasePrefix': 'Bản phát hành trực tiếp Apple Silicon ·',
+          'hero.releaseLink': 'Xem tất cả Releases ↗',
+          'trust.swift': 'Swift 6 Native',
+          'trust.nodaemon': 'Không daemon chạy ngầm',
+          'trust.dryrun': 'Xem trước Dry-Run 100%',
+          'trust.git': 'Bảo vệ Source Code & .git',
+          'app.tab.overview': 'Tổng quan',
+          'app.tab.ram': 'Dọn RAM',
+          'app.tab.clean': 'Dọn rác',
+          'app.tab.disk': 'Ổ đĩa',
+          'app.tab.menubar': 'Menu Bar',
+          'app.ov.status': 'Rất tối ưu',
+          'app.ov.scanBtn': 'Quét thông minh',
+          'app.ov.scanning': 'Đang quét hệ thống...',
+          'app.ov.scanned': 'Đã quét xong ✓',
+          'app.ov.junkTitle': 'Rác có thể dọn',
+          'app.ov.dryRunTag': 'Dry-Run',
+          'app.ov.junkSub': 'Xcode DerivedData, Gradle & Caches',
+          'app.ov.ramTitle': 'Unified Memory',
+          'app.ov.pressureLow': 'Áp lực thấp',
+          'app.ov.ramSub': 'Sẵn sàng purge · 3 dev daemon rảnh',
+          'app.ov.devTitle': 'Phát hiện bộ nhớ đệm Developer (An toàn xoá)',
+          'app.ov.gitSafe': '✓ .git được bảo vệ',
+          'app.ram.purgeBtn': 'Giải phóng RAM (purge)',
+          'app.ram.purging': 'Đang chạy purge...',
+          'app.ram.purged': 'Đã giải phóng 5.4 GB ✓',
+          'app.ram.reset': 'Khôi phục mô phỏng',
+          'app.ram.breakdown': 'Phân bổ Unified Memory 4 thành phần',
+          'app.ram.touchId': 'Touch ID · Real purge',
+          'app.ram.daemons': 'Idle Dev Daemon Sweeper',
+          'app.ram.sweepAll': 'Dọn 1 chạm',
+          'app.ram.sweptAll': 'Đã dọn xong ✓',
+          'app.ram.d1': 'Rảnh 42 phút · Java 17',
+          'app.ram.d2': 'Xcode đã đóng · Rảnh 18 phút',
+          'app.ram.d3': 'Phiên React Native cũ · Rảnh 1 giờ',
+          'app.clean.title': 'Xem trước mục dọn rác (Click để chọn / bỏ chọn)',
+          'app.clean.sub': 'Thư mục mã nguồn, tệp .git và AVD quan trọng được tự động khoá bảo vệ',
+          'app.clean.dryrun': 'Dry-Run 100% · Chưa xoá tệp nào',
+          'app.clean.sysCaches': 'Bộ nhớ đệm Hệ thống & Trình duyệt',
+          'app.clean.lockedPath': '~/.android/avd · Tự động khoá bảo vệ máy ảo & source code',
+          'app.clean.protected': 'Đã bảo vệ',
+          'app.clean.selectedLabel': 'Tổng dung lượng đã chọn:',
+          'app.clean.hint': 'Xoá an toàn vào Thùng rác hoặc dọn vĩnh viễn theo tuỳ chọn',
+          'app.disk.d0': 'Ứng dụng đã cài đặt · 48 mục',
+          'app.disk.d1': 'Xcode DerivedData & CoreSimulator',
+          'app.disk.d2': 'Thư viện dự án cũ > 90 ngày',
+          'app.disk.d3': 'Tệp cài đặt .dmg & video dung lượng lớn',
+          'app.disk.d4': 'Bộ nhớ đệm ứng dụng có thể dọn an toàn',
+          'app.mb.title': 'Control Center nổi 24pt không viền.',
+          'app.mb.desc': 'Theo dõi tức thì CPU, áp lực RAM, dung lượng SSD trống và tốc độ mạng ngay trên thanh Menu Bar cùng quả cầu Liquid Wave đơn sắc tinh tế chuẩn Apple.',
+          'app.mb.tryBtn': 'Tuỳ biến Menu Bar bên dưới ↓',
+          'app.mb.healthy': 'Mượt mà',
+          'app.mb.free': 'Trống',
+          'app.mb.net': 'Mạng',
+          'app.mb.quickPurge': 'Giải phóng RAM',
+          'app.mb.openApp': 'Mở PureMac',
+          'feat.eyebrow': 'THIẾT KẾ CHO MACOS HIỆN ĐẠI',
+          'feat.title': 'Mọi công cụ tinh chỉnh Mac quan trọng, trong một ứng dụng native duy nhất.',
+          'feat.desc': 'Không Electron nặng nề, không tiến trình chạy ngầm âm thầm. PureMac tận dụng trực tiếp Swift 6, SwiftUI và API hệ thống của macOS 15+.',
+          'b1.title': 'Chăm sóc thông minh & Dọn rác sâu cho Developer',
+          'b1.text': 'Quét sạch bộ nhớ đệm hệ thống, Gradle, React Native (android/build, .cxx), Xcode DerivedData và Simulator runtimes cũ. Tự động khoá bảo vệ Android SDK AVD để không bao giờ mất máy ảo của bạn.',
+          'b1.avdLock': 'Android SDK AVD · Tự khoá an toàn',
+          'b2.title': 'Giải phóng RAM thật (purge)',
+          'b2.text': 'Gọi trực tiếp lệnh purge của macOS xác thực qua Touch ID kết hợp bộ quét Idle Dev Daemon 1 chạm — nói không với thủ thuật cấp phát RAM giả.',
+          'b2.daemon': 'Idle Dev Daemon Sweeper',
+          'b2.oneClick': '1 chạm',
+          'b3.title': 'Phân tích ổ đĩa Sunburst (Disk Lens)',
+          'b3.text': 'Nhìn thấu từng thư mục chiếm dung lượng qua biểu đồ Sunburst trực quan kết hợp bộ lọc tìm tệp lớn & lâu ngày không mở.',
+          'b3.large': 'Tệp dung lượng lớn',
+          'b3.old': 'Lâu không sử dụng',
+          'b4.title': 'Gỡ ứng dụng triệt để không để lại tàn dư',
+          'b4.text': 'Dọn sạch gói .app cùng toàn bộ caches, preferences và LaunchAgents mồ côi rải rác trong ~/Library — đồng thời thông minh giữ nguyên thư mục dùng chung của nhà phát triển.',
+          'b4.remove': 'Gỡ bỏ',
+          'b4.keep': 'Bảo toàn',
+          'b4.shared': 'Shared Vendor',
+          'b5.title': 'Menu Bar Control Center sống động',
+          'b5.text': 'Bảng điều khiển nổi bo góc 24pt không viền cùng quả cầu Liquid Wave đơn sắc chuyển động mượt mà và thanh thông số đa chỉ số tuỳ biến theo sở thích.',
+          'b5.orb': 'Quả cầu Liquid Wave đơn sắc',
+          'b5.panelTag': '24pt Popover',
+          'b6.title': 'An toàn & Riêng tư tuyệt đối',
+          'b6.text': 'Hoạt động 100% offline, không gửi telemetry hay dữ liệu người dùng. Chỉ yêu cầu Touch ID khi chạy purge, và khoá chặt mã nguồn cùng kho .git theo cơ chế toán học.',
+          'b6.offline': '100% Offline',
+          'b6.notel': 'Zero Telemetry',
+          'b6.git': 'Bảo vệ .git',
+          'mb.kicker': 'MENU BAR CONTROL CENTER',
+          'mb.title': 'Một cái liếc mắt — nắm trọn nhịp thở máy Mac.',
+          'mb.desc': 'Quả cầu Liquid Wave đơn sắc tự động gợn sóng và thay đổi mực chất lỏng theo áp lực RAM thực tế. Bật tắt các chỉ số bên dưới để xem trực tiếp thanh Menu Bar phía trên thay đổi.',
+          'mb.toggleHint': 'CHỌN CHỈ SỐ HIỂN THỊ TRÊN MENU BAR:',
+          'mb.pillRam': '% RAM',
+          'mb.pillCpu': 'CPU',
+          'mb.pillDisk': 'Ổ đĩa',
+          'mb.pillNet': 'Mạng',
+          'mb.simHeavy': 'Mô phỏng build Xcode nặng (84% RAM)',
+          'mb.simCalm': 'Purge về trạng thái mượt (39% RAM)',
+          'mb.statusNormal': 'Ổn định',
+          'mb.statusHigh': 'Áp lực cao',
+          'mb.statusOptimal': 'Siêu mượt',
+          'mb.ssdFree': 'SSD Trống',
+          'mb.network': 'Mạng',
+          'mb.quickPurge': 'Giải phóng nhanh',
+          'mb.installNow': 'Cài lên Mac',
+          'mb.clock': 'T3 10:42',
+          'inst.eyebrow': 'CÀI ĐẶT TRONG 30 GIÂY',
+          'inst.title': 'Cài đặt miễn phí & mở Gatekeeper cực nhanh.',
+          'inst.desc': 'PureMac phát hành miễn phí trực tiếp qua GitHub Releases (không dùng chứng chỉ Apple Developer trả phí), nên bạn chỉ cần xác nhận 1 lần duy nhất ở lần mở đầu tiên.',
+          'inst.s1.title': 'Tải tệp .dmg & kéo vào Applications',
+          'inst.s1.desc': 'Tải về bản cài đặt <code class="mono">PureMac-1.0.0-arm64.dmg</code> siêu nhẹ cho máy Mac Apple Silicon (M1/M2/M3/M4), mở tệp và kéo biểu tượng PureMac vào thư mục <strong>Applications</strong>.',
+          'inst.s2.title': 'Xác nhận mở lần đầu (1 lệnh Terminal)',
+          'inst.s2.desc': 'Gỡ cờ quarantine của macOS cho bản phát hành mã nguồn mở miễn phí bằng 1 lệnh duy nhất trong Terminal:',
+          'inst.copy': 'Sao chép',
+          'inst.copied': 'Đã sao chép ✓',
+          'inst.s2.alt': 'Hoặc không dùng Terminal: <strong>Cài đặt hệ thống → Quyền riêng tư &amp; Bảo mật → Vẫn mở</strong>.',
+          'inst.s3.badge': 'STEP 03 · TUỲ CHỌN',
+          'inst.s3.title': 'Cấp quyền Full Disk Access',
+          'inst.s3.desc': 'Bật nhanh <strong>Full Disk Access</strong> ngay trong mục Cài đặt của PureMac để ứng dụng có thể quét &amp; dọn triệt để Thùng rác, tệp đệm hệ thống và bộ nhớ đệm ứng dụng.',
+          'inst.s3.note': '<strong>Hoàn toàn minh bạch:</strong> PureMac không kết nối máy chủ ngoài và luôn hiển thị Dry-Run trước khi xoá bất kỳ tệp nào.',
+          'cta.title': 'Sẵn sàng giải phóng hàng chục GB cho máy Mac?',
+          'cta.sub': 'Tải miễn phí PureMac ngay hôm nay — không quảng cáo, không gói thuê bao, mã nguồn mở minh bạch 100%.',
+          'cta.primary': 'Tải PureMac v1.0.0 (.dmg)',
+          'cta.secondary': 'Xem mã nguồn trên GitHub',
+          'cta.compat': 'macOS 15 Sequoia trở lên · Apple Silicon (M1–M4) · Miễn phí trọn đời',
+          'footer.note': 'MIT License · 100% Native Swift 6 & SwiftUI',
+          'footer.guide': 'Hướng dẫn Gatekeeper'
+        },
+        en: {
+          pageTitle: 'PureMac — Keep your Mac effortlessly fast & clean.',
+          'nav.features': 'Features',
+          'nav.menubar': 'Menu Bar',
+          'nav.install': 'Install',
+          'nav.download': 'Free Download',
+          'hero.badge': 'macOS 15+ · Apple Silicon · Free & Open Source',
+          'hero.title1': 'Keep your Mac',
+          'hero.title2': 'effortlessly fast & clean.',
+          'hero.subtitle': 'Deep system & developer junk cleaning, real macOS <code class="mono">purge</code> RAM optimization, interactive Sunburst Disk Lens, and a live Menu Bar — built 100% native in Swift 6 & SwiftUI.',
+          'hero.ctaPrimary': 'Download PureMac v1.0.0 (.dmg)',
+          'hero.ctaSecondary': 'View on GitHub',
+          'hero.releasePrefix': 'Direct Apple Silicon build ·',
+          'hero.releaseLink': 'Browse all Releases ↗',
+          'trust.swift': 'Swift 6 Native',
+          'trust.nodaemon': 'Zero background daemons',
+          'trust.dryrun': '100% Dry-Run Preview',
+          'trust.git': 'Source Code & .git Protected',
+          'app.tab.overview': 'Overview',
+          'app.tab.ram': 'RAM Cleaner',
+          'app.tab.clean': 'Deep Clean',
+          'app.tab.disk': 'Disk Lens',
+          'app.tab.menubar': 'Menu Bar',
+          'app.ov.status': 'Optimal Health',
+          'app.ov.scanBtn': 'Smart Scan',
+          'app.ov.scanning': 'Scanning Mac...',
+          'app.ov.scanned': 'Scan Complete ✓',
+          'app.ov.junkTitle': 'Reclaimable Junk',
+          'app.ov.dryRunTag': 'Dry-Run',
+          'app.ov.junkSub': 'Xcode DerivedData, Gradle & Caches',
+          'app.ov.ramTitle': 'Unified Memory',
+          'app.ov.pressureLow': 'Low Pressure',
+          'app.ov.ramSub': 'Ready to purge · 3 idle dev daemons',
+          'app.ov.devTitle': 'Developer Caches Detected (Safe to Clean)',
+          'app.ov.gitSafe': '✓ .git Protected',
+          'app.ram.purgeBtn': 'Purge RAM (Real purge)',
+          'app.ram.purging': 'Running purge...',
+          'app.ram.purged': 'Reclaimed 5.4 GB ✓',
+          'app.ram.reset': 'Reset Preview',
+          'app.ram.breakdown': '4-Segment Unified Memory Breakdown',
+          'app.ram.touchId': 'Touch ID · Real purge',
+          'app.ram.daemons': 'Idle Dev Daemon Sweeper',
+          'app.ram.sweepAll': '1-Click Sweep',
+          'app.ram.sweptAll': 'Swept Clean ✓',
+          'app.ram.d1': 'Idle 42 min · Java 17',
+          'app.ram.d2': 'Xcode closed · Idle 18 min',
+          'app.ram.d3': 'Stale React Native session · Idle 1h',
+          'app.clean.title': 'Dry-Run Clean Preview (Click to toggle)',
+          'app.clean.sub': 'Source code directories, .git repos, and Android AVDs are auto-locked',
+          'app.clean.dryrun': '100% Dry-Run · Zero files deleted',
+          'app.clean.sysCaches': 'System & Browser Caches',
+          'app.clean.lockedPath': '~/.android/avd · Auto-locked to protect emulators & source code',
+          'app.clean.protected': 'Protected',
+          'app.clean.selectedLabel': 'Total selected to reclaim:',
+          'app.clean.hint': 'Safely move to Trash or permanently clean on your command',
+          'app.disk.d0': 'Installed applications · 48 items',
+          'app.disk.d1': 'Xcode DerivedData & CoreSimulator',
+          'app.disk.d2': 'Stale project packages > 90 days',
+          'app.disk.d3': 'Large .dmg installers & recordings',
+          'app.disk.d4': 'Application caches safe to reclaim',
+          'app.mb.title': 'Borderless 24pt Floating Control Center.',
+          'app.mb.desc': 'Monitor live CPU, RAM pressure, free SSD space, and network throughput right from your macOS Menu Bar alongside an animated monochrome Liquid Wave Orb.',
+          'app.mb.tryBtn': 'Customize Menu Bar below ↓',
+          'app.mb.healthy': 'Smooth',
+          'app.mb.free': 'Free',
+          'app.mb.net': 'Network',
+          'app.mb.quickPurge': 'Quick Purge',
+          'app.mb.openApp': 'Open PureMac',
+          'feat.eyebrow': 'CRAFTED FOR MODERN MACOS',
+          'feat.title': 'Every essential Mac care tool, in one pure native app.',
+          'feat.desc': 'No bloated Electron runtime, no hidden background agents. PureMac speaks directly to Swift 6, SwiftUI, and native macOS 15+ system APIs.',
+          'b1.title': 'Smart Care & Deep Developer Junk Cleaning',
+          'b1.text': 'Sweep system caches, Gradle, React Native (android/build, .cxx), Xcode DerivedData, and old Simulator runtimes. Android SDK AVDs are auto-locked so your emulators stay untouched.',
+          'b1.avdLock': 'Android SDK AVD · Auto-Locked',
+          'b2.title': 'Real macOS RAM Purge',
+          'b2.text': 'Runs genuine macOS purge authenticated with Touch ID plus a 1-click Idle Dev Daemon sweeper — zero fake RAM-allocation tricks.',
+          'b2.daemon': 'Idle Dev Daemon Sweeper',
+          'b2.oneClick': '1-Click',
+          'b3.title': 'Sunburst Disk Lens Analyzer',
+          'b3.text': 'Visualize storage hotspots instantaneously with an interactive Sunburst breakdown and a Large & Old file radar.',
+          'b3.large': 'Large Files Radar',
+          'b3.old': 'Unused Files',
+          'b4.title': 'Complete App Uninstaller',
+          'b4.text': 'Removes the .app bundle alongside orphaned caches, preferences, and LaunchAgents across ~/Library while intelligently protecting shared vendor folders.',
+          'b4.remove': 'Remove',
+          'b4.keep': 'Protect',
+          'b4.shared': 'Shared Vendor',
+          'b5.title': 'Live Menu Bar Control Center',
+          'b5.text': 'Borderless 24pt floating Liquid Glass popover paired with a live animated monochrome Liquid Wave Orb and customizable multi-metric telemetry.',
+          'b5.orb': 'Monochrome Liquid Wave Orb',
+          'b5.panelTag': '24pt Popover',
+          'b6.title': 'Absolute Safety & Privacy',
+          'b6.text': '100% offline with zero telemetry. Touch ID confirmation only when invoking purge, with source code and .git repositories mathematically protected.',
+          'b6.offline': '100% Offline',
+          'b6.notel': 'Zero Telemetry',
+          'b6.git': '.git Protected',
+          'mb.kicker': 'MENU BAR CONTROL CENTER',
+          'mb.title': 'One glance — know your Mac’s pulse.',
+          'mb.desc': 'The monochrome Liquid Wave Orb dynamically shifts its fill level and wave cadence with live RAM pressure. Toggle metrics below to preview how PureMac looks on your Menu Bar.',
+          'mb.toggleHint': 'CUSTOMIZE MENU BAR TELEMETRY:',
+          'mb.pillRam': '% RAM',
+          'mb.pillCpu': 'CPU',
+          'mb.pillDisk': 'Disk',
+          'mb.pillNet': 'Network',
+          'mb.simHeavy': 'Simulate Heavy Xcode Build (84% RAM)',
+          'mb.simCalm': 'Purge to Calm State (39% RAM)',
+          'mb.statusNormal': 'Balanced',
+          'mb.statusHigh': 'High Load',
+          'mb.statusOptimal': 'Ultra Smooth',
+          'mb.ssdFree': 'SSD Free',
+          'mb.network': 'Network',
+          'mb.quickPurge': 'Quick Purge',
+          'mb.installNow': 'Install on Mac',
+          'mb.clock': 'Tue 10:42',
+          'inst.eyebrow': '30-SECOND SETUP',
+          'inst.title': 'Free install & 1-step Gatekeeper approval.',
+          'inst.desc': 'PureMac is distributed 100% free via GitHub Releases (ad-hoc signed without a paid Apple Developer ID), so macOS only asks you to approve the very first launch.',
+          'inst.s1.title': 'Download .dmg & drag to Applications',
+          'inst.s1.desc': 'Download the lightweight <code class="mono">PureMac-1.0.0-arm64.dmg</code> build for Apple Silicon (M1–M4), mount it, and drag PureMac into your <strong>Applications</strong> folder.',
+          'inst.s2.title': 'Approve first launch (1 Terminal command)',
+          'inst.s2.desc': 'Clear the macOS quarantine attribute for this free open-source release with a single Terminal command:',
+          'inst.copy': 'Copy',
+          'inst.copied': 'Copied ✓',
+          'inst.s2.alt': 'Or without Terminal: <strong>System Settings → Privacy &amp; Security → Open Anyway</strong>.',
+          'inst.s3.badge': 'STEP 03 · OPTIONAL',
+          'inst.s3.title': 'Optional Full Disk Access',
+          'inst.s3.desc': 'Enable <strong>Full Disk Access</strong> right inside PureMac Settings to unlock complete Trash, Time Machine snapshot, and protected system cache cleaning.',
+          'inst.s3.note': '<strong>Full transparency:</strong> PureMac never phones home and always runs a read-only Dry-Run before deleting a single file.',
+          'cta.title': 'Ready to reclaim tens of gigabytes on your Mac?',
+          'cta.sub': 'Download PureMac free today — no subscriptions, no ads, 100% transparent open-source Swift.',
+          'cta.primary': 'Download PureMac v1.0.0 (.dmg)',
+          'cta.secondary': 'View Source on GitHub',
+          'cta.compat': 'macOS 15 Sequoia or later · Apple Silicon (M1–M4) · Free forever',
+          'footer.note': 'MIT License · 100% Native Swift 6 & SwiftUI',
+          'footer.guide': 'Gatekeeper Guide'
+        }
+      };
+
+      let currentLang = 'vi';
+      let ramPurged = false;
+      let spotlightLoadState = 'normal'; // normal | heavy | calm
+
+      function t(key) {
+        return (i18n[currentLang] && i18n[currentLang][key]) || key;
+      }
+
+      function applyLanguage(lang) {
+        currentLang = lang === 'en' ? 'en' : 'vi';
+        document.documentElement.lang = currentLang;
+        document.title = t('pageTitle');
+
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          const val = t(key);
+          if (val.includes('<')) {
+            el.innerHTML = val;
+          } else {
+            el.textContent = val;
+          }
+        });
+
+        document.getElementById('langVi').setAttribute('aria-pressed', String(currentLang === 'vi'));
+        document.getElementById('langEn').setAttribute('aria-pressed', String(currentLang === 'en'));
+
+        // Sync dynamic button labels
+        if (ramPurged) {
+          document.getElementById('purgeBtnLabel').textContent = t('app.ram.reset');
+        }
+        updateSpotlightBadgeText();
+      }
+
+      document.getElementById('langVi').addEventListener('click', () => applyLanguage('vi'));
+      document.getElementById('langEn').addEventListener('click', () => applyLanguage('en'));
+
+      /* =======================================================================
+         2. LIGHT / DARK THEME TOGGLE (Default: Light #EEF2F7)
+         ======================================================================= */
+      const themeToggleBtn = document.getElementById('themeToggle');
+      const iconMoon = document.getElementById('iconMoon');
+      const iconSun = document.getElementById('iconSun');
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+
+      function setTheme(theme) {
+        const next = theme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', next);
+        iconMoon.style.display = next === 'light' ? 'block' : 'none';
+        iconSun.style.display = next === 'dark' ? 'block' : 'none';
+        if (metaTheme) metaTheme.setAttribute('content', next === 'dark' ? '#0B0F17' : '#EEF2F7');
+      }
+
+      themeToggleBtn.addEventListener('click', () => {
+        const cur = document.documentElement.getAttribute('data-theme');
+        setTheme(cur === 'dark' ? 'light' : 'dark');
+      });
+
+      /* =======================================================================
+         3. INTERACTIVE HERO MACOS APP SHOWCASE TABS
+         ======================================================================= */
+      const tabButtons = document.querySelectorAll('.app-tab-btn');
+      const tabPanels = document.querySelectorAll('.app-panel');
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+          tabButtons.forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+          tabPanels.forEach((p) => p.classList.toggle('active', p.id === 'panel-' + target));
+        });
+      });
+
+      // Overview Smart Scan interactive simulation
+      const btnSmartScan = document.getElementById('btnSmartScan');
+      const smartScanLabel = document.getElementById('smartScanLabel');
+      const healthScoreNum = document.getElementById('healthScoreNum');
+      const ovReclaimVal = document.getElementById('ovReclaimVal');
+      let scanBusy = false;
+
+      btnSmartScan.addEventListener('click', () => {
+        if (scanBusy) return;
+        scanBusy = true;
+        smartScanLabel.textContent = t('app.ov.scanning');
+        let tick = 0;
+        const scanTimer = setInterval(() => {
+          tick++;
+          const gb = (12.1 + Math.sin(tick * 0.7) * 4.5 + tick * 0.45).toFixed(1);
+          ovReclaimVal.textContent = gb + ' GB';
+          if (tick >= 12) {
+            clearInterval(scanTimer);
+            ovReclaimVal.textContent = '19.8 GB';
+            healthScoreNum.textContent = '98%';
+            smartScanLabel.textContent = t('app.ov.scanned');
+            setTimeout(() => {
+              smartScanLabel.textContent = t('app.ov.scanBtn');
+              scanBusy = false;
+            }, 1800);
+          }
+        }, 90);
+      });
+
+      // RAM Cleaner interactive Purge & Daemon Sweeper
+      const btnPurgeRam = document.getElementById('btnPurgeRam');
+      const purgeBtnLabel = document.getElementById('purgeBtnLabel');
+      const btnSweepDaemons = document.getElementById('btnSweepDaemons');
+      let ramTargetFill = 0.61;
+      let ramCurrentFill = 0.61;
+
+      function applyRamState(purged) {
+        ramPurged = purged;
+        if (purged) {
+          ramTargetFill = 0.38;
+          document.getElementById('ramPctNum').textContent = '38%';
+          document.getElementById('ramUsedCaption').textContent = '9.2 / 24 GB';
+          document.getElementById('segApp').style.width = '22%';
+          document.getElementById('segWired').style.width = '11%';
+          document.getElementById('segComp').style.width = '5%';
+          document.getElementById('segFree').style.width = '62%';
+          document.getElementById('legApp').textContent = '5.3 GB';
+          document.getElementById('legWired').textContent = '2.7 GB';
+          document.getElementById('legComp').textContent = '1.2 GB';
+          document.getElementById('legFree').textContent = '14.8 GB';
+          purgeBtnLabel.textContent = t('app.ram.reset');
+        } else {
+          ramTargetFill = 0.61;
+          document.getElementById('ramPctNum').textContent = '61%';
+          document.getElementById('ramUsedCaption').textContent = '14.6 / 24 GB';
+          document.getElementById('segApp').style.width = '34%';
+          document.getElementById('segWired').style.width = '15%';
+          document.getElementById('segComp').style.width = '12%';
+          document.getElementById('segFree').style.width = '39%';
+          document.getElementById('legApp').textContent = '8.1 GB';
+          document.getElementById('legWired').textContent = '3.6 GB';
+          document.getElementById('legComp').textContent = '2.9 GB';
+          document.getElementById('legFree').textContent = '9.4 GB';
+          purgeBtnLabel.textContent = t('app.ram.purgeBtn');
+          document.querySelectorAll('#daemonList .daemon-row').forEach((r) => r.classList.remove('swept'));
+          btnSweepDaemons.textContent = t('app.ram.sweepAll');
+        }
+      }
+
+      btnPurgeRam.addEventListener('click', () => {
+        if (!ramPurged) {
+          purgeBtnLabel.textContent = t('app.ram.purging');
+          setTimeout(() => applyRamState(true), 420);
+        } else {
+          applyRamState(false);
+        }
+      });
+
+      btnSweepDaemons.addEventListener('click', () => {
+        const rows = document.querySelectorAll('#daemonList .daemon-row');
+        const allSwept = Array.from(rows).every((r) => r.classList.contains('swept'));
+        rows.forEach((r) => r.classList.toggle('swept', !allSwept));
+        btnSweepDaemons.textContent = allSwept ? t('app.ram.sweepAll') : t('app.ram.sweptAll');
+        if (!allSwept && !ramPurged) {
+          ramTargetFill = 0.49;
+          document.getElementById('ramPctNum').textContent = '49%';
+          document.getElementById('ramUsedCaption').textContent = '11.8 / 24 GB';
+        }
+      });
+
+      // Deep Clean interactive checkboxes
+      const cleanCards = document.querySelectorAll('.clean-card:not(.locked)');
+      const cleanTotalSize = document.getElementById('cleanTotalSize');
+      const checkSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+
+      function recalcCleanTotal() {
+        let sum = 0;
+        cleanCards.forEach((c) => {
+          if (c.classList.contains('checked')) {
+            sum += parseFloat(c.getAttribute('data-size') || '0');
+          }
+        });
+        cleanTotalSize.textContent = sum.toFixed(2) + ' GB';
+      }
+
+      function toggleCleanCard(card) {
+        const checked = card.classList.toggle('checked');
+        card.setAttribute('aria-checked', String(checked));
+        card.querySelector('.check-circle').innerHTML = checked ? checkSvg : '';
+        recalcCleanTotal();
+      }
+
+      cleanCards.forEach((card) => {
+        card.addEventListener('click', () => toggleCleanCard(card));
+        card.addEventListener('keydown', (e) => {
+          if (e.key === ' ' || e.key === 'Enter') {
+            e.preventDefault();
+            toggleCleanCard(card);
+          }
+        });
+      });
+
+      // Disk Lens interactive Sunburst highlighting
+      const diskRows = document.querySelectorAll('#diskList .disk-row');
+      const sunSegs = document.querySelectorAll('.sun-seg');
+      const sunSize = document.getElementById('sunSize');
+      const sunLabel = document.getElementById('sunLabel');
+
+      function focusDisk(idx) {
+        diskRows.forEach((row) => {
+          const match = row.getAttribute('data-disk') === String(idx);
+          row.classList.toggle('active', match);
+          if (match) {
+            sunSize.textContent = row.getAttribute('data-gb');
+            sunLabel.textContent = row.getAttribute('data-name');
+          }
+        });
+        sunSegs.forEach((seg) => {
+          seg.classList.toggle('active', seg.getAttribute('data-disk') === String(idx));
+        });
+      }
+
+      diskRows.forEach((row) => {
+        const idx = row.getAttribute('data-disk');
+        row.addEventListener('mouseenter', () => focusDisk(idx));
+        row.addEventListener('click', () => focusDisk(idx));
+      });
+      sunSegs.forEach((seg) => {
+        const idx = seg.getAttribute('data-disk');
+        seg.addEventListener('mouseenter', () => focusDisk(idx));
+        seg.addEventListener('click', () => focusDisk(idx));
+      });
+
+      /* =======================================================================
+         4. INTERACTIVE MENU BAR SPOTLIGHT (Multi-Metric Toggles + Load Sim)
+         ======================================================================= */
+      const metricSegMap = {
+        ram: document.getElementById('mbSegRam'),
+        cpu: document.getElementById('mbSegCpu'),
+        disk: document.getElementById('mbSegDisk'),
+        net: document.getElementById('mbSegNet')
+      };
+
+      document.querySelectorAll('.metric-pill-toggle').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-metric');
+          const pressed = btn.getAttribute('aria-pressed') === 'true';
+          const next = !pressed;
+          btn.setAttribute('aria-pressed', String(next));
+          if (metricSegMap[key]) {
+            metricSegMap[key].classList.toggle('hidden', !next);
+          }
+        });
+      });
+
+      let spotlightOrbTarget = 0.62;
+      let spotlightOrbLevel = 0.62;
+
+      function updateSpotlightBadgeText() {
+        const badge = document.getElementById('ccPressureBadge');
+        if (spotlightLoadState === 'heavy') {
+          badge.textContent = t('mb.statusHigh');
+          badge.style.background = 'rgba(245, 158, 11, 0.22)';
+          badge.style.color = '#FBBF24';
+          badge.style.borderColor = 'rgba(251, 191, 36, 0.35)';
+        } else if (spotlightLoadState === 'calm') {
+          badge.textContent = t('mb.statusOptimal');
+          badge.style.background = 'rgba(16, 185, 129, 0.20)';
+          badge.style.color = '#34D399';
+          badge.style.borderColor = 'rgba(52, 211, 153, 0.35)';
+        } else {
+          badge.textContent = t('mb.statusNormal');
+          badge.style.background = 'rgba(16, 185, 129, 0.18)';
+          badge.style.color = '#34D399';
+          badge.style.borderColor = 'rgba(52, 211, 153, 0.30)';
+        }
+      }
+
+      function setSpotlightLoad(mode) {
+        spotlightLoadState = mode;
+        if (mode === 'heavy') {
+          spotlightOrbTarget = 0.84;
+          document.getElementById('mbRamVal').textContent = '84%';
+          document.getElementById('mbCpuVal').textContent = '76%';
+          document.getElementById('ccRamPct').textContent = '84%';
+          document.getElementById('ccRamGb').textContent = '20.2 GB';
+          document.getElementById('ccRamBar').style.width = '84%';
+          document.getElementById('ccRamBar').style.background = 'linear-gradient(90deg, #F59E0B, #F43F5E)';
+          document.getElementById('ccCpuPct').textContent = '76%';
+          document.getElementById('ccCpuBar').style.width = '76%';
+          document.getElementById('ccNetVal').textContent = '↓ 18.4 MB/s';
+          document.getElementById('mbNetVal').textContent = '↓18.4M';
+        } else if (mode === 'calm') {
+          spotlightOrbTarget = 0.39;
+          document.getElementById('mbRamVal').textContent = '39%';
+          document.getElementById('mbCpuVal').textContent = '9%';
+          document.getElementById('ccRamPct').textContent = '39%';
+          document.getElementById('ccRamGb').textContent = '9.4 GB';
+          document.getElementById('ccRamBar').style.width = '39%';
+          document.getElementById('ccRamBar').style.background = 'var(--brand-grad)';
+          document.getElementById('ccCpuPct').textContent = '9%';
+          document.getElementById('ccCpuBar').style.width = '9%';
+          document.getElementById('ccNetVal').textContent = '↓ 1.2 MB/s';
+          document.getElementById('mbNetVal').textContent = '↓1.2M';
+        }
+        updateSpotlightBadgeText();
+      }
+
+      document.getElementById('btnSimHeavy').addEventListener('click', () => setSpotlightLoad('heavy'));
+      document.getElementById('btnSimCalm').addEventListener('click', () => setSpotlightLoad('calm'));
+      document.getElementById('ccQuickPurge').addEventListener('click', () => setSpotlightLoad('calm'));
+
+      /* =======================================================================
+         5. 1-CLICK COPY BUTTON FOR GATEKEEPER COMMAND
+         ======================================================================= */
+      const copyCmdBtn = document.getElementById('copyCmdBtn');
+      const copyBtnText = document.getElementById('copyBtnText');
+      const EXACT_CMD = 'xattr -cr /Applications/PureMac.app';
+      let copyResetTimer = null;
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      copyCmdBtn.addEventListener('click', () => {
+        const onSuccess = () => {
+          copyCmdBtn.classList.add('copied');
+          copyBtnText.textContent = t('inst.copied');
+          clearTimeout(copyResetTimer);
+          copyResetTimer = setTimeout(() => {
+            copyCmdBtn.classList.remove('copied');
+            copyBtnText.textContent = t('inst.copy');
+          }, 2200);
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(EXACT_CMD).then(onSuccess).catch(() => {
+            fallbackCopy(EXACT_CMD);
+            onSuccess();
+          });
+        } else {
+          fallbackCopy(EXACT_CMD);
+          onSuccess();
+        }
+      });
+
+      /* =======================================================================
+         6. HIGH-CRAFT 60FPS CANVAS VISUALS (Respects prefers-reduced-motion)
+            - Overview 3D Orbital Crystal Sphere (Sapphire -> Sky -> Aqua)
+            - RAM Cleaner 3D Liquid Wave Sphere
+            - Monochrome Animated Menu Bar Liquid Wave Orbs
+         ======================================================================= */
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const orbitalCanvas = document.getElementById('orbitalCanvas');
+      const orbitalCtx = orbitalCanvas.getContext('2d');
+      const ramCanvas = document.getElementById('ramWaveCanvas');
+      const ramCtx = ramCanvas.getContext('2d');
+      const spotOrbCanvas = document.getElementById('spotlightMonoOrb');
+      const spotOrbCtx = spotOrbCanvas.getContext('2d');
+      const heroOrbCanvas = document.getElementById('heroMiniOrb');
+      const heroOrbCtx = heroOrbCanvas.getContext('2d');
+
+      function drawOrbitalSphere(time) {
+        const w = orbitalCanvas.width;
+        const h = orbitalCanvas.height;
+        const cx = w / 2;
+        const cy = h / 2;
+        orbitalCtx.clearRect(0, 0, w, h);
+
+        // Ambient glow behind crystal sphere
+        const glow = orbitalCtx.createRadialGradient(cx, cy, 40, cx, cy, 200);
+        glow.addColorStop(0, 'rgba(10, 166, 255, 0.32)');
+        glow.addColorStop(0.55, 'rgba(20, 212, 194, 0.14)');
+        glow.addColorStop(1, 'rgba(0, 112, 255, 0)');
+        orbitalCtx.fillStyle = glow;
+        orbitalCtx.beginPath();
+        orbitalCtx.arc(cx, cy, 200, 0, Math.PI * 2);
+        orbitalCtx.fill();
+
+        // Outer rotating tilted orbital glass rings (true 3D back/front occlusion)
+        const rings = [
+          { rx: 184, ry: 74, rot: 0.42 + time * 0.25, color: '#0AA6FF', angle: time * 1.15 },
+          { rx: 174, ry: 68, rot: -0.68 - time * 0.18, color: '#14D4C2', angle: time * 1.15 + 2.4 }
+        ];
+
+        function drawRingHalf(r, isFront) {
+          orbitalCtx.save();
+          orbitalCtx.translate(cx, cy);
+          orbitalCtx.rotate(r.rot);
+          orbitalCtx.strokeStyle = r.color;
+          orbitalCtx.globalAlpha = isFront ? 0.66 : 0.25;
+          orbitalCtx.lineWidth = isFront ? 3.5 : 2.5;
+          orbitalCtx.beginPath();
+          orbitalCtx.ellipse(0, 0, r.rx, r.ry, 0, isFront ? 0 : Math.PI, isFront ? Math.PI : Math.PI * 2);
+          orbitalCtx.stroke();
+
+          // Orbiting luminous satellite droplet occluded properly behind/in front of sphere
+          const sinA = Math.sin(r.angle);
+          if ((isFront && sinA >= 0) || (!isFront && sinA < 0)) {
+            const sx = Math.cos(r.angle) * r.rx;
+            const sy = sinA * r.ry;
+            if (isFront) {
+              orbitalCtx.globalAlpha = 0.35;
+              orbitalCtx.fillStyle = r.color;
+              orbitalCtx.beginPath();
+              orbitalCtx.arc(sx, sy, 10, 0, Math.PI * 2);
+              orbitalCtx.fill();
+            }
+            orbitalCtx.globalAlpha = isFront ? 0.98 : 0.45;
+            orbitalCtx.fillStyle = '#FFFFFF';
+            orbitalCtx.beginPath();
+            orbitalCtx.arc(sx, sy, isFront ? 5.5 : 4.2, 0, Math.PI * 2);
+            orbitalCtx.fill();
+          }
+          orbitalCtx.restore();
+        }
+
+        // 1) Draw BACK half of orbital rings behind the crystal sphere
+        rings.forEach((r) => drawRingHalf(r, false));
+
+        // 2) Core 3D Sapphire -> Sky -> Pure Aqua Sphere
+        const rCore = 132;
+        const grad = orbitalCtx.createLinearGradient(cx - rCore, cy - rCore, cx + rCore, cy + rCore);
+        grad.addColorStop(0, '#0068F5');
+        grad.addColorStop(0.48, '#0AA6FF');
+        grad.addColorStop(1, '#14D4C2');
+        orbitalCtx.fillStyle = grad;
+        orbitalCtx.beginPath();
+        orbitalCtx.arc(cx, cy, rCore, 0, Math.PI * 2);
+        orbitalCtx.fill();
+
+        // Internal luminous glass ribbon inside sphere
+        orbitalCtx.save();
+        orbitalCtx.beginPath();
+        orbitalCtx.arc(cx, cy, rCore - 2, 0, Math.PI * 2);
+        orbitalCtx.clip();
+
+        const waveOffset = Math.sin(time * 1.1) * 14;
+        const innerGlow = orbitalCtx.createRadialGradient(
+          cx - 34 + waveOffset,
+          cy - 44,
+          14,
+          cx,
+          cy,
+          rCore * 1.1
+        );
+        innerGlow.addColorStop(0, 'rgba(255, 255, 255, 0.52)');
+        innerGlow.addColorStop(0.42, 'rgba(255, 255, 255, 0.12)');
+        innerGlow.addColorStop(1, 'rgba(0, 42, 128, 0.22)');
+        orbitalCtx.fillStyle = innerGlow;
+        orbitalCtx.fillRect(cx - rCore, cy - rCore, rCore * 2, rCore * 2);
+
+        // Specular top crescent
+        orbitalCtx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        orbitalCtx.lineWidth = 4;
+        orbitalCtx.beginPath();
+        orbitalCtx.arc(cx, cy, rCore - 5, Math.PI * 1.12, Math.PI * 1.88);
+        orbitalCtx.stroke();
+        orbitalCtx.restore();
+
+        // 3) Draw FRONT half of orbital rings sweeping in front of the crystal sphere
+        rings.forEach((r) => drawRingHalf(r, true));
+      }
+
+      function drawLiquidSphere(ctx, w, h, fillLevel, time, monochrome) {
+        const cx = w / 2;
+        const cy = h / 2;
+        const radius = w * 0.44;
+        ctx.clearRect(0, 0, w, h);
+
+        // Outer glass ring
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = monochrome
+          ? 'rgba(255, 255, 255, 0.12)'
+          : (document.documentElement.getAttribute('data-theme') === 'dark'
+              ? 'rgba(255, 255, 255, 0.06)'
+              : 'rgba(0, 112, 255, 0.06)');
+        ctx.fill();
+        ctx.clip();
+
+        // Two layered sine liquid waves
+        const surfaceY = cy + radius - fillLevel * (radius * 2);
+        const amp1 = monochrome ? 2.1 : 10;
+        const amp2 = monochrome ? 1.5 : 7;
+
+        // Back wave
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        for (let x = 0; x <= w; x += monochrome ? 2 : 6) {
+          const y = surfaceY + Math.sin((x / w) * Math.PI * 2.4 - time * 2.2) * amp2;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fillStyle = monochrome ? 'rgba(255, 255, 255, 0.45)' : 'rgba(20, 212, 194, 0.48)';
+        ctx.fill();
+
+        // Front wave
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        for (let x = 0; x <= w; x += monochrome ? 2 : 6) {
+          const y = surfaceY + Math.sin((x / w) * Math.PI * 2.1 + time * 2.7) * amp1;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        if (monochrome) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+        } else {
+          const lg = ctx.createLinearGradient(0, surfaceY - 12, w, h);
+          lg.addColorStop(0, '#0AA6FF');
+          lg.addColorStop(0.55, '#0070FF');
+          lg.addColorStop(1, '#14D4C2');
+          ctx.fillStyle = lg;
+        }
+        ctx.fill();
+        ctx.restore();
+
+        // Crisp border & specular highlight
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.strokeStyle = monochrome ? 'rgba(255, 255, 255, 0.88)' : 'rgba(0, 112, 255, 0.34)';
+        ctx.lineWidth = monochrome ? 2.4 : 4;
+        ctx.stroke();
+
+        if (!monochrome) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius - 6, Math.PI * 1.15, Math.PI * 1.78);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+          ctx.lineWidth = 4;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
+      }
+
+      let startTs = null;
+      function animate(ts) {
+        if (!startTs) startTs = ts;
+        const elapsed = (ts - startTs) * 0.001;
+
+        ramCurrentFill += (ramTargetFill - ramCurrentFill) * 0.08;
+        spotlightOrbLevel += (spotlightOrbTarget - spotlightOrbLevel) * 0.08;
+
+        drawOrbitalSphere(elapsed);
+        drawLiquidSphere(ramCtx, ramCanvas.width, ramCanvas.height, ramCurrentFill, elapsed, false);
+        drawLiquidSphere(spotOrbCtx, spotOrbCanvas.width, spotOrbCanvas.height, spotlightOrbLevel, elapsed * 1.15, true);
+        drawLiquidSphere(heroOrbCtx, heroOrbCanvas.width, heroOrbCanvas.height, 0.61, elapsed * 1.15, true);
+
+        if (!reducedMotion) {
+          requestAnimationFrame(animate);
+        }
+      }
+
+      if (reducedMotion) {
+        drawOrbitalSphere(0.5);
+        drawLiquidSphere(ramCtx, ramCanvas.width, ramCanvas.height, ramCurrentFill, 0.5, false);
+        drawLiquidSphere(spotOrbCtx, spotOrbCanvas.width, spotOrbCanvas.height, spotlightOrbLevel, 0.5, true);
+        drawLiquidSphere(heroOrbCtx, heroOrbCanvas.width, heroOrbCanvas.height, 0.61, 0.5, true);
+      } else {
+        requestAnimationFrame(animate);
+      }
+
+      /* =======================================================================
+         7. BULLETPROOF SCROLL-TRIGGERED REVEAL OBSERVER
+         ======================================================================= */
+      const revealEls = Array.from(document.querySelectorAll('.reveal'));
+
+      function revealVisibleInViewport() {
+        const vh = window.innerHeight || document.documentElement.clientHeight;
+        const nearBottom = window.scrollY + vh >= document.documentElement.scrollHeight - 140;
+        revealEls.forEach((el) => {
+          if (el.classList.contains('visible')) return;
+          const rect = el.getBoundingClientRect();
+          if (nearBottom || rect.top <= vh + 140) {
+            el.classList.add('visible');
+          }
+        });
+      }
+
+      if ('IntersectionObserver' in window && !reducedMotion) {
+        const io = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('visible');
+                io.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.01, rootMargin: '120px 0px 120px 0px' }
+        );
+        revealEls.forEach((el) => io.observe(el));
+        window.addEventListener('scroll', revealVisibleInViewport, { passive: true });
+        window.addEventListener('resize', revealVisibleInViewport, { passive: true });
+        window.addEventListener('hashchange', () => setTimeout(revealVisibleInViewport, 80));
+        revealVisibleInViewport();
+        setTimeout(revealVisibleInViewport, 600);
+      } else {
+        revealEls.forEach((el) => el.classList.add('visible'));
+      }
+    })();
+  </script>
+</body>
+</html>

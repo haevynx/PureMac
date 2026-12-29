@@ -1,0 +1,70 @@
+name: Release PureMac
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g. 1.0.0)'
+        required: true
+        default: '1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve release version
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="${{ github.event.inputs.version }}"
+            TAG="v${VERSION#v}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            VERSION="${TAG#v}"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Run unit tests
+        run: swift test
+
+      - name: Build PureMac.app and DMG installer
+        run: |
+          chmod +x scripts/build-app.sh scripts/build-dmg.sh
+          ./scripts/build-dmg.sh "${{ steps.meta.outputs.version }}"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: PureMac ${{ steps.meta.outputs.tag }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          body: |
+            ## PureMac ${{ steps.meta.outputs.tag }} for macOS (Apple Silicon)
+
+            Native Swift 6 + SwiftUI Mac cleaner, real RAM optimizer, disk analyzer, app uninstaller, and live Menu Bar companion.
+
+            ### Installation (Free Unsigned / Ad-hoc Build)
+            1. Download **`PureMac-${{ steps.meta.outputs.version }}-arm64.dmg`** below and open it.
+            2. Drag **PureMac** into **Applications**.
+            3. On first launch, macOS Gatekeeper may ask to confirm an unverified developer:
+               - Open **System Settings → Privacy & Security** and click **Open Anyway**, **or**
+               - Run once in Terminal:
+                 ```bash
+                 xattr -cr /Applications/PureMac.app
+                 ```
+            4. Optional: grant **Full Disk Access** in *PureMac → Settings* for complete Trash & system cache cleaning.
+          files: |
+            dist/PureMac-${{ steps.meta.outputs.version }}-arm64.dmg
+            dist/SHA256SUMS.txt
