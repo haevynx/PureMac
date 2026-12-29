@@ -153,7 +153,7 @@ public struct DeepCleanView: View {
     private var emptyState: some View {
         VStack(spacing: 16) {
             Spacer()
-            Cleaning3DAnimationView(mode: .idle, size: 176, centerIcon: .broom)
+            Cleaning3DAnimationView(mode: .idle, size: 184)
             Text(appState.l10n.language == .vietnamese ? "Bấm 'Quét rác sâu' để phân tích máy" : "Click 'Scan Deep Junk' to inspect reclaimable space")
                 .font(.system(size: 18, weight: .bold, design: .rounded))
             Text(appState.l10n.t("clean.dry_run_note"))

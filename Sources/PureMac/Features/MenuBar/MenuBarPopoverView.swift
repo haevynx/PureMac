@@ -114,7 +114,7 @@ public struct MenuBarPopoverView: View {
                     Task { await appState.runSmartScan() }
                 } label: {
                     HStack(spacing: 5) {
-                        SolarIconView(.starsMinimalistic, size: 14, color: PureMacTheme.logoBlue)
+                        SolarIconView(.search, size: 13, color: PureMacTheme.logoBlue)
                         Text(appState.l10n.t("menu.quick_scan"))
                     }
                 }

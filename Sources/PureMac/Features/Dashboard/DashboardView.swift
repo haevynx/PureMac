@@ -51,12 +51,11 @@ public struct DashboardView: View {
         }()
 
         return VStack(spacing: 16) {
-            // Pure sculptural 3D Liquid Crystal Orb (clean iconic emblem inside — numbers live cleanly below!)
+            // Pure sculptural 3D Liquid Crystal Sphere (uninterrupted 3D glass — zero ugly icons inside!)
             Cleaning3DAnimationView(
                 mode: stageMode,
                 progress: diskPct,
-                size: 204,
-                centerIcon: stageMode == .ready ? .rocket : .starsMinimalistic
+                size: 212
             )
 
             // State-aware Apple Typography Hierarchy
@@ -168,7 +167,7 @@ public struct DashboardView: View {
                             if appState.isSmartScanning {
                                 WhiteSpinnerView(size: 15)
                             } else {
-                                SolarIconView(.starsMinimalistic, size: 16, color: .white)
+                                SolarIconView(.search, size: 15, color: .white)
                             }
                             Text(appState.isSmartScanning ? appState.l10n.t("dash.scanning") : appState.l10n.t("dash.scan"))
                         }

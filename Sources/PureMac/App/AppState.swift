@@ -28,7 +28,7 @@ public enum SidebarSection: String, CaseIterable, Identifiable, Sendable {
 
     public var icon: SolarIconName {
         switch self {
-        case .dashboard: return .starsMinimalistic
+        case .dashboard: return .widget5
         case .ramBooster: return .boltCircle
         case .deepClean: return .broom
         case .diskLens: return .pieChart
