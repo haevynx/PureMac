@@ -116,8 +116,8 @@ public struct RamMemory3DCoreView: View {
                         backWave,
                         with: .linearGradient(
                             Gradient(colors: [
-                                (isPurging ? PureMacTheme.emerald : PureMacTheme.logoAqua).opacity(0.62),
-                                PureMacTheme.logoBlue.opacity(0.82)
+                                PureMacTheme.logoAqua.opacity(isPurging ? 0.72 : 0.62),
+                                PureMacTheme.logoBlue.opacity(0.84)
                             ]),
                             startPoint: CGPoint(x: w * 0.5, y: max(0, waterY - ampBack)),
                             endPoint: CGPoint(x: w * 0.5, y: h)
@@ -148,10 +148,12 @@ public struct RamMemory3DCoreView: View {
                     ctx.fill(
                         frontWave,
                         with: .linearGradient(
-                            Gradient(colors: isPurging
-                                ? [PureMacTheme.logoAqua, PureMacTheme.emerald, PureMacTheme.logoBlue]
-                                : [PureMacTheme.logoAqua, PureMacTheme.logoSky, PureMacTheme.logoBlue, Color(red: 0.02, green: 0.28, blue: 0.82)]
-                            ),
+                            Gradient(colors: [
+                                PureMacTheme.logoAqua,
+                                PureMacTheme.logoSky,
+                                PureMacTheme.logoBlue,
+                                Color(red: 0.02, green: 0.28, blue: 0.82)
+                            ]),
                             startPoint: CGPoint(x: w * 0.25, y: max(0, waterY - ampFront)),
                             endPoint: CGPoint(x: w * 0.75, y: h)
                         )
@@ -239,39 +241,27 @@ public struct RamMemory3DCoreView: View {
                         lineWidth: 1.5
                     )
 
-                // 3g. Razor-sharp centered telemetry readout (ZERO particles obstructing the digits!)
-                if isPurging {
-                    VStack(spacing: 3) {
-                        SolarIconView(activeIcon, size: orbSize * 0.28, color: .white)
-                            .scaleEffect(1.0 + 0.08 * sin(t * 7.5))
-                        Text(String(format: "%.0f%%", usedPercentage))
-                            .font(.system(size: orbSize * 0.15, weight: .bold, design: .rounded))
-                            .foregroundStyle(Color.white.opacity(0.95))
-                            .monospacedDigit()
-                    }
-                    .shadow(color: Color(red: 0.0, green: 0.16, blue: 0.42).opacity(0.35), radius: 5, y: 1)
-                } else {
-                    VStack(spacing: 1) {
-                        Text(String(format: "%.0f%%", usedPercentage))
-                            .font(.system(size: orbSize * 0.26, weight: .bold, design: .rounded))
-                            .foregroundStyle(textOverLiquid ? Color.white : Color.primary)
-                            .monospacedDigit()
-                            .contentTransition(.numericText())
-                            .lineLimit(1)
-                        Text(centerSubtitle)
-                            .font(.system(size: max(10, orbSize * 0.105), weight: .semibold, design: .rounded))
-                            .foregroundStyle(textOverLiquid ? Color.white.opacity(0.90) : Color.secondary)
-                            .monospacedDigit()
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                    }
-                    .padding(.horizontal, 10)
-                    .shadow(
-                        color: textOverLiquid ? Color(red: 0.0, green: 0.14, blue: 0.42).opacity(0.35) : .clear,
-                        radius: 4,
-                        y: 1
-                    )
+                // 3g. Razor-sharp centered telemetry readout (always clean % & subtitle — zero cartoon icons!)
+                VStack(spacing: 1) {
+                    Text(String(format: "%.0f%%", usedPercentage))
+                        .font(.system(size: orbSize * 0.26, weight: .bold, design: .rounded))
+                        .foregroundStyle(textOverLiquid ? Color.white : Color.primary)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                        .lineLimit(1)
+                    Text(centerSubtitle)
+                        .font(.system(size: max(10, orbSize * 0.105), weight: .semibold, design: .rounded))
+                        .foregroundStyle(textOverLiquid ? Color.white.opacity(0.90) : Color.secondary)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                 }
+                .padding(.horizontal, 10)
+                .shadow(
+                    color: textOverLiquid ? Color(red: 0.0, green: 0.14, blue: 0.42).opacity(0.35) : .clear,
+                    radius: 4,
+                    y: 1
+                )
             }
             .frame(width: orbSize, height: orbSize)
             .shadow(

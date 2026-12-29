@@ -37,33 +37,35 @@ public struct DiskLensView: View {
                 }
                 Spacer()
 
-                HStack(spacing: 8) {
-                    Button(appState.l10n.t("disk.scan_home")) {
-                        breadcrumbStack = []
-                        appState.startDiskScan(root: FileManager.default.homeDirectoryForCurrentUser)
-                    }
-                    .buttonStyle(SecondaryGlassButtonStyle())
-                    .focusEffectDisabled()
-
-                    if let ws = appState.workspaceRoots.first {
-                        Button(appState.l10n.t("disk.scan_workspace")) {
+                if appState.diskRootNode != nil || appState.isDiskScanning {
+                    HStack(spacing: 8) {
+                        Button(appState.l10n.t("disk.scan_home")) {
                             breadcrumbStack = []
-                            appState.startDiskScan(root: ws)
+                            appState.startDiskScan(root: FileManager.default.homeDirectoryForCurrentUser)
                         }
                         .buttonStyle(SecondaryGlassButtonStyle())
                         .focusEffectDisabled()
-                    }
 
-                    Button {
-                        pickFolderAndScan()
-                    } label: {
-                        HStack(spacing: 6) {
-                            SolarIconView(.folderFiles, size: 15, color: .white)
-                            Text(appState.l10n.t("disk.choose_folder"))
+                        if let ws = appState.workspaceRoots.first {
+                            Button(appState.l10n.t("disk.scan_workspace")) {
+                                breadcrumbStack = []
+                                appState.startDiskScan(root: ws)
+                            }
+                            .buttonStyle(SecondaryGlassButtonStyle())
+                            .focusEffectDisabled()
                         }
+
+                        Button {
+                            pickFolderAndScan()
+                        } label: {
+                            HStack(spacing: 6) {
+                                SolarIconView(.folderFiles, size: 15, color: .white)
+                                Text(appState.l10n.t("disk.choose_folder"))
+                            }
+                        }
+                        .buttonStyle(PrimaryGlassButtonStyle())
+                        .focusEffectDisabled()
                     }
-                    .buttonStyle(PrimaryGlassButtonStyle())
-                    .focusEffectDisabled()
                 }
             }
 
@@ -189,7 +191,7 @@ public struct DiskLensView: View {
                                 icon: .codeSquare,
                                 color: PureMacTheme.logoSky,
                                 title: isVI ? "Workspace dự án" : "Developer Workspace",
-                                detail: ws.path
+                                detail: (isVI ? "Phân tích dự án & thư mục build tại " : "Inspect projects & builds in ") + ws.lastPathComponent
                             ) {
                                 breadcrumbStack = []
                                 appState.startDiskScan(root: ws)
@@ -535,10 +537,12 @@ public struct DiskLensView: View {
                             .foregroundStyle(.secondary)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
+                            .frame(minHeight: 32, alignment: .topLeading)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
+            .frame(minHeight: 132)
         }
         .buttonStyle(.plain)
         .focusEffectDisabled()
