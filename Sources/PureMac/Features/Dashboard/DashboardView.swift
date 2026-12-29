@@ -51,11 +51,11 @@ public struct DashboardView: View {
         }()
 
         return VStack(spacing: 16) {
-            // Real-time Raytraced 3D Metal Liquid Glass Planet & Orbiting Mini-Planets
+            // Pure sculptural 3D Liquid Crystal Sphere (uninterrupted 3D glass — zero ugly icons inside!)
             Cleaning3DAnimationView(
                 mode: stageMode,
                 progress: diskPct,
-                size: 252
+                size: 212
             )
 
             // State-aware Apple Typography Hierarchy
