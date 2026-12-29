@@ -51,11 +51,11 @@ public struct DashboardView: View {
         }()
 
         return VStack(spacing: 16) {
-            // Studio-grade real-time Metal 3D Liquid Glass Sphere
+            // Real-time Raytraced 3D Metal Celestial Planet & Rings
             Cleaning3DAnimationView(
                 mode: stageMode,
                 progress: diskPct,
-                size: 224
+                size: 244
             )
 
             // State-aware Apple Typography Hierarchy
