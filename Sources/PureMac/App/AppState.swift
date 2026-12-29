@@ -193,6 +193,7 @@ public final class AppState {
 
     private var pollingTask: Task<Void, Never>?
     @ObservationIgnored public var openMainWindowAction: (() -> Void)?
+    @ObservationIgnored public var isMenuBarPopoverOpen = false
 
     public func presentMainWindow() {
         NSApp.activate(ignoringOtherApps: true)
@@ -288,7 +289,7 @@ public final class AppState {
                 if self.history.count > 60 {
                     self.history.removeFirst(self.history.count - 60)
                 }
-                let active = NSApp.isActive
+                let active = NSApp.isActive || self.isMenuBarPopoverOpen
                 try? await Task.sleep(for: .milliseconds(active ? 1500 : 4000))
             }
         }

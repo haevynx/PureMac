@@ -97,6 +97,7 @@ public final class MenuBarController: NSObject {
             _ = appState.isPurgingRAM
             _ = appState.isSmartScanning
             _ = appState.isSmartCleaning
+            _ = appState.processes.count
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self else { return }
@@ -142,7 +143,7 @@ public final class MenuBarController: NSObject {
         host.layer?.backgroundColor = NSColor.clear.cgColor
 
         let p = BorderlessMenuPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 378, height: 390),
+            contentRect: NSRect(x: 0, y: 0, width: 396, height: 560),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -167,8 +168,8 @@ public final class MenuBarController: NSObject {
 
         host.layoutSubtreeIfNeeded()
         let fitting = host.fittingSize
-        let width = max(378, ceil(fitting.width))
-        let height = max(340, ceil(fitting.height))
+        let width = max(396, ceil(fitting.width))
+        let height = max(460, ceil(fitting.height))
 
         let buttonRectInWindow = button.convert(button.bounds, to: nil)
         let buttonRectOnScreen = buttonWindow.convertToScreen(buttonRectInWindow)
@@ -200,7 +201,12 @@ public final class MenuBarController: NSObject {
 
         button.highlight(true)
         isShown = true
+        appState.isMenuBarPopoverOpen = true
         installDismissMonitors()
+        Task { [weak self] in
+            await self?.appState.refreshProcesses()
+            self?.resizePanelKeepingTopAnchor()
+        }
     }
 
     private func resizePanelKeepingTopAnchor() {
@@ -209,8 +215,8 @@ public final class MenuBarController: NSObject {
             guard let self, self.isShown else { return }
             host.layoutSubtreeIfNeeded()
             let fitting = host.fittingSize
-            let width = max(378, ceil(fitting.width))
-            let height = max(340, ceil(fitting.height))
+            let width = max(396, ceil(fitting.width))
+            let height = max(460, ceil(fitting.height))
             let screenFrame = (self.statusItem?.button?.window?.screen ?? NSScreen.main)?.visibleFrame
                 ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
             let originX = self.clampedOriginX(midX: self.anchoredButtonMidX, width: width, screenFrame: screenFrame)
@@ -241,6 +247,7 @@ public final class MenuBarController: NSObject {
         statusItem?.button?.highlight(false)
         panel?.orderOut(nil)
         isShown = false
+        appState.isMenuBarPopoverOpen = false
     }
 
     private func installDismissMonitors() {
