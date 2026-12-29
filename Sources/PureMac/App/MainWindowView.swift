@@ -7,6 +7,7 @@ public struct MainWindowView: View {
     @Bindable var appState: AppState
     @Namespace private var topNavNS
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.openWindow) private var openWindow
 
     private static let primarySections: [SidebarSection] = [
         .dashboard, .ramBooster, .deepClean, .diskLens, .uninstaller, .monitor
@@ -45,6 +46,7 @@ public struct MainWindowView: View {
         .ignoresSafeArea(.container, edges: .all)
         .onAppear {
             SolarIconCache.shared.prewarmAll()
+            appState.openMainWindowAction = { openWindow(id: "main") }
         }
     }
 

@@ -143,6 +143,19 @@ public final class AppState {
     public var isUninstallingApp = false
 
     private var pollingTask: Task<Void, Never>?
+    @ObservationIgnored public var openMainWindowAction: (() -> Void)?
+
+    public func presentMainWindow() {
+        NSApp.activate(ignoringOtherApps: true)
+        if let existing = NSApp.windows.first(where: { !($0 is NSPanel) && $0.canBecomeMain }) {
+            if existing.isMiniaturized {
+                existing.deminiaturize(nil)
+            }
+            existing.makeKeyAndOrderFront(nil)
+        } else {
+            openMainWindowAction?()
+        }
+    }
 
     public init() {
         let initialMem = MemoryReader().read()
