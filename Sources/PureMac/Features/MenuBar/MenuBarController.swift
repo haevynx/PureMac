@@ -97,6 +97,8 @@ public final class MenuBarController: NSObject {
             _ = appState.isPurgingRAM
             _ = appState.isSmartScanning
             _ = appState.isSmartCleaning
+            _ = appState.smartCarePlan?.totalReclaimableDiskBytes
+            _ = appState.smartCareReport?.freedDiskBytes
             _ = appState.processes.count
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in

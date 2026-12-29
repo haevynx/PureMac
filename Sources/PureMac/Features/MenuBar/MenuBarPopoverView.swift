@@ -33,8 +33,22 @@ public struct MenuBarPopoverView: View {
         let topProcesses = Array(appState.processes.prefix(3))
         let outerShape = RoundedRectangle(cornerRadius: 24, style: .continuous)
 
+        let heroMode: Cleaning3DMode = {
+            if appState.isSmartCleaning { return .cleaning }
+            if appState.isSmartScanning { return .scanning }
+            if appState.smartCarePlan != nil { return .ready }
+            if appState.smartCareReport != nil { return .completed }
+            return .idle
+        }()
+
+        let diskFreeColor: Color = {
+            if disk.usedPercentage >= 90 { return PureMacTheme.coral }
+            if disk.usedPercentage >= 78 { return PureMacTheme.amber }
+            return PureMacTheme.emerald
+        }()
+
         VStack(spacing: 11) {
-            // 1. Header Bar: Brand + Live Pressure + Quick Refresh
+            // 1. Header Bar: Brand + Disk Health Badge + Quick Refresh
             HStack(spacing: 8) {
                 if let img = Self.cachedBrandIcon {
                     Image(nsImage: img)
@@ -48,8 +62,8 @@ public struct MenuBarPopoverView: View {
                 Spacer()
 
                 PillBadge(
-                    pressureLabel(mem.pressureLevel),
-                    color: pressureColor(mem.pressureLevel)
+                    isVI ? "Trống \(ByteFormatting.format(disk.availableBytes))" : "\(ByteFormatting.format(disk.availableBytes)) free",
+                    color: diskFreeColor
                 )
 
                 Button {
@@ -74,28 +88,169 @@ public struct MenuBarPopoverView: View {
                 .help(appState.l10n.t("common.refresh"))
             }
 
-            // 2. Hero 3D Liquid RAM Control Card
+            // 2. Hero Card — Smart Junk Cleaning & Storage Health (Primary Feature of PureMac)
             GlassCard(padding: 14, cornerRadius: 18) {
                 VStack(spacing: 12) {
                     HStack(spacing: 14) {
-                        RamMemory3DCoreView(
-                            memory: mem,
-                            isPurging: appState.isPurgingRAM,
+                        Cleaning3DAnimationView(
+                            mode: heroMode,
                             size: 86
                         )
 
                         VStack(alignment: .leading, spacing: 6) {
-                            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                                Text(ByteFormatting.formatMemory(mem.usedBytes))
-                                    .font(.system(size: 16.5, weight: .bold, design: .rounded))
+                            if let plan = appState.smartCarePlan {
+                                Text(ByteFormatting.format(plan.totalReclaimableDiskBytes))
+                                    .font(.system(size: 18, weight: .bold, design: .rounded))
+                                    .foregroundStyle(PureMacTheme.logoBlue)
                                     .monospacedDigit()
-                                Text("/ \(ByteFormatting.formatMemory(mem.totalBytes))")
-                                    .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                                Text(isVI
+                                     ? "Phát hiện \(plan.selectedDiskItemCount) mục rác có thể dọn"
+                                     : "\(plan.selectedDiskItemCount) safe junk items found")
+                                    .font(.system(size: 11, weight: .semibold))
                                     .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            } else if let report = appState.smartCareReport {
+                                Text("+\(ByteFormatting.format(report.freedDiskBytes))")
+                                    .font(.system(size: 18, weight: .bold, design: .rounded))
+                                    .foregroundStyle(PureMacTheme.emerald)
+                                    .monospacedDigit()
+                                Text(isVI ? "Đã dọn sạch rác hệ thống & Dev" : "System & Dev junk cleaned")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(PureMacTheme.emerald)
+                                    .lineLimit(1)
+                            } else {
+                                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                                    Text(ByteFormatting.format(disk.availableBytes))
+                                        .font(.system(size: 16.5, weight: .bold, design: .rounded))
+                                        .monospacedDigit()
+                                    Text(isVI ? "trống" : "free")
+                                        .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                                        .foregroundStyle(.secondary)
+                                }
+                                Text(isVI ? "Dọn rác hệ thống & thư mục Dev" : "System & Developer Junk Clean")
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
+
+                            // Storage capacity bar
+                            GeometryReader { g in
+                                ZStack(alignment: .leading) {
+                                    Capsule().fill(Color.primary.opacity(0.065))
+                                    Capsule()
+                                        .fill(PureMacTheme.primaryGradient)
+                                        .frame(width: max(6, g.size.width * min(1, max(0, disk.usedPercentage / 100.0))))
+                                }
+                            }
+                            .frame(height: 5.5)
+
+                            // Storage details + live Disk I/O
+                            HStack(spacing: 6) {
+                                Text(String(format: "%.0f%% %@", disk.usedPercentage, isVI ? "đã dùng" : "used"))
+                                Text("·").opacity(0.4)
+                                Text("R \(compactIO(disk.readBytesPerSec)) · W \(compactIO(disk.writeBytesPerSec))")
+                            }
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .monospacedDigit()
+                        }
+                        Spacer(minLength: 0)
+                    }
+
+                    // Dual Hero Action Row: Smart Scan / Clean Junk + Quick RAM Purge
+                    HStack(spacing: 8) {
+                        if let plan = appState.smartCarePlan, plan.totalReclaimableDiskBytes > 0, !appState.isSmartScanning {
+                            Button {
+                                Task { await appState.executeSmartCare() }
+                            } label: {
+                                HStack(spacing: 6) {
+                                    if appState.isSmartCleaning {
+                                        WhiteSpinnerView(size: 13.5)
+                                    } else {
+                                        SolarIconView(.broom, size: 14.5, color: .white)
+                                    }
+                                    Text(appState.isSmartCleaning
+                                         ? (isVI ? "Đang dọn..." : "Cleaning...")
+                                         : (isVI ? "Dọn \(ByteFormatting.format(plan.totalReclaimableDiskBytes))" : "Clean \(ByteFormatting.format(plan.totalReclaimableDiskBytes))"))
+                                        .lineLimit(1)
+                                }
+                                .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(PrimaryGlassButtonStyle(gradient: PureMacTheme.primaryGradient))
+                            .focusEffectDisabled()
+                            .disabled(appState.isSmartCleaning)
+                        } else {
+                            Button {
+                                Task { await appState.runSmartScan() }
+                            } label: {
+                                HStack(spacing: 6) {
+                                    if appState.isSmartScanning {
+                                        WhiteSpinnerView(size: 13.5)
+                                    } else {
+                                        SolarIconView(.search, size: 14, color: .white)
+                                    }
+                                    Text(appState.isSmartScanning
+                                         ? (isVI ? "Đang quét rác..." : "Scanning...")
+                                         : (isVI ? "Quét rác ngay" : "Scan Junk"))
+                                        .lineLimit(1)
+                                }
+                                .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(PrimaryGlassButtonStyle(gradient: PureMacTheme.primaryGradient))
+                            .focusEffectDisabled()
+                            .disabled(appState.isSmartScanning || appState.isSmartCleaning)
+                        }
+
+                        Button {
+                            Task { await appState.purgeRAMNow(includeIdleDaemons: true) }
+                        } label: {
+                            HStack(spacing: 5) {
+                                if appState.isPurgingRAM {
+                                    ProgressView()
+                                        .controlSize(.mini)
+                                        .scaleEffect(0.85)
+                                } else {
+                                    SolarIconView(.boltCircle, size: 13.5, color: PureMacTheme.logoBlue)
+                                }
+                                Text(isVI ? "Xả RAM" : "Free RAM")
+                                    .lineLimit(1)
+                            }
+                        }
+                        .buttonStyle(SecondaryGlassButtonStyle())
+                        .focusEffectDisabled()
+                        .disabled(appState.isPurgingRAM)
+                    }
+
+                    if let res = appState.lastPurgeResult, res.reclaimedBytes > 0 {
+                        HStack(spacing: 6) {
+                            SolarIconView(.checkCircle, size: 13, color: PureMacTheme.emerald)
+                            Text("\(isVI ? "Đã xả RAM" : "RAM reclaimed"): \(ByteFormatting.formatMemory(UInt64(res.reclaimedBytes)))")
+                                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                                .foregroundStyle(PureMacTheme.emerald)
+                            Spacer()
+                        }
+                    }
+                }
+            }
+
+            // 3. 2x2 Balanced Apple Bento Telemetry Grid (RAM, CPU, Network, Battery & Thermal)
+            VStack(spacing: 9) {
+                HStack(alignment: .top, spacing: 9) {
+                    // RAM Card (4-segment Unified Memory bar + Swap)
+                    clickableBentoTile(section: .ramBooster) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: 6) {
+                                IconMedallion(.boltCircle, color: pressureColor(mem.pressureLevel), size: 22)
+                                Text("RAM")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                Text(String(format: "%.0f%%", mem.usedPercentage))
+                                    .font(.system(size: 14, weight: .bold, design: .rounded))
                                     .monospacedDigit()
                             }
 
-                            // 4-segment Unified Memory Capsule bar
                             GeometryReader { g in
                                 HStack(spacing: 1.5) {
                                     Capsule().fill(PureMacTheme.logoBlue).frame(width: max(3, g.size.width * Double(mem.activeBytes) / memTotal))
@@ -106,96 +261,19 @@ public struct MenuBarPopoverView: View {
                                 }
                                 .frame(height: 5.5)
                                 .background(Color.primary.opacity(0.065), in: Capsule())
+                                .frame(maxHeight: .infinity, alignment: .center)
                             }
-                            .frame(height: 5.5)
+                            .frame(height: 18)
 
-                            // 2-row RAM breakdown (Free / Cache + Swap / Compressed)
-                            VStack(alignment: .leading, spacing: 3) {
-                                HStack(spacing: 6) {
-                                    microDot(PureMacTheme.logoAqua)
-                                    Text("\(isVI ? "Trống" : "Free"): \(ByteFormatting.formatMemory(mem.freeBytes))")
-                                    Text("·").opacity(0.4)
-                                    Text("Cache: \(ByteFormatting.formatMemory(mem.cachedBytes))")
-                                }
-                                HStack(spacing: 6) {
-                                    microDot(PureMacTheme.violet)
-                                    Text("Swap: \(ByteFormatting.formatMemory(mem.swapUsedBytes))")
-                                    Text("·").opacity(0.4)
-                                    Text("\(isVI ? "Nén" : "Comp"): \(ByteFormatting.formatMemory(mem.compressedBytes))")
-                                }
-                            }
-                            .font(.system(size: 10.5, weight: .medium))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.86)
-                            .monospacedDigit()
-                        }
-                        Spacer(minLength: 0)
-                    }
-
-                    // Dual Capsule Action Row: Purge RAM + Sweep Idle Dev Daemons
-                    HStack(spacing: 8) {
-                        Button {
-                            Task { await appState.purgeRAMNow(includeIdleDaemons: true) }
-                        } label: {
-                            HStack(spacing: 6) {
-                                if appState.isPurgingRAM {
-                                    WhiteSpinnerView(size: 13.5)
-                                } else {
-                                    SolarIconView(.boltCircle, size: 14.5, color: .white)
-                                }
-                                Text(appState.isPurgingRAM
-                                     ? appState.l10n.t("ram.purging")
-                                     : (isVI ? "Giải phóng RAM" : "Free RAM"))
-                                    .lineLimit(1)
-                            }
-                            .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(PrimaryGlassButtonStyle(gradient: PureMacTheme.primaryGradient))
-                        .focusEffectDisabled()
-                        .disabled(appState.isPurgingRAM)
-
-                        Button {
-                            Task {
-                                isSweepingDaemons = true
-                                await appState.sweepHeadlessDaemons()
-                                isSweepingDaemons = false
-                            }
-                        } label: {
-                            HStack(spacing: 5) {
-                                SolarIconView(.broom, size: 13, color: PureMacTheme.logoBlue)
-                                Text(isVI ? "Dọn Daemon" : "Daemons")
-                                    .lineLimit(1)
-                                if idleDaemonsCount > 0 {
-                                    Text("\(idleDaemonsCount)")
-                                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                                        .foregroundStyle(.white)
-                                        .padding(.horizontal, 5)
-                                        .padding(.vertical, 1.5)
-                                        .background(PureMacTheme.logoBlue, in: Capsule())
-                                }
-                            }
-                        }
-                        .buttonStyle(SecondaryGlassButtonStyle())
-                        .focusEffectDisabled()
-                        .disabled(isSweepingDaemons || idleDaemonsCount == 0)
-                    }
-
-                    if let res = appState.lastPurgeResult {
-                        HStack(spacing: 6) {
-                            SolarIconView(.checkCircle, size: 13, color: PureMacTheme.emerald)
-                            Text("\(appState.l10n.t("common.reclaimed")): \(ByteFormatting.formatMemory(UInt64(max(0, res.reclaimedBytes))))")
-                                .font(.system(size: 11, weight: .semibold, design: .rounded))
-                                .foregroundStyle(PureMacTheme.emerald)
-                            Spacer()
+                            Text("\(isVI ? "Trống" : "Free") \(ByteFormatting.formatMemory(mem.freeBytes)) · Swap \(ByteFormatting.formatMemory(mem.swapUsedBytes))")
+                                .font(.system(size: 10, weight: .medium))
+                                .foregroundStyle(.secondary)
+                                .monospacedDigit()
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.84)
                         }
                     }
-                }
-            }
 
-            // 3. 2x2 Interactive Apple Bento Telemetry Grid (CPU, Disk, Network, Battery & Thermal)
-            VStack(spacing: 9) {
-                HStack(alignment: .top, spacing: 9) {
                     // CPU Card with live Sparkline
                     clickableBentoTile(section: .monitor) {
                         VStack(alignment: .leading, spacing: 6) {
@@ -218,42 +296,6 @@ public struct MenuBarPopoverView: View {
                             .frame(height: 18)
 
                             Text(String(format: "User %.0f%% · Sys %.0f%%", cpu.userPercent, cpu.systemPercent))
-                                .font(.system(size: 10, weight: .medium))
-                                .foregroundStyle(.secondary)
-                                .monospacedDigit()
-                                .lineLimit(1)
-                        }
-                    }
-
-                    // Disk Card with usage bar + live I/O
-                    clickableBentoTile(section: .diskLens) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack(spacing: 6) {
-                                IconMedallion(.ssdRound, color: PureMacTheme.emerald, size: 22)
-                                Text(isVI ? "Ổ đĩa" : "Disk")
-                                    .font(.system(size: 11, weight: .semibold))
-                                    .foregroundStyle(.secondary)
-                                Spacer()
-                                Text(ByteFormatting.format(disk.availableBytes))
-                                    .font(.system(size: 13.5, weight: .bold, design: .rounded))
-                                    .monospacedDigit()
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.82)
-                            }
-
-                            GeometryReader { g in
-                                ZStack(alignment: .leading) {
-                                    Capsule().fill(Color.primary.opacity(0.065))
-                                    Capsule()
-                                        .fill(PureMacTheme.primaryGradient)
-                                        .frame(width: max(5, g.size.width * min(1, max(0, disk.usedPercentage / 100.0))))
-                                }
-                                .frame(height: 5.5)
-                                .frame(maxHeight: .infinity, alignment: .center)
-                            }
-                            .frame(height: 18)
-
-                            Text("R \(compactIO(disk.readBytesPerSec)) · W \(compactIO(disk.writeBytesPerSec))")
                                 .font(.system(size: 10, weight: .medium))
                                 .foregroundStyle(.secondary)
                                 .monospacedDigit()
@@ -360,25 +402,47 @@ public struct MenuBarPopoverView: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
 
-            // 4. Top Memory Processes (Live Interactive 1-Click Stop)
+            // 4. Top Memory Processes + 1-Click Sweep Dev Daemons
             GlassCard(padding: 12, cornerRadius: 16) {
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        HStack(spacing: 6) {
-                            SolarIconView(.serverSquare, size: 13.5, color: PureMacTheme.logoBlue)
-                            Text(isVI ? "Tiến trình ngốn RAM" : "Top Memory Processes")
-                                .font(.system(size: 11.5, weight: .semibold))
-                        }
+                    HStack(spacing: 6) {
+                        SolarIconView(.serverSquare, size: 13.5, color: PureMacTheme.logoBlue)
+                        Text(isVI ? "Tiến trình nặng" : "Heavy Processes")
+                            .font(.system(size: 11.5, weight: .semibold))
                         Spacer()
+
+                        if idleDaemonsCount > 0 {
+                            Button {
+                                Task {
+                                    isSweepingDaemons = true
+                                    await appState.sweepHeadlessDaemons()
+                                    isSweepingDaemons = false
+                                }
+                            } label: {
+                                HStack(spacing: 4) {
+                                    SolarIconView(.broom, size: 10.5, color: PureMacTheme.logoBlue)
+                                    Text(isVI ? "Dọn \(idleDaemonsCount) Daemon" : "Sweep \(idleDaemonsCount)")
+                                        .font(.system(size: 10, weight: .semibold))
+                                }
+                                .foregroundStyle(PureMacTheme.logoBlue)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(PureMacTheme.logoBlue.opacity(0.11), in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .focusEffectDisabled()
+                            .disabled(isSweepingDaemons)
+                        }
+
                         Button {
                             navigateTo(.ramBooster)
                         } label: {
                             HStack(spacing: 2) {
-                                Text(isVI ? "Xem tất cả" : "View all")
+                                Text(isVI ? "Tất cả" : "All")
                                     .font(.system(size: 10.5, weight: .semibold))
-                                SolarIconView(.chevronRight, size: 10, color: PureMacTheme.logoBlue)
+                                SolarIconView(.chevronRight, size: 10, color: .secondary)
                             }
-                            .foregroundStyle(PureMacTheme.logoBlue)
+                            .foregroundStyle(.secondary)
                         }
                         .buttonStyle(.plain)
                         .focusEffectDisabled()
@@ -444,15 +508,14 @@ public struct MenuBarPopoverView: View {
 
             // 5. 4-Button Quick Tools Strip
             HStack(spacing: 7) {
-                quickToolChip(icon: .search, color: PureMacTheme.logoBlue, label: isVI ? "Quét nhanh" : "Quick Scan") {
-                    navigateTo(.dashboard)
-                    Task { await appState.runSmartScan() }
-                }
-                quickToolChip(icon: .broom, color: PureMacTheme.logoSky, label: isVI ? "Dọn rác" : "Deep Clean") {
+                quickToolChip(icon: .broom, color: PureMacTheme.logoBlue, label: isVI ? "Dọn rác sâu" : "Deep Clean") {
                     navigateTo(.deepClean)
                 }
-                quickToolChip(icon: .pieChart, color: PureMacTheme.logoAqua, label: isVI ? "Ổ đĩa" : "Disk Lens") {
+                quickToolChip(icon: .pieChart, color: PureMacTheme.logoSky, label: isVI ? "Phân tích ổ" : "Disk Lens") {
                     navigateTo(.diskLens)
+                }
+                quickToolChip(icon: .boltCircle, color: PureMacTheme.logoAqua, label: isVI ? "Dọn RAM" : "RAM Boost") {
+                    navigateTo(.ramBooster)
                 }
                 quickToolChip(icon: .boxMinimalistic, color: PureMacTheme.emerald, label: isVI ? "Gỡ app" : "Uninstaller") {
                     navigateTo(.uninstaller)
@@ -581,12 +644,6 @@ public struct MenuBarPopoverView: View {
         .help(helpText)
     }
 
-    private func microDot(_ color: Color) -> some View {
-        Circle()
-            .fill(color)
-            .frame(width: 5, height: 5)
-    }
-
     private func compactIO(_ bytesPerSec: Double) -> String {
         if bytesPerSec >= 1_048_576 {
             return String(format: "%.1fM", bytesPerSec / 1_048_576)
@@ -594,14 +651,6 @@ public struct MenuBarPopoverView: View {
             return String(format: "%.0fK", bytesPerSec / 1024)
         } else {
             return "0K"
-        }
-    }
-
-    private func pressureLabel(_ level: MemoryPressureLevel) -> String {
-        switch level {
-        case .normal: return appState.l10n.t("ram.pressure.normal")
-        case .warning: return appState.l10n.t("ram.pressure.warning")
-        case .critical: return appState.l10n.t("ram.pressure.critical")
         }
     }
 
