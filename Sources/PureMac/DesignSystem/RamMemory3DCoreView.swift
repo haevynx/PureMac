@@ -1,35 +1,53 @@
 import PureMacCore
 import SwiftUI
 
-/// Dedicated 120Hz 3D Liquid-Filled Crystal Sphere Gauge for RAM Booster.
+/// Dedicated 120Hz Frameless 3D Liquid-Filled Crystal Sphere Gauge for RAM Booster & Disk Storage.
 /// Displays a tactile 3D crystal glass sphere filled with dual-layer sloshing Sapphire→Aqua liquid
-/// matching real-time RAM usage, surrounded by a precision outer progress ring.
-/// During RAM purge, the liquid swirls actively with rising bubbles and a 120Hz orbital sweep.
+/// matching real-time usage, with rising bubbles and dynamic swirling waves during active operations.
 public struct RamMemory3DCoreView: View {
-    public let memory: MemorySnapshot
-    public let isPurging: Bool
+    public let usedPercentage: Double
+    public let centerSubtitle: String
+    public let isActive: Bool
+    public let activeIcon: SolarIconName
     public let size: CGFloat
 
     @Environment(\.colorScheme) private var colorScheme
 
     public init(memory: MemorySnapshot, isPurging: Bool, size: CGFloat = 152) {
-        self.memory = memory
-        self.isPurging = isPurging
+        self.usedPercentage = memory.usedPercentage
+        self.centerSubtitle = ByteFormatting.formatMemory(memory.usedBytes)
+        self.isActive = isPurging
+        self.activeIcon = .boltCircle
+        self.size = size
+    }
+
+    public init(
+        usedPercentage: Double,
+        centerSubtitle: String,
+        isActive: Bool,
+        activeIcon: SolarIconName = .ssdRound,
+        size: CGFloat = 148
+    ) {
+        self.usedPercentage = usedPercentage
+        self.centerSubtitle = centerSubtitle
+        self.isActive = isActive
+        self.activeIcon = activeIcon
         self.size = size
     }
 
     public var body: some View {
-        TimelineView(.animation(minimumInterval: isPurging ? (1.0 / 120.0) : (1.0 / 60.0))) { context in
+        TimelineView(.animation(minimumInterval: isActive ? (1.0 / 120.0) : (1.0 / 60.0))) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             liquidSphereStage(time: t)
         }
         .frame(width: size, height: size)
-        .animation(PureMacMotion.smooth, value: isPurging)
+        .animation(PureMacMotion.smooth, value: isActive)
     }
 
     @ViewBuilder
     private func liquidSphereStage(time t: Double) -> some View {
-        let rawFill = min(0.95, max(0.08, memory.usedPercentage / 100.0))
+        let isPurging = isActive
+        let rawFill = min(0.95, max(0.08, usedPercentage / 100.0))
         // During purge, animate a gentle dynamic draining wave level
         let fillLevel = isPurging ? max(0.28, rawFill - 0.14 * (0.5 + 0.5 * sin(t * 2.8))) : rawFill
         let orbSize = size * 0.86
@@ -224,9 +242,9 @@ public struct RamMemory3DCoreView: View {
                 // 3g. Razor-sharp centered telemetry readout (ZERO particles obstructing the digits!)
                 if isPurging {
                     VStack(spacing: 3) {
-                        SolarIconView(.boltCircle, size: orbSize * 0.30, color: .white)
+                        SolarIconView(activeIcon, size: orbSize * 0.28, color: .white)
                             .scaleEffect(1.0 + 0.08 * sin(t * 7.5))
-                        Text(String(format: "%.0f%%", memory.usedPercentage))
+                        Text(String(format: "%.0f%%", usedPercentage))
                             .font(.system(size: orbSize * 0.15, weight: .bold, design: .rounded))
                             .foregroundStyle(Color.white.opacity(0.95))
                             .monospacedDigit()
@@ -234,13 +252,13 @@ public struct RamMemory3DCoreView: View {
                     .shadow(color: Color(red: 0.0, green: 0.16, blue: 0.42).opacity(0.35), radius: 5, y: 1)
                 } else {
                     VStack(spacing: 1) {
-                        Text(String(format: "%.0f%%", memory.usedPercentage))
+                        Text(String(format: "%.0f%%", usedPercentage))
                             .font(.system(size: orbSize * 0.26, weight: .bold, design: .rounded))
                             .foregroundStyle(textOverLiquid ? Color.white : Color.primary)
                             .monospacedDigit()
                             .contentTransition(.numericText())
                             .lineLimit(1)
-                        Text(ByteFormatting.formatMemory(memory.usedBytes))
+                        Text(centerSubtitle)
                             .font(.system(size: max(10, orbSize * 0.105), weight: .semibold, design: .rounded))
                             .foregroundStyle(textOverLiquid ? Color.white.opacity(0.90) : Color.secondary)
                             .monospacedDigit()

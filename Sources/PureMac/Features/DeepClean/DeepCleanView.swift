@@ -136,15 +136,13 @@ public struct DeepCleanView: View {
         ]
 
         return ScrollView {
-            VStack(spacing: 20) {
-                GlassCard(padding: 26) {
-                    VStack(alignment: .leading, spacing: 20) {
+            VStack(spacing: 16) {
+                // Pure frameless 120Hz GPU Metal 3D Liquid Glass Vortex Sphere (no flat icons, no 2D rings!)
+                LiquidGlass3DVortexView(isCleaning: isCleaning, size: 176)
+
+                GlassCard(padding: 24) {
+                    VStack(alignment: .leading, spacing: 18) {
                         HStack(spacing: 14) {
-                            IconMedallion(
-                                isCleaning ? .broom : .search,
-                                color: isCleaning ? PureMacTheme.emerald : PureMacTheme.logoBlue,
-                                size: 46
-                            )
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(
                                     isCleaning

@@ -447,39 +447,66 @@ public struct DiskLensView: View {
         let disk = appState.snapshot.disk
         let usedPct = min(1.0, max(0.0, disk.usedPercentage / 100.0))
         let isVI = appState.l10n.language == .vietnamese
-        return GlassCard(padding: 20) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    HStack(spacing: 10) {
-                        IconMedallion(.ssdRound, color: PureMacTheme.logoBlue, size: 36)
+        return GlassCard(padding: 22) {
+            HStack(spacing: 24) {
+                // Frameless 3D Liquid-Filled Storage Sphere (matches RAM Booster's tactile 3D crystal sphere!)
+                RamMemory3DCoreView(
+                    usedPercentage: disk.usedPercentage,
+                    centerSubtitle: ByteFormatting.format(disk.availableBytes) + (isVI ? " trống" : " free"),
+                    isActive: appState.isDiskScanning,
+                    activeIcon: .ssdRound,
+                    size: 144
+                )
+
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Macintosh HD")
-                                .font(.system(size: 14.5, weight: .bold, design: .rounded))
+                                .font(.system(size: 17, weight: .bold, design: .rounded))
                             Text(
                                 isVI
                                     ? "Đã dùng \(ByteFormatting.format(disk.usedBytes)) trên \(ByteFormatting.format(disk.totalBytes))"
                                     : "Used \(ByteFormatting.format(disk.usedBytes)) of \(ByteFormatting.format(disk.totalBytes))"
                             )
-                            .font(.system(size: 12))
+                            .font(.system(size: 12.5))
                             .foregroundStyle(.secondary)
                         }
+                        Spacer()
+                        PillBadge(
+                            (isVI ? "Còn trống " : "Available ") + ByteFormatting.format(disk.availableBytes),
+                            color: PureMacTheme.emerald
+                        )
                     }
-                    Spacer()
-                    PillBadge(
-                        (isVI ? "Còn trống " : "Available ") + ByteFormatting.format(disk.availableBytes),
-                        color: PureMacTheme.emerald
-                    )
-                }
 
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color.primary.opacity(0.07))
-                        Capsule()
-                            .fill(PureMacTheme.primaryGradient)
-                            .frame(width: max(8, geo.size.width * usedPct))
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Color.primary.opacity(0.07))
+                            Capsule()
+                                .fill(PureMacTheme.primaryGradient)
+                                .frame(width: max(8, geo.size.width * usedPct))
+                                .animation(PureMacMotion.smooth, value: usedPct)
+                        }
+                    }
+                    .frame(height: 10)
+
+                    HStack(spacing: 20) {
+                        HStack(spacing: 6) {
+                            Circle().fill(PureMacTheme.logoBlue).frame(width: 7, height: 7)
+                            Text(isVI ? "Đã dùng" : "Used").font(.system(size: 12)).foregroundStyle(.secondary)
+                            Text(ByteFormatting.format(disk.usedBytes)).font(.system(size: 12, weight: .semibold, design: .rounded)).monospacedDigit()
+                        }
+                        HStack(spacing: 6) {
+                            Circle().fill(PureMacTheme.emerald).frame(width: 7, height: 7)
+                            Text(isVI ? "Khả dụng" : "Available").font(.system(size: 12)).foregroundStyle(.secondary)
+                            Text(ByteFormatting.format(disk.availableBytes)).font(.system(size: 12, weight: .semibold, design: .rounded)).monospacedDigit()
+                        }
+                        HStack(spacing: 6) {
+                            Circle().fill(PureMacTheme.logoSky).frame(width: 7, height: 7)
+                            Text(isVI ? "Tổng dung lượng" : "Capacity").font(.system(size: 12)).foregroundStyle(.secondary)
+                            Text(ByteFormatting.format(disk.totalBytes)).font(.system(size: 12, weight: .semibold, design: .rounded)).monospacedDigit()
+                        }
                     }
                 }
-                .frame(height: 8)
             }
         }
     }
