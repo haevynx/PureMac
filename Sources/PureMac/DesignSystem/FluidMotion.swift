@@ -106,3 +106,37 @@ public extension View {
         modifier(HoverRowModifier(cornerRadius: 0, isCapsule: true))
     }
 }
+
+/// Sleek Apple-style indeterminate Capsule progress bar with smooth 60fps Sapphire→Aqua wave shimmer.
+public struct FluidShimmerProgressBar: View {
+    public let gradient: LinearGradient
+    public let height: CGFloat
+
+    public init(gradient: LinearGradient = PureMacTheme.primaryGradient, height: CGFloat = 6) {
+        self.gradient = gradient
+        self.height = height
+    }
+
+    public var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 60.0)) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+            let phase = (t * 0.72).truncatingRemainder(dividingBy: 1.0)
+            GeometryReader { geo in
+                let barWidth = max(48, geo.size.width * 0.38)
+                let travel = geo.size.width + barWidth
+                let xPos = -barWidth + CGFloat(phase) * travel
+
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(Color.primary.opacity(0.075))
+                    Capsule()
+                        .fill(gradient)
+                        .frame(width: barWidth)
+                        .offset(x: xPos)
+                }
+                .clipShape(Capsule())
+            }
+        }
+        .frame(height: height)
+    }
+}

@@ -127,36 +127,90 @@ public struct DeepCleanView: View {
 
     private var active3DStage: some View {
         let isCleaning = appState.isDeepCleaning
-        return VStack(spacing: 20) {
-            Spacer()
-            StorageRadarView(isCleaning: isCleaning, size: 176)
-            VStack(spacing: 6) {
-                Text(
-                    isCleaning
-                        ? (appState.l10n.language == .vietnamese ? "Đang dọn sạch \(ByteFormatting.format(totalSelectedBytes))..." : "Purifying \(ByteFormatting.format(totalSelectedBytes))...")
-                        : (appState.l10n.language == .vietnamese ? "Đang phân tích rác hệ thống & Developer..." : "Analyzing system & developer caches...")
-                )
-                .font(.system(size: 20, weight: .bold, design: .rounded))
-                Text(
-                    isCleaning
-                        ? (appState.l10n.language == .vietnamese ? "Đang xóa an toàn cache & thư mục build — giữ nguyên toàn bộ source code." : "Safely removing selected caches & build folders while protecting source code.")
-                        : (appState.l10n.language == .vietnamese ? "Kiểm tra ~/Library/Caches, Gradle, React Native, Xcode DerivedData & Android SDK..." : "Inspecting ~/Library/Caches, Gradle, React Native, Xcode DerivedData & Android SDK...")
-                )
-                .font(.system(size: 13))
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 480)
+        let isVI = appState.l10n.language == .vietnamese
+        let steps: [(icon: SolarIconName, color: Color, title: String, pathHint: String)] = [
+            (.layers, PureMacTheme.logoBlue, isVI ? "Cache & Logs hệ thống" : "System Caches & Logs", "~/Library/Caches · Logs"),
+            (.codeSquare, PureMacTheme.logoSky, isVI ? "Developer & Thư mục Build" : "Developer & Build Outputs", "Gradle · React Native · Xcode"),
+            (.smartphone, PureMacTheme.logoAqua, isVI ? "Android SDK & Máy ảo AVD" : "Android SDK & AVD Images", "system-images · .android"),
+            (.trashBin, PureMacTheme.emerald, isVI ? "Trình cài đặt & Thùng rác" : "Installers & Temp Files", "Updaters · Temp · Trash")
+        ]
+
+        return ScrollView {
+            VStack(spacing: 20) {
+                GlassCard(padding: 26) {
+                    VStack(alignment: .leading, spacing: 20) {
+                        HStack(spacing: 14) {
+                            IconMedallion(
+                                isCleaning ? .broom : .search,
+                                color: isCleaning ? PureMacTheme.emerald : PureMacTheme.logoBlue,
+                                size: 46
+                            )
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(
+                                    isCleaning
+                                        ? (isVI ? "Đang dọn sạch \(ByteFormatting.format(totalSelectedBytes))..." : "Purifying \(ByteFormatting.format(totalSelectedBytes))...")
+                                        : (isVI ? "Đang phân tích rác hệ thống & Developer..." : "Analyzing system & developer caches...")
+                                )
+                                .font(.system(size: 18, weight: .bold, design: .rounded))
+                                Text(
+                                    isCleaning
+                                        ? (isVI ? "Đang xóa an toàn cache & thư mục build — giữ nguyên toàn bộ source code." : "Safely removing selected caches & build outputs while protecting source code.")
+                                        : (isVI ? "Hệ thống chỉ lập danh sách Dry-Run để bạn kiểm tra trước khi xóa." : "Building a safe Dry-Run checklist so you can inspect every item before deleting.")
+                                )
+                                .font(.system(size: 12.5))
+                                .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            ProgressView().controlSize(.small)
+                        }
+
+                        FluidShimmerProgressBar(
+                            gradient: isCleaning ? PureMacTheme.cleanGradient : PureMacTheme.primaryGradient,
+                            height: 6
+                        )
+
+                        // Clean 4-row Apple utility checklist
+                        TimelineView(.animation(minimumInterval: 0.45)) { context in
+                            let activeIdx = Int(context.date.timeIntervalSinceReferenceDate * 1.4) % steps.count
+                            VStack(spacing: 0) {
+                                ForEach(Array(steps.enumerated()), id: \.offset) { idx, step in
+                                    let isActive = idx == activeIdx
+                                    HStack(spacing: 12) {
+                                        SolarIconView(step.icon, size: 17, color: isActive ? step.color : .secondary)
+                                            .frame(width: 22)
+                                        Text(step.title)
+                                            .font(.system(size: 13.5, weight: isActive ? .semibold : .medium))
+                                            .foregroundStyle(isActive ? .primary : .secondary)
+                                        Spacer()
+                                        Text(step.pathHint)
+                                            .font(.system(size: 11.5, design: .monospaced))
+                                            .foregroundStyle(.secondary)
+                                        Circle()
+                                            .fill(isActive ? step.color : Color.primary.opacity(0.12))
+                                            .frame(width: 7, height: 7)
+                                    }
+                                    .padding(.vertical, 10)
+                                    .padding(.horizontal, 10)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                            .fill(isActive ? step.color.opacity(0.07) : .clear)
+                                    )
+                                    if idx < steps.count - 1 {
+                                        Divider().opacity(0.32).padding(.leading, 44)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
-            HStack(spacing: 8) {
-                scopePill(appState.l10n.language == .vietnamese ? "Cache & Logs" : "System Caches", icon: .layers, color: PureMacTheme.logoBlue)
-                scopePill("Gradle · RN · Xcode", icon: .codeSquare, color: PureMacTheme.logoSky)
-                scopePill("Android SDK", icon: .smartphone, color: PureMacTheme.logoAqua)
-                scopePill(appState.l10n.language == .vietnamese ? "Tệp tạm" : "Temp Files", icon: .trashBin, color: PureMacTheme.emerald)
-            }
-            Spacer()
+            .frame(maxWidth: 680)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 26)
+            .padding(.top, 20)
+            .padding(.bottom, 28)
         }
-        .frame(maxWidth: .infinity)
-        .transition(.opacity.combined(with: .scale(scale: 0.98)))
+        .transition(.opacity)
     }
 
     private var emptyState: some View {
@@ -430,137 +484,5 @@ public struct DeepCleanView: View {
         .padding(.vertical, 14)
         .background(.ultraThinMaterial)
         .overlay(Divider(), alignment: .top)
-    }
-}
-
-/// Luminous 120Hz 3D Tilted Storage Scanner & Cache Purifier for Deep Clean.
-private struct StorageRadarView: View {
-    let isCleaning: Bool
-    let size: CGFloat
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 120.0)) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            let sweepAngle = (t * (isCleaning ? 250.0 : 140.0)).truncatingRemainder(dividingBy: 360.0)
-            let floatY = CGFloat(sin(t * (isCleaning ? 3.4 : 1.8))) * 3.0
-            let coreSize = size * 0.48
-            let accent = isCleaning ? PureMacTheme.emerald : PureMacTheme.logoBlue
-            let secondary = PureMacTheme.logoAqua
-
-            ZStack {
-                // 1. Soft atmospheric ambient bloom
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [
-                                (isCleaning ? PureMacTheme.emerald : PureMacTheme.logoSky).opacity(0.24),
-                                PureMacTheme.logoAqua.opacity(0.08),
-                                .clear
-                            ],
-                            center: .center,
-                            startRadius: coreSize * 0.25,
-                            endRadius: size * 0.56
-                        )
-                    )
-
-                // 2. 3D Tilted Concentric Holographic Scanner Plane
-                ZStack {
-                    ForEach(0..<3, id: \.self) { i in
-                        let frac = 0.58 + Double(i) * 0.20
-                        Circle()
-                            .strokeBorder(accent.opacity(0.20 - Double(i) * 0.04), lineWidth: 1.2)
-                            .frame(width: size * frac, height: size * frac)
-                    }
-
-                    // Expanding 3D sonar pulse wave
-                    let wave = (t * (isCleaning ? 1.1 : 0.72)).truncatingRemainder(dividingBy: 1.0)
-                    Circle()
-                        .strokeBorder(secondary.opacity((1.0 - wave) * 0.62), lineWidth: 2.2)
-                        .frame(width: size * (0.48 + wave * 0.54), height: size * (0.48 + wave * 0.54))
-
-                    // Luminous rotating conic radar sweep
-                    Circle()
-                        .fill(
-                            AngularGradient(
-                                stops: [
-                                    .init(color: .clear, location: 0.0),
-                                    .init(color: accent.opacity(0.05), location: 0.60),
-                                    .init(color: secondary.opacity(0.36), location: 0.94),
-                                    .init(color: Color.white.opacity(0.75), location: 1.0)
-                                ],
-                                center: .center
-                            )
-                        )
-                        .frame(width: size * 0.98, height: size * 0.98)
-                        .rotationEffect(.degrees(sweepAngle))
-
-                    // Crisp glowing outer sweep arc
-                    Circle()
-                        .trim(from: 0.70, to: 1.0)
-                        .stroke(
-                            LinearGradient(colors: [accent.opacity(0.08), PureMacTheme.logoSky, secondary], startPoint: .leading, endPoint: .trailing),
-                            style: StrokeStyle(lineWidth: 3.4, lineCap: .round)
-                        )
-                        .frame(width: size * 0.98, height: size * 0.98)
-                        .rotationEffect(.degrees(sweepAngle))
-                }
-                .rotation3DEffect(.degrees(54), axis: (x: 1, y: 0.14, z: 0), perspective: 0.58)
-                .offset(y: size * 0.10)
-
-                // 3. Orbiting 3D cache data motes
-                Canvas { ctx, cSize in
-                    let cx = cSize.width * 0.5
-                    let cy = cSize.height * 0.5
-                    let maxR = Double(min(cSize.width, cSize.height)) * 0.44
-                    for i in 0..<14 {
-                        let seed = Double(i) * 1.61803398875
-                        let life = (t * (isCleaning ? 0.95 : 0.42) + seed).truncatingRemainder(dividingBy: 1.0)
-                        let r = isCleaning ? maxR * max(0.18, 1.05 - life * 0.92) : maxR * (0.68 + 0.24 * sin(t + seed * 3.0))
-                        let ang = seed * 6.283 + t * (isCleaning ? 3.2 : 1.15)
-                        let x = cx + cos(ang) * r
-                        let y = cy + sin(ang) * r * 0.56 + Double(size * 0.08)
-                        let alpha = (isCleaning ? sin(life * .pi) : 0.68) * 0.85
-                        let dotR = 1.8 + Double(i % 3) * 0.7
-                        let color: Color = i % 2 == 0 ? secondary : PureMacTheme.logoSky
-                        ctx.fill(Path(ellipseIn: CGRect(x: x - dotR, y: y - dotR, width: dotR * 2, height: dotR * 2)), with: .color(color.opacity(alpha)))
-                    }
-                }
-
-                // 4. Vibrant 3D Liquid Glass Center Core Medallion
-                ZStack {
-                    Circle()
-                        .fill(
-                            RadialGradient(
-                                colors: isCleaning
-                                    ? [Color(red: 0.64, green: 0.99, blue: 0.92), PureMacTheme.logoAqua, PureMacTheme.emerald, Color(red: 0.02, green: 0.42, blue: 0.40)]
-                                    : [Color(red: 0.72, green: 0.95, blue: 1.0), PureMacTheme.logoAqua, PureMacTheme.logoSky, PureMacTheme.logoBlue],
-                                center: UnitPoint(x: 0.32, y: 0.26),
-                                startRadius: 2,
-                                endRadius: coreSize * 0.68
-                            )
-                        )
-                        .overlay(
-                            Circle()
-                                .strokeBorder(
-                                    LinearGradient(
-                                        colors: [Color.white.opacity(0.85), Color.white.opacity(0.18), secondary.opacity(0.55)],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    ),
-                                    lineWidth: 1.5
-                                )
-                        )
-                        .shadow(color: accent.opacity(0.32), radius: 18, y: 8)
-
-                    SolarIconView(isCleaning ? .broom : .folderFiles, size: coreSize * 0.44, color: .white)
-                        .scaleEffect(1.0 + 0.06 * sin(t * (isCleaning ? 6.5 : 3.2)))
-                        .shadow(color: Color.black.opacity(0.20), radius: 4, y: 1)
-                }
-                .frame(width: coreSize, height: coreSize)
-                .offset(y: floatY - size * 0.04)
-            }
-            .frame(width: size, height: size)
-        }
     }
 }

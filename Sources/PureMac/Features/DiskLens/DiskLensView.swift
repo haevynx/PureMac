@@ -107,56 +107,116 @@ public struct DiskLensView: View {
                 .id(mode)
                 .transition(.opacity.combined(with: .offset(y: 4)))
             } else if appState.isDiskScanning {
-                VStack(spacing: 20) {
-                    Spacer()
-                    DiskSunburstScannerView(isScanning: true, size: 190)
+                VStack(spacing: 18) {
+                    macStorageOverviewCard
 
-                    VStack(spacing: 6) {
-                        Text(ByteFormatting.format(appState.diskScanBytes))
-                            .font(.system(size: 32, weight: .bold, design: .rounded))
-                            .foregroundStyle(PureMacTheme.primaryGradient)
-                            .monospacedDigit()
-                            .contentTransition(.numericText())
-                        Text(
-                            appState.l10n.language == .vietnamese
-                                ? "Đang lập bản đồ \(appState.diskScanFilesCount.formatted()) tệp & thư mục..."
-                                : "Mapping \(appState.diskScanFilesCount.formatted()) files & folders..."
-                        )
-                        .font(.system(size: 13.5, weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                    }
+                    GlassCard(padding: 26) {
+                        VStack(alignment: .leading, spacing: 18) {
+                            HStack(spacing: 14) {
+                                IconMedallion(.ssdRound, color: PureMacTheme.logoBlue, size: 44)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(
+                                        appState.l10n.language == .vietnamese
+                                            ? "Đang phân tích cấu trúc thư mục..."
+                                            : "Mapping directory tree..."
+                                    )
+                                    .font(.system(size: 16.5, weight: .bold, design: .rounded))
+                                    Text(
+                                        appState.l10n.language == .vietnamese
+                                            ? "\(appState.diskScanFilesCount.formatted()) tệp đã kiểm tra"
+                                            : "\(appState.diskScanFilesCount.formatted()) files inspected"
+                                    )
+                                    .font(.system(size: 12.5))
+                                    .foregroundStyle(.secondary)
+                                    .monospacedDigit()
+                                }
+                                Spacer()
+                                Text(ByteFormatting.format(appState.diskScanBytes))
+                                    .font(.system(size: 26, weight: .bold, design: .rounded))
+                                    .foregroundStyle(PureMacTheme.primaryGradient)
+                                    .monospacedDigit()
+                                    .contentTransition(.numericText())
+                            }
 
-                    Button {
-                        appState.cancelDiskScan()
-                    } label: {
-                        HStack(spacing: 6) {
-                            SolarIconView(.stop, size: 13, color: .primary)
-                            Text(appState.l10n.t("disk.stop_scan"))
+                            FluidShimmerProgressBar(height: 6)
+
+                            HStack {
+                                Text(
+                                    appState.l10n.language == .vietnamese
+                                        ? "Bản đồ Sunburst và danh sách tệp lớn sẽ hiển thị ngay khi hoàn tất."
+                                        : "The interactive Sunburst map and large files list will appear as soon as the scan completes."
+                                )
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
+                                Spacer()
+                                Button {
+                                    appState.cancelDiskScan()
+                                } label: {
+                                    HStack(spacing: 5) {
+                                        SolarIconView(.stop, size: 12, color: .primary)
+                                        Text(appState.l10n.t("disk.stop_scan"))
+                                    }
+                                }
+                                .buttonStyle(SecondaryGlassButtonStyle())
+                                .focusEffectDisabled()
+                            }
                         }
                     }
-                    .buttonStyle(SecondaryGlassButtonStyle())
-                    .focusEffectDisabled()
                     Spacer()
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .transition(.opacity)
             } else {
+                let isVI = appState.l10n.language == .vietnamese
                 VStack(spacing: 18) {
-                    Spacer()
-                    DiskSunburstScannerView(isScanning: false, size: 176)
-                    VStack(spacing: 6) {
-                        Text(appState.l10n.language == .vietnamese ? "Trực quan hóa toàn bộ dung lượng ổ đĩa" : "Visualize storage usage across your Mac")
-                            .font(.system(size: 18, weight: .bold, design: .rounded))
-                        Text(appState.l10n.language == .vietnamese ? "Chọn thư mục bất kỳ hoặc bấm Quét Home để tìm thư mục chiếm dung lượng & tệp lớn." : "Choose any folder or scan Home to uncover heavy directories and large old files.")
-                            .font(.system(size: 13))
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: 460)
+                    macStorageOverviewCard
+
+                    LazyVGrid(
+                        columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)],
+                        spacing: 16
+                    ) {
+                        quickScanDestinationCard(
+                            icon: .folderFiles,
+                            color: PureMacTheme.logoBlue,
+                            title: isVI ? "Thư mục Home (~)" : "Home Folder (~)",
+                            detail: isVI ? "Quét toàn bộ dữ liệu người dùng, Library, Downloads và dự án." : "Analyze user files, Library, Downloads, and personal folders."
+                        ) {
+                            breadcrumbStack = []
+                            appState.startDiskScan(root: FileManager.default.homeDirectoryForCurrentUser)
+                        }
+
+                        if let ws = appState.workspaceRoots.first {
+                            quickScanDestinationCard(
+                                icon: .codeSquare,
+                                color: PureMacTheme.logoSky,
+                                title: isVI ? "Workspace dự án" : "Developer Workspace",
+                                detail: ws.path
+                            ) {
+                                breadcrumbStack = []
+                                appState.startDiskScan(root: ws)
+                            }
+                        } else {
+                            quickScanDestinationCard(
+                                icon: .layers,
+                                color: PureMacTheme.logoSky,
+                                title: isVI ? "Thư viện ứng dụng" : "User Library",
+                                detail: isVI ? "Kiểm tra ~/Library nơi chứa cache, dữ liệu app & mô phỏng." : "Inspect ~/Library for heavy app data, caches, and simulators."
+                            ) {
+                                breadcrumbStack = []
+                                appState.startDiskScan(root: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library"))
+                            }
+                        }
+
+                        quickScanDestinationCard(
+                            icon: .folderOpen,
+                            color: PureMacTheme.logoAqua,
+                            title: isVI ? "Chọn thư mục tùy ý..." : "Choose Any Folder...",
+                            detail: isVI ? "Mở Finder để phân tích bất kỳ thư mục hoặc ổ đĩa ngoài nào." : "Open Finder to inspect any specific directory or external volume."
+                        ) {
+                            pickFolderAndScan()
+                        }
                     }
                     Spacer()
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .frame(maxWidth: 980, maxHeight: .infinity, alignment: .top)
@@ -382,86 +442,78 @@ public struct DiskLensView: View {
             appState.statusBannerError = error.localizedDescription
         }
     }
-}
 
-/// Dedicated 120Hz Animated Sunburst Ring Scanner for Disk Lens (mirrors the Sunburst disk map UI).
-private struct DiskSunburstScannerView: View {
-    let isScanning: Bool
-    let size: CGFloat
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: isScanning ? (1.0 / 120.0) : (1.0 / 45.0))) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            let speed = isScanning ? 1.55 : 0.28
-            let coreSize = size * 0.42
-
-            ZStack {
-                // Soft ambient glow
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [PureMacTheme.logoSky.opacity(isScanning ? 0.22 : 0.12), .clear],
-                            center: .center,
-                            startRadius: coreSize * 0.2,
-                            endRadius: size * 0.54
-                        )
-                    )
-
-                // Outer Sunburst segmented ring
-                ZStack {
-                    sunburstSegment(from: 0.02, to: 0.28, color: PureMacTheme.logoBlue, width: 10, diameter: size * 0.92)
-                    sunburstSegment(from: 0.32, to: 0.54, color: PureMacTheme.logoSky, width: 10, diameter: size * 0.92)
-                    sunburstSegment(from: 0.58, to: 0.78, color: PureMacTheme.logoAqua, width: 10, diameter: size * 0.92)
-                    sunburstSegment(from: 0.82, to: 0.98, color: PureMacTheme.emerald.opacity(0.85), width: 10, diameter: size * 0.92)
-                }
-                .rotationEffect(.radians(t * speed))
-
-                // Inner Sunburst segmented ring (counter-rotating)
-                ZStack {
-                    sunburstSegment(from: 0.05, to: 0.36, color: PureMacTheme.logoAqua.opacity(0.85), width: 8.5, diameter: size * 0.68)
-                    sunburstSegment(from: 0.42, to: 0.70, color: PureMacTheme.logoBlue.opacity(0.82), width: 8.5, diameter: size * 0.68)
-                    sunburstSegment(from: 0.76, to: 0.96, color: PureMacTheme.logoSky.opacity(0.85), width: 8.5, diameter: size * 0.68)
-                }
-                .rotationEffect(.radians(-t * speed * 1.35))
-
-                // Luminous 3D Crystal SSD Center Core
-                ZStack {
-                    Circle()
-                        .fill(
-                            RadialGradient(
-                                colors: [Color(red: 0.72, green: 0.96, blue: 1.0), PureMacTheme.logoAqua, PureMacTheme.logoSky, PureMacTheme.logoBlue],
-                                center: UnitPoint(x: 0.32, y: 0.26),
-                                startRadius: 2,
-                                endRadius: coreSize * 0.70
+    private var macStorageOverviewCard: some View {
+        let disk = appState.snapshot.disk
+        let usedPct = min(1.0, max(0.0, disk.usedPercentage / 100.0))
+        let isVI = appState.l10n.language == .vietnamese
+        return GlassCard(padding: 20) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    HStack(spacing: 10) {
+                        IconMedallion(.ssdRound, color: PureMacTheme.logoBlue, size: 36)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Macintosh HD")
+                                .font(.system(size: 14.5, weight: .bold, design: .rounded))
+                            Text(
+                                isVI
+                                    ? "Đã dùng \(ByteFormatting.format(disk.usedBytes)) trên \(ByteFormatting.format(disk.totalBytes))"
+                                    : "Used \(ByteFormatting.format(disk.usedBytes)) of \(ByteFormatting.format(disk.totalBytes))"
                             )
-                        )
-                        .overlay(
-                            Circle()
-                                .strokeBorder(
-                                    LinearGradient(
-                                        colors: [Color.white.opacity(0.85), Color.white.opacity(0.18), PureMacTheme.logoAqua.opacity(0.50)],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    ),
-                                    lineWidth: 1.4
-                                )
-                        )
-                        .shadow(color: PureMacTheme.logoBlue.opacity(0.28), radius: 14, y: 6)
-
-                    SolarIconView(.ssdRound, size: coreSize * 0.46, color: .white)
-                        .scaleEffect(isScanning ? (1.0 + 0.06 * sin(t * 5.0)) : 1.0)
-                        .shadow(color: Color.black.opacity(0.18), radius: 4, y: 1)
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    PillBadge(
+                        (isVI ? "Còn trống " : "Available ") + ByteFormatting.format(disk.availableBytes),
+                        color: PureMacTheme.emerald
+                    )
                 }
-                .frame(width: coreSize, height: coreSize)
+
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.primary.opacity(0.07))
+                        Capsule()
+                            .fill(PureMacTheme.primaryGradient)
+                            .frame(width: max(8, geo.size.width * usedPct))
+                    }
+                }
+                .frame(height: 8)
             }
-            .frame(width: size, height: size)
         }
     }
 
-    private func sunburstSegment(from: CGFloat, to: CGFloat, color: Color, width: CGFloat, diameter: CGFloat) -> some View {
-        Circle()
-            .trim(from: from, to: to)
-            .stroke(color, style: StrokeStyle(lineWidth: width, lineCap: .round))
-            .frame(width: diameter, height: diameter)
+    private func quickScanDestinationCard(
+        icon: SolarIconName,
+        color: Color,
+        title: String,
+        detail: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            GlassCard(padding: 18, interactive: true) {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack {
+                        IconMedallion(icon, color: color, size: 40)
+                        Spacer()
+                        SolarIconView(.chevronRight, size: 14, color: .secondary)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(title)
+                            .font(.system(size: 14.5, weight: .bold, design: .rounded))
+                            .foregroundStyle(.primary)
+                        Text(detail)
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .buttonStyle(.plain)
+        .focusEffectDisabled()
     }
 }
