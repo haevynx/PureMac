@@ -1,0 +1,241 @@
+import Charts
+import PureMacCore
+import SwiftUI
+
+public struct SystemMonitorView: View {
+    @Bindable var appState: AppState
+
+    public init(appState: AppState) {
+        self.appState = appState
+    }
+
+    public var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(appState.l10n.t("mon.title"))
+                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                    Text(appState.l10n.t("mon.subtitle"))
+                        .font(.system(size: 13.5))
+                        .foregroundStyle(.secondary)
+                }
+
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)], spacing: 16) {
+                    cpuCard
+                    ramCard
+                    diskCard
+                    networkAndThermalCard
+                }
+
+                topProcessesCard
+            }
+            .padding(26)
+        }
+        .task {
+            if appState.processes.isEmpty {
+                await appState.refreshProcesses()
+            }
+        }
+    }
+
+    private var cpuCard: some View {
+        let cpu = appState.snapshot.cpu
+        return GlassCard {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    SolarIconView(.cpuBolt, size: 22, color: PureMacTheme.accentStart)
+                    Text(appState.l10n.t("mon.cpu")).font(.system(size: 15, weight: .semibold))
+                    Spacer()
+                    Text(String(format: "%.1f%%", cpu.totalPercent))
+                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(PureMacTheme.accentStart)
+                }
+
+                Chart(appState.history) { point in
+                    AreaMark(x: .value("T", point.timestamp), y: .value("CPU", point.cpuPercent))
+                        .foregroundStyle(PureMacTheme.primaryGradient.opacity(0.28))
+                    LineMark(x: .value("T", point.timestamp), y: .value("CPU", point.cpuPercent))
+                        .foregroundStyle(PureMacTheme.accentStart)
+                        .lineStyle(StrokeStyle(lineWidth: 2))
+                }
+                .chartYScale(domain: 0...100)
+                .chartXAxis(.hidden)
+                .frame(height: 110)
+
+                HStack {
+                    Text(String(format: "User: %.1f%%", cpu.userPercent))
+                    Text(String(format: "Sys: %.1f%%", cpu.systemPercent))
+                    Spacer()
+                    Text("\(cpu.perCorePercents.count) cores")
+                }
+                .font(.system(size: 11.5))
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+            }
+        }
+    }
+
+    private var ramCard: some View {
+        let mem = appState.snapshot.memory
+        return GlassCard {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    SolarIconView(.boltCircle, size: 22, color: PureMacTheme.violet)
+                    Text(appState.l10n.t("mon.ram")).font(.system(size: 15, weight: .semibold))
+                    Spacer()
+                    Text(String(format: "%.0f%%", mem.usedPercentage))
+                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(PureMacTheme.violet)
+                }
+
+                Chart(appState.history) { point in
+                    AreaMark(x: .value("T", point.timestamp), y: .value("RAM", point.ramPercent))
+                        .foregroundStyle(PureMacTheme.violet.opacity(0.24))
+                    LineMark(x: .value("T", point.timestamp), y: .value("RAM", point.ramPercent))
+                        .foregroundStyle(PureMacTheme.violet)
+                        .lineStyle(StrokeStyle(lineWidth: 2))
+                }
+                .chartYScale(domain: 0...100)
+                .chartXAxis(.hidden)
+                .frame(height: 110)
+
+                HStack {
+                    Text("Used: \(ByteFormatting.formatMemory(mem.usedBytes))")
+                    Text("Cache: \(ByteFormatting.formatMemory(mem.cachedBytes))")
+                    Spacer()
+                    Text("Swap: \(ByteFormatting.formatMemory(mem.swapUsedBytes))")
+                }
+                .font(.system(size: 11.5))
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+            }
+        }
+    }
+
+    private var diskCard: some View {
+        let disk = appState.snapshot.disk
+        return GlassCard {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    SolarIconView(.ssdRound, size: 22, color: PureMacTheme.emerald)
+                    Text(appState.l10n.t("mon.disk")).font(.system(size: 15, weight: .semibold))
+                    Spacer()
+                    Text(ByteFormatting.format(disk.availableBytes) + " free")
+                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(PureMacTheme.emerald)
+                }
+
+                ProgressView(value: disk.usedPercentage, total: 100)
+                    .tint(disk.usedPercentage > 85 ? PureMacTheme.coral : PureMacTheme.emerald)
+
+                Chart(appState.history) { point in
+                    LineMark(x: .value("T", point.timestamp), y: .value("Read", point.diskReadMBs), series: .value("Type", "Read"))
+                        .foregroundStyle(PureMacTheme.emerald)
+                    LineMark(x: .value("T", point.timestamp), y: .value("Write", point.diskWriteMBs), series: .value("Type", "Write"))
+                        .foregroundStyle(PureMacTheme.amber)
+                }
+                .chartXAxis(.hidden)
+                .frame(height: 92)
+
+                HStack {
+                    Text("Read: \(ByteFormatting.formatSpeed(disk.readBytesPerSec))").foregroundStyle(PureMacTheme.emerald)
+                    Text("Write: \(ByteFormatting.formatSpeed(disk.writeBytesPerSec))").foregroundStyle(PureMacTheme.amber)
+                    Spacer()
+                    Text("\(ByteFormatting.format(disk.usedBytes)) / \(ByteFormatting.format(disk.totalBytes))").foregroundStyle(.secondary)
+                }
+                .font(.system(size: 11.5))
+                .monospacedDigit()
+            }
+        }
+    }
+
+    private var networkAndThermalCard: some View {
+        let net = appState.snapshot.network
+        let tb = appState.snapshot.thermalBattery
+        return GlassCard {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    SolarIconView(.wifiRouter, size: 22, color: PureMacTheme.cyan)
+                    Text(appState.l10n.t("mon.network")).font(.system(size: 15, weight: .semibold))
+                    Spacer()
+                    PillBadge(thermalLabel(tb.thermalState), color: thermalColor(tb.thermalState), icon: .flame)
+                }
+
+                Chart(appState.history) { point in
+                    LineMark(x: .value("T", point.timestamp), y: .value("Down", point.netDownMBs), series: .value("Dir", "Down"))
+                        .foregroundStyle(PureMacTheme.cyan)
+                    LineMark(x: .value("T", point.timestamp), y: .value("Up", point.netUpMBs), series: .value("Dir", "Up"))
+                        .foregroundStyle(PureMacTheme.accentStart)
+                }
+                .chartXAxis(.hidden)
+                .frame(height: 110)
+
+                HStack {
+                    Text("↓ \(ByteFormatting.formatSpeed(net.downloadBytesPerSec))").foregroundStyle(PureMacTheme.cyan)
+                    Text("↑ \(ByteFormatting.formatSpeed(net.uploadBytesPerSec))").foregroundStyle(PureMacTheme.accentStart)
+                    Spacer()
+                    if let pct = tb.batteryPercent {
+                        HStack(spacing: 4) {
+                            SolarIconView(.batteryCharge, size: 14, color: PureMacTheme.emerald)
+                            Text("\(pct)%" + (tb.isCharging == true ? " ⚡" : ""))
+                        }
+                    }
+                }
+                .font(.system(size: 12, weight: .semibold))
+                .monospacedDigit()
+            }
+        }
+    }
+
+    private var topProcessesCard: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    SolarIconView(.serverSquare, size: 20, color: PureMacTheme.accentStart)
+                    Text(appState.l10n.t("mon.top_processes")).font(.system(size: 15, weight: .semibold))
+                    Spacer()
+                    Button(appState.l10n.t("common.refresh")) {
+                        Task { await appState.refreshProcesses() }
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
+
+                ForEach(appState.processes.prefix(10)) { proc in
+                    HStack {
+                        Text(proc.name).font(.system(size: 13, weight: .medium))
+                        Text("PID \(proc.pid)").font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
+                        Spacer()
+                        Text(ByteFormatting.formatMemory(proc.residentMemoryBytes))
+                            .font(.system(size: 13, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                    }
+                    .padding(.vertical, 3)
+                    Divider().opacity(0.35)
+                }
+            }
+        }
+    }
+
+    private func thermalLabel(_ state: ProcessInfo.ThermalState) -> String {
+        switch state {
+        case .nominal: return "Cool"
+        case .fair: return "Warm"
+        case .serious: return "Hot"
+        case .critical: return "Critical"
+        @unknown default: return "Nominal"
+        }
+    }
+
+    private func thermalColor(_ state: ProcessInfo.ThermalState) -> Color {
+        switch state {
+        case .nominal: return PureMacTheme.emerald
+        case .fair: return PureMacTheme.amber
+        case .serious, .critical: return PureMacTheme.coral
+        @unknown default: return PureMacTheme.emerald
+        }
+    }
+}
