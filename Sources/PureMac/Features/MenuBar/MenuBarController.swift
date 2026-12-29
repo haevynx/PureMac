@@ -23,6 +23,9 @@ public final class MenuBarController: NSObject {
     private var anchoredTopY: CGFloat = 0
     private var anchoredButtonMidX: CGFloat = 0
     private var isObserving = false
+    private var animationTimer: Timer?
+    private var wavePhase: CGFloat = 0
+    private var smoothedFillLevel: CGFloat = 0.55
 
     public init(appState: AppState) {
         self.appState = appState
@@ -40,8 +43,40 @@ public final class MenuBarController: NSObject {
             button.setAccessibilityLabel("PureMac")
         }
         statusItem = item
+        smoothedFillLevel = targetVisualLevel(for: appState.snapshot.memory.usedPercentage)
         updateStatusItemImage()
         startObservingMetrics()
+        startStatusAnimation()
+    }
+
+    private func startStatusAnimation() {
+        animationTimer?.invalidate()
+        let timer = Timer(timeInterval: 1.0 / 20.0, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.advanceAnimationFrame()
+            }
+        }
+        timer.tolerance = 0.012
+        RunLoop.main.add(timer, forMode: .common)
+        animationTimer = timer
+    }
+
+    private func advanceAnimationFrame() {
+        let isBusy = appState.isPurgingRAM || appState.isSmartScanning || appState.isSmartCleaning || appState.isDeepScanning || appState.isDeepCleaning
+        let step: CGFloat = isBusy ? 0.25 : 0.105
+        wavePhase += step
+        if wavePhase > .pi * 200 {
+            wavePhase -= .pi * 200
+        }
+        let target = targetVisualLevel(for: appState.snapshot.memory.usedPercentage)
+        smoothedFillLevel += (target - smoothedFillLevel) * 0.12
+        updateStatusItemImage()
+    }
+
+    private func targetVisualLevel(for usedPercent: Double) -> CGFloat {
+        // Keep wave crest gracefully visible inside the 15pt orb even at very high or very low RAM %
+        let normalized = CGFloat(min(100, max(0, usedPercent)) / 100.0)
+        return 0.24 + normalized * 0.52
     }
 
     private func startObservingMetrics() {
@@ -57,6 +92,8 @@ public final class MenuBarController: NSObject {
             _ = appState.snapshot.memory.freeBytes
             _ = appState.lastPurgeResult?.reclaimedBytes
             _ = appState.isPurgingRAM
+            _ = appState.isSmartScanning
+            _ = appState.isSmartCleaning
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self else { return }
@@ -72,10 +109,14 @@ public final class MenuBarController: NSObject {
     private func updateStatusItemImage() {
         guard let button = statusItem?.button else { return }
         let mem = appState.snapshot.memory
+        let isBusy = appState.isPurgingRAM || appState.isSmartScanning || appState.isSmartCleaning || appState.isDeepScanning || appState.isDeepCleaning
         button.image = MenuBarStatusRenderer.render(
             mode: appState.menuBarDisplayMode,
             usedPercent: mem.usedPercentage,
-            freeBytes: mem.freeBytes
+            freeBytes: mem.freeBytes,
+            fillLevel: smoothedFillLevel,
+            phase: wavePhase,
+            isActive: isBusy
         )
     }
 
@@ -241,13 +282,20 @@ public final class MenuBarController: NSObject {
     }
 }
 
-/// Renders PureMac's crisp Apple-squircle Menu Bar badge (solid continuous squircle with a
-/// transparent punched-out lightning bolt matching AppIcon.png) + optically centered single-line
-/// macOS HIG telemetry (`83%` or `2.7 GB`), matching native Apple Menu Bar items.
+/// Renders PureMac's live animated monochrome Liquid Orb (matching the in-app 3D Liquid RAM Sphere)
+/// with dual-layer sloshing waves + optically centered single-line macOS HIG telemetry (`83%` / `2.7 GB`).
 public enum MenuBarStatusRenderer {
-    public static func render(mode: MenuBarDisplayMode, usedPercent: Double, freeBytes: UInt64) -> NSImage? {
+    public static func render(
+        mode: MenuBarDisplayMode,
+        usedPercent: Double,
+        freeBytes: UInt64,
+        fillLevel: CGFloat = 0.62,
+        phase: CGFloat = 0,
+        isActive: Bool = false
+    ) -> NSImage? {
         let height: CGFloat = 22
-        let badgeSize: CGFloat = 15
+        let orbDiameter: CGFloat = 15.2
+        let radius: CGFloat = orbDiameter * 0.5
         let clampedPct = min(100, max(0, usedPercent))
 
         let metricText: String
@@ -273,38 +321,82 @@ public enum MenuBarStatusRenderer {
         let spacing: CGFloat = 5.5
         let totalWidth: CGFloat = mode == .iconOnly
             ? 22
-            : ceil(horizontalPad + badgeSize + spacing + textSize.width + horizontalPad)
+            : ceil(horizontalPad + orbDiameter + spacing + textSize.width + horizontalPad)
 
         let image = NSImage(size: NSSize(width: totalWidth, height: height), flipped: false) { _ in
             guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
             ctx.setAllowsAntialiasing(true)
             ctx.setShouldAntialias(true)
 
-            let badgeX: CGFloat = mode == .iconOnly ? (totalWidth - badgeSize) * 0.5 : horizontalPad
-            let badgeY: CGFloat = (height - badgeSize) * 0.5
-            let badgeRect = NSRect(x: badgeX, y: badgeY, width: badgeSize, height: badgeSize)
+            let cx: CGFloat = mode == .iconOnly ? totalWidth * 0.5 : horizontalPad + radius
+            let cy: CGFloat = height * 0.5
+            let orbRect = CGRect(x: cx - radius, y: cy - radius, width: orbDiameter, height: orbDiameter)
+            let innerRadius = radius - 0.85
+            let innerRect = CGRect(x: cx - innerRadius, y: cy - innerRadius, width: innerRadius * 2, height: innerRadius * 2)
 
-            // 1. Crisp Apple continuous squircle badge
-            NSColor.black.setFill()
-            NSBezierPath(roundedRect: badgeRect, xRadius: 4.3, yRadius: 4.3).fill()
+            // 1. Clip to inner crystal sphere and render dual-layer sloshing monochrome liquid waves
+            ctx.saveGState()
+            ctx.addEllipse(in: innerRect)
+            ctx.clip()
 
-            // 2. Transparent punched-out PureMac bolt cutout (true alpha template cutout)
-            let boltCfg = NSImage.SymbolConfiguration(pointSize: 9.5, weight: .bold)
-            if let bolt = NSImage(systemSymbolName: "bolt.fill", accessibilityDescription: nil)?
-                .withSymbolConfiguration(boltCfg) {
-                let sz = bolt.size
-                let boltRect = NSRect(
-                    x: badgeRect.midX - sz.width * 0.5,
-                    y: badgeRect.midY - sz.height * 0.5,
-                    width: sz.width,
-                    height: sz.height
-                )
-                bolt.draw(in: boltRect, from: .zero, operation: .destinationOut, fraction: 1.0)
+            let clampedLevel = min(0.82, max(0.18, fillLevel))
+            // CoreGraphics flipped=false: y increases upward
+            let waterY = (cy - innerRadius) + (innerRadius * 2) * clampedLevel
+            let frontAmp: CGFloat = isActive ? 1.85 : 1.35
+            let backAmp: CGFloat = isActive ? 1.55 : 1.15
+            let steps = 22
+
+            // Back translucent wave (gives true 3D depth inside the monochrome orb)
+            let backWave = CGMutablePath()
+            backWave.move(to: CGPoint(x: cx - radius, y: cy - radius))
+            for i in 0...steps {
+                let t = CGFloat(i) / CGFloat(steps)
+                let px = (cx - radius) + t * orbDiameter
+                let py = waterY + 0.65 + sin(t * .pi * 2.15 - phase * 1.15 + 1.1) * backAmp
+                backWave.addLine(to: CGPoint(x: px, y: py))
             }
+            backWave.addLine(to: CGPoint(x: cx + radius, y: cy - radius))
+            backWave.closeSubpath()
+            ctx.addPath(backWave)
+            ctx.setFillColor(NSColor.black.withAlphaComponent(0.34).cgColor)
+            ctx.fillPath()
+
+            // Front crisp solid wave
+            let frontWave = CGMutablePath()
+            frontWave.move(to: CGPoint(x: cx - radius, y: cy - radius))
+            for i in 0...steps {
+                let t = CGFloat(i) / CGFloat(steps)
+                let px = (cx - radius) + t * orbDiameter
+                let py = waterY + sin(t * .pi * 2.0 + phase) * frontAmp
+                frontWave.addLine(to: CGPoint(x: px, y: py))
+            }
+            frontWave.addLine(to: CGPoint(x: cx + radius, y: cy - radius))
+            frontWave.closeSubpath()
+            ctx.addPath(frontWave)
+            ctx.setFillColor(NSColor.black.withAlphaComponent(0.92).cgColor)
+            ctx.fillPath()
+
+            // Subtle rising micro-bubble cutout when actively purging or scanning
+            if isActive {
+                let bubbleProgress = (phase * 0.22).truncatingRemainder(dividingBy: 1.0)
+                let bx = cx + sin(phase * 0.9) * 2.6
+                let by = (cy - innerRadius + 1.5) + bubbleProgress * max(2.0, (waterY - (cy - innerRadius) - 2.5))
+                ctx.setBlendMode(.destinationOut)
+                ctx.setFillColor(NSColor.black.withAlphaComponent(0.75).cgColor)
+                ctx.fillEllipse(in: CGRect(x: bx - 1.05, y: by - 1.05, width: 2.1, height: 2.1))
+                ctx.setBlendMode(.normal)
+            }
+
+            ctx.restoreGState()
+
+            // 2. Crisp crystal sphere rim
+            ctx.setStrokeColor(NSColor.black.withAlphaComponent(0.92).cgColor)
+            ctx.setLineWidth(1.25)
+            ctx.strokeEllipse(in: orbRect)
 
             // 3. Single-line optically centered metric text (exact capHeight center == height / 2)
             if mode != .iconOnly {
-                let textX = horizontalPad + badgeSize + spacing
+                let textX = horizontalPad + orbDiameter + spacing
                 let textY = (height - font.capHeight) * 0.5 + font.descender
                 attrStr.draw(at: CGPoint(x: textX, y: textY))
             }
