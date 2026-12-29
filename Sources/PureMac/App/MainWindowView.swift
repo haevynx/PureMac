@@ -119,9 +119,9 @@ public struct MainWindowView: View {
                     )
             )
         }
-        .frame(height: 54)
-        .padding(.top, 14)
-        .padding(.bottom, 4)
+        .frame(height: 48)
+        .padding(.top, 10)
+        .padding(.bottom, 6)
         .background(Color.clear)
     }
 

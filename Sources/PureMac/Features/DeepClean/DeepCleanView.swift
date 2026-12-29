@@ -153,9 +153,9 @@ public struct DeepCleanView: View {
     private var emptyState: some View {
         VStack(spacing: 16) {
             Spacer()
-            SolarIconView(.broom, size: 58, color: PureMacTheme.accentStart)
+            Cleaning3DAnimationView(mode: .idle, size: 176, centerIcon: .broom)
             Text(appState.l10n.language == .vietnamese ? "Bấm 'Quét rác sâu' để phân tích máy" : "Click 'Scan Deep Junk' to inspect reclaimable space")
-                .font(.system(size: 16, weight: .semibold, design: .rounded))
+                .font(.system(size: 18, weight: .bold, design: .rounded))
             Text(appState.l10n.t("clean.dry_run_note"))
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
