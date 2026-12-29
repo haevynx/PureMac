@@ -1,0 +1,153 @@
+import AppKit
+import PureMacCore
+import SwiftUI
+
+public struct SettingsView: View {
+    @Bindable var appState: AppState
+
+    public init(appState: AppState) {
+        self.appState = appState
+    }
+
+    public var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text(appState.l10n.t("set.title"))
+                    .font(.system(size: 28, weight: .bold, design: .rounded))
+
+                // Language & Menu Bar
+                GlassCard(padding: 20) {
+                    VStack(alignment: .leading, spacing: 16) {
+                        HStack {
+                            SolarIconView(.globe, size: 20, color: PureMacTheme.accentStart)
+                            Text(appState.l10n.t("set.language"))
+                                .font(.system(size: 14.5, weight: .semibold))
+                            Spacer()
+                            Picker("", selection: Binding(
+                                get: { appState.l10n.language },
+                                set: { appState.l10n.language = $0 }
+                            )) {
+                                ForEach(AppLanguage.allCases) { lang in
+                                    Text(lang.displayName).tag(lang)
+                                }
+                            }
+                            .pickerStyle(.segmented)
+                            .frame(width: 210)
+                        }
+
+                        Divider().opacity(0.4)
+
+                        HStack {
+                            SolarIconView(.widget5, size: 20, color: PureMacTheme.violet)
+                            Text(appState.l10n.t("set.menubar"))
+                                .font(.system(size: 14.5, weight: .semibold))
+                            Spacer()
+                            Picker("", selection: $appState.menuBarDisplayMode) {
+                                ForEach(MenuBarDisplayMode.allCases) { mode in
+                                    Text(appState.l10n.t(mode.titleKey)).tag(mode)
+                                }
+                            }
+                            .frame(width: 240)
+                        }
+                    }
+                }
+
+                // Full Disk Access
+                GlassCard(padding: 20) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(spacing: 10) {
+                            SolarIconView(
+                                appState.hasFullDiskAccess ? .shieldCheck : .dangerTriangle,
+                                size: 24,
+                                color: appState.hasFullDiskAccess ? PureMacTheme.emerald : PureMacTheme.amber
+                            )
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(appState.l10n.t("set.fda"))
+                                    .font(.system(size: 15, weight: .semibold))
+                                Text(appState.hasFullDiskAccess ? appState.l10n.t("set.fda.granted") : appState.l10n.t("set.fda.missing"))
+                                    .font(.system(size: 12.5))
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                        }
+
+                        HStack(spacing: 10) {
+                            Button {
+                                NSWorkspace.shared.open(appState.fdaChecker.systemSettingsURL)
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Text(appState.l10n.t("set.fda.open"))
+                                    SolarIconView(.arrowRightUp, size: 14, color: .white)
+                                }
+                            }
+                            .buttonStyle(PrimaryGlassButtonStyle())
+
+                            Button(appState.l10n.t("set.refresh")) {
+                                appState.refreshPermissions()
+                            }
+                            .buttonStyle(.bordered)
+                        }
+                    }
+                }
+
+                // Workspace Roots
+                GlassCard(padding: 20) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            SolarIconView(.codeSquare, size: 20, color: PureMacTheme.emerald)
+                            Text(appState.l10n.t("set.workspaces"))
+                                .font(.system(size: 15, weight: .semibold))
+                            Spacer()
+                            Button {
+                                addWorkspaceFolder()
+                            } label: {
+                                HStack(spacing: 5) {
+                                    SolarIconView(.addFolder, size: 15, color: PureMacTheme.accentStart)
+                                    Text(appState.l10n.t("set.add_folder"))
+                                }
+                            }
+                            .buttonStyle(.bordered)
+                        }
+
+                        if appState.workspaceRoots.isEmpty {
+                            Text(appState.l10n.t("common.empty")).foregroundStyle(.secondary)
+                        } else {
+                            ForEach(appState.workspaceRoots, id: \.path) { folder in
+                                HStack {
+                                    SolarIconView(.folderFiles, size: 16, color: .secondary)
+                                    Text(folder.path)
+                                        .font(.system(size: 12.5, design: .monospaced))
+                                    Spacer()
+                                    Button {
+                                        appState.workspaceRoots.removeAll { $0.path == folder.path }
+                                    } label: {
+                                        SolarIconView(.closeCircle, size: 15, color: PureMacTheme.coral)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                                .padding(.vertical, 4)
+                                Divider().opacity(0.35)
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(26)
+        }
+        .onAppear {
+            appState.refreshPermissions()
+        }
+    }
+
+    private func addWorkspaceFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        if panel.runModal() == .OK, let url = panel.url {
+            if !appState.workspaceRoots.contains(where: { $0.path == url.path }) {
+                appState.workspaceRoots.append(url)
+            }
+        }
+    }
+}

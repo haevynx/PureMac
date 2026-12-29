@@ -33,7 +33,8 @@ public struct MainWindowView: View {
         VStack(spacing: 0) {
             // App Brand Header
             HStack(spacing: 11) {
-                if let iconURL = Bundle.module.url(forResource: "AppIcon", withExtension: "png", subdirectory: "Resources")
+                if let iconURL = Bundle.main.url(forResource: "AppIcon", withExtension: "png")
+                    ?? Bundle.module.url(forResource: "AppIcon", withExtension: "png", subdirectory: "Resources")
                     ?? Bundle.module.url(forResource: "AppIcon", withExtension: "png"),
                    let img = NSImage(contentsOf: iconURL) {
                     Image(nsImage: img)

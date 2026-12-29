@@ -82,19 +82,33 @@ private final class SolarIconCache {
     }
 
     static func findResourceURL(fileName: String, ext: String, subdir: String?) -> URL? {
-        // Check Bundle.module Resources/SolarIcons and flat fallback
-        if let subdir,
-           let url = Bundle.module.url(forResource: fileName, withExtension: ext, subdirectory: "Resources/\(subdir)") {
-            return url
+        let bundles: [Bundle] = {
+            var list: [Bundle] = [Bundle.main]
+            if let resURL = Bundle.main.resourceURL?.appendingPathComponent("PureMac_PureMac.bundle"),
+               let nested = Bundle(url: resURL) {
+                list.append(nested)
+            }
+            list.append(Bundle.module)
+            return list
+        }()
+
+        for bundle in bundles {
+            if let subdir,
+               let url = bundle.url(forResource: fileName, withExtension: ext, subdirectory: "Resources/\(subdir)") {
+                return url
+            }
+            if let subdir,
+               let url = bundle.url(forResource: fileName, withExtension: ext, subdirectory: subdir) {
+                return url
+            }
+            if let url = bundle.url(forResource: fileName, withExtension: ext, subdirectory: "Resources") {
+                return url
+            }
+            if let url = bundle.url(forResource: fileName, withExtension: ext) {
+                return url
+            }
         }
-        if let subdir,
-           let url = Bundle.module.url(forResource: fileName, withExtension: ext, subdirectory: subdir) {
-            return url
-        }
-        if let url = Bundle.module.url(forResource: fileName, withExtension: ext, subdirectory: "Resources") {
-            return url
-        }
-        return Bundle.module.url(forResource: fileName, withExtension: ext)
+        return nil
     }
 }
 
