@@ -110,7 +110,7 @@ public struct DeepCleanView: View {
                 bottomActionBar
             }
         }
-        .frame(maxWidth: 980, maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: 1360, maxHeight: .infinity, alignment: .top)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .confirmationDialog(
             appState.l10n.language == .vietnamese
@@ -135,9 +135,11 @@ public struct DeepCleanView: View {
             (.trashBin, PureMacTheme.emerald, isVI ? "Trình cài đặt & Thùng rác" : "Installers & Temp Files", "Updaters · Temp · Trash")
         ]
 
-        return ScrollView {
-            VStack(spacing: 18) {
-                // Full-width Hero Card matching RAM Booster & Disk Lens rhythm (smooth 3D Crystal Orb on left)
+        return GeometryReader { geo in
+            ScrollView {
+                VStack(spacing: 20) {
+                    Spacer(minLength: geo.size.height > 620 ? 18 : 4)
+                    // Full-width Hero Card matching RAM Booster & Disk Lens rhythm (smooth 3D Crystal Orb on left)
                 GlassCard(padding: 22) {
                     HStack(spacing: 24) {
                         Cleaning3DAnimationView(
@@ -212,19 +214,23 @@ public struct DeepCleanView: View {
                         }
                     }
                 }
+                    Spacer(minLength: geo.size.height > 620 ? 32 : 12)
+                }
+                .frame(maxWidth: .infinity, minHeight: geo.size.height)
+                .padding(.horizontal, 26)
+                .padding(.bottom, 20)
             }
-            .padding(.horizontal, 26)
-            .padding(.top, 4)
-            .padding(.bottom, 28)
         }
         .transition(.opacity)
     }
 
     private var emptyState: some View {
         let isVI = appState.l10n.language == .vietnamese
-        return ScrollView {
-            VStack(spacing: 18) {
-                // Full-width Hero Card with 3D Crystal Orb on left (consistent across Dashboard / RAM / Deep Clean / Disk)
+        return GeometryReader { geo in
+            ScrollView {
+                VStack(spacing: 20) {
+                    Spacer(minLength: geo.size.height > 620 ? 16 : 4)
+                    // Full-width Hero Card with 3D Crystal Orb on left (consistent across Dashboard / RAM / Deep Clean / Disk)
                 GlassCard(padding: 22) {
                     HStack(spacing: 24) {
                         Cleaning3DAnimationView(mode: .idle, size: 148)
@@ -329,10 +335,12 @@ public struct DeepCleanView: View {
                         )
                     }
                 }
+                    Spacer(minLength: geo.size.height > 620 ? 32 : 12)
+                }
+                .frame(maxWidth: .infinity, minHeight: geo.size.height)
+                .padding(.horizontal, 26)
+                .padding(.bottom, 20)
             }
-            .padding(.horizontal, 26)
-            .padding(.top, 4)
-            .padding(.bottom, 28)
         }
     }
 

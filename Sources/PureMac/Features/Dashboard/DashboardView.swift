@@ -11,36 +11,41 @@ public struct DashboardView: View {
     }
 
     public var body: some View {
-        ScrollView {
-            VStack(spacing: 26) {
-                // Iconic CleanMyMac / Apple Liquid Glass Centered Hero Stage
-                centeredHeroStage
+        GeometryReader { geo in
+            let isLargeWindow = geo.size.height > 760
+            ScrollView {
+                VStack(spacing: isLargeWindow ? 32 : 24) {
+                    Spacer(minLength: isLargeWindow ? 24 : 8)
 
-                // 3 Perfectly Aligned Metric Cards
-                threeMetricCards
+                    // Iconic CleanMyMac / Apple Liquid Glass Centered Hero Stage
+                    centeredHeroStage(orbSize: isLargeWindow ? 240 : 212)
 
-                if let report = appState.smartCareReport {
-                    completionSummaryCard(report)
-                        .transition(.opacity.combined(with: .offset(y: 6)))
+                    // 3 Perfectly Aligned Metric Cards
+                    threeMetricCards
+
+                    if let report = appState.smartCareReport {
+                        completionSummaryCard(report)
+                            .transition(.opacity.combined(with: .offset(y: 6)))
+                    }
+
+                    // Subtle, balanced bottom hint if Full Disk Access is not yet granted (never breaks Hero symmetry)
+                    if !appState.hasFullDiskAccess {
+                        fdaFooterNotice
+                    }
+
+                    Spacer(minLength: isLargeWindow ? 36 : 16)
                 }
-
-                // Subtle, balanced bottom hint if Full Disk Access is not yet granted (never breaks Hero symmetry)
-                if !appState.hasFullDiskAccess {
-                    fdaFooterNotice
-                }
+                .frame(maxWidth: 1180)
+                .frame(maxWidth: .infinity, minHeight: geo.size.height)
+                .padding(.horizontal, 36)
             }
-            .frame(maxWidth: 940)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 28)
-            .padding(.top, 18)
-            .padding(.bottom, 30)
         }
         .sheet(isPresented: $showingReviewSheet) {
             smartCareReviewSheet
         }
     }
 
-    private var centeredHeroStage: some View {
+    private func centeredHeroStage(orbSize: CGFloat) -> some View {
         let diskPct = appState.snapshot.disk.usedPercentage / 100.0
         let stageMode: Cleaning3DMode = {
             if appState.isSmartCleaning || appState.isPurgingRAM { return .cleaning }
@@ -55,7 +60,7 @@ public struct DashboardView: View {
             Cleaning3DAnimationView(
                 mode: stageMode,
                 progress: diskPct,
-                size: 212
+                size: orbSize
             )
 
             // State-aware Apple Typography Hierarchy
