@@ -10,137 +10,160 @@ public struct SettingsView: View {
     }
 
     public var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Text(appState.l10n.t("set.title"))
-                    .font(.system(size: 28, weight: .bold, design: .rounded))
+        GeometryReader { geo in
+            let isWide = geo.size.width >= 1360
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    Text(appState.l10n.t("set.title"))
+                        .font(.system(size: 28, weight: .bold, design: .rounded))
 
-                // Language & Menu Bar
-                GlassCard(padding: 20) {
-                    VStack(alignment: .leading, spacing: 16) {
-                        HStack {
-                            SolarIconView(.globe, size: 20, color: PureMacTheme.accentStart)
-                            Text(appState.l10n.t("set.language"))
-                                .font(.system(size: 14.5, weight: .semibold))
-                            Spacer()
-                            FluidSegmentedControl(
-                                options: AppLanguage.allCases,
-                                selection: Binding(
-                                    get: { appState.l10n.language },
-                                    set: { appState.l10n.language = $0 }
-                                )
-                            ) { lang in
-                                lang.displayName
+                    if isWide {
+                        HStack(alignment: .top, spacing: 20) {
+                            VStack(spacing: 20) {
+                                languageAndMenuBarCard
+                                fullDiskAccessCard
                             }
-                        }
+                            .frame(maxWidth: .infinity)
 
-                        Divider().opacity(0.4)
-
-                        HStack {
-                            SolarIconView(.widget5, size: 20, color: PureMacTheme.logoSky)
-                            Text(appState.l10n.t("set.menubar"))
-                                .font(.system(size: 14.5, weight: .semibold))
-                            Spacer()
-                            FluidSegmentedControl(
-                                options: MenuBarDisplayMode.allCases,
-                                selection: $appState.menuBarDisplayMode
-                            ) { mode in
-                                appState.l10n.t(mode.titleKey)
-                            }
+                            workspaceRootsCard
+                                .frame(maxWidth: .infinity)
                         }
+                    } else {
+                        languageAndMenuBarCard
+                        fullDiskAccessCard
+                        workspaceRootsCard
                     }
                 }
-
-                // Full Disk Access
-                GlassCard(padding: 20) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack(spacing: 10) {
-                            SolarIconView(
-                                appState.hasFullDiskAccess ? .shieldCheck : .dangerTriangle,
-                                size: 24,
-                                color: appState.hasFullDiskAccess ? PureMacTheme.emerald : PureMacTheme.amber
-                            )
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(appState.l10n.t("set.fda"))
-                                    .font(.system(size: 15, weight: .semibold))
-                                Text(appState.hasFullDiskAccess ? appState.l10n.t("set.fda.granted") : appState.l10n.t("set.fda.missing"))
-                                    .font(.system(size: 12.5))
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                        }
-
-                        HStack(spacing: 10) {
-                            Button {
-                                NSWorkspace.shared.open(appState.fdaChecker.systemSettingsURL)
-                            } label: {
-                                HStack(spacing: 6) {
-                                    Text(appState.l10n.t("set.fda.open"))
-                                    SolarIconView(.arrowRightUp, size: 14, color: .white)
-                                }
-                            }
-                            .buttonStyle(PrimaryGlassButtonStyle())
-
-                            Button(appState.l10n.t("set.refresh")) {
-                                appState.refreshPermissions()
-                            }
-                            .buttonStyle(SecondaryGlassButtonStyle())
-                            .focusEffectDisabled()
-                        }
-                    }
-                }
-
-                // Workspace Roots
-                GlassCard(padding: 20) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack {
-                            SolarIconView(.codeSquare, size: 20, color: PureMacTheme.emerald)
-                            Text(appState.l10n.t("set.workspaces"))
-                                .font(.system(size: 15, weight: .semibold))
-                            Spacer()
-                            Button {
-                                addWorkspaceFolder()
-                            } label: {
-                                HStack(spacing: 5) {
-                                    SolarIconView(.addFolder, size: 15, color: PureMacTheme.logoBlue)
-                                    Text(appState.l10n.t("set.add_folder"))
-                                }
-                            }
-                            .buttonStyle(SecondaryGlassButtonStyle())
-                            .focusEffectDisabled()
-                        }
-
-                        if appState.workspaceRoots.isEmpty {
-                            Text(appState.l10n.t("common.empty")).foregroundStyle(.secondary)
-                        } else {
-                            ForEach(appState.workspaceRoots, id: \.path) { folder in
-                                HStack {
-                                    SolarIconView(.folderFiles, size: 16, color: .secondary)
-                                    Text(folder.path)
-                                        .font(.system(size: 12.5, design: .monospaced))
-                                    Spacer()
-                                    Button {
-                                        appState.workspaceRoots.removeAll { $0.path == folder.path }
-                                    } label: {
-                                        SolarIconView(.closeCircle, size: 15, color: PureMacTheme.coral)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                                .padding(.vertical, 4)
-                                Divider().opacity(0.35)
-                            }
-                        }
-                    }
-                }
+                .padding(.horizontal, 28)
+                .padding(.top, 22)
+                .padding(.bottom, 28)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: 1200, alignment: .leading)
-            .padding(.horizontal, 36)
-            .padding(.top, 24)
-            .padding(.bottom, 28)
-            .frame(maxWidth: .infinity)
         }
         .onAppear {
             appState.refreshPermissions()
+        }
+    }
+
+    private var languageAndMenuBarCard: some View {
+        GlassCard(padding: 20) {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack {
+                    SolarIconView(.globe, size: 20, color: PureMacTheme.accentStart)
+                    Text(appState.l10n.t("set.language"))
+                        .font(.system(size: 14.5, weight: .semibold))
+                    Spacer()
+                    FluidSegmentedControl(
+                        options: AppLanguage.allCases,
+                        selection: Binding(
+                            get: { appState.l10n.language },
+                            set: { appState.l10n.language = $0 }
+                        )
+                    ) { lang in
+                        lang.displayName
+                    }
+                }
+
+                Divider().opacity(0.4)
+
+                HStack {
+                    SolarIconView(.widget5, size: 20, color: PureMacTheme.logoSky)
+                    Text(appState.l10n.t("set.menubar"))
+                        .font(.system(size: 14.5, weight: .semibold))
+                    Spacer()
+                    FluidSegmentedControl(
+                        options: MenuBarDisplayMode.allCases,
+                        selection: $appState.menuBarDisplayMode
+                    ) { mode in
+                        appState.l10n.t(mode.titleKey)
+                    }
+                }
+            }
+        }
+    }
+
+    private var fullDiskAccessCard: some View {
+        GlassCard(padding: 20) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 10) {
+                    SolarIconView(
+                        appState.hasFullDiskAccess ? .shieldCheck : .dangerTriangle,
+                        size: 24,
+                        color: appState.hasFullDiskAccess ? PureMacTheme.emerald : PureMacTheme.amber
+                    )
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(appState.l10n.t("set.fda"))
+                            .font(.system(size: 15, weight: .semibold))
+                        Text(appState.hasFullDiskAccess ? appState.l10n.t("set.fda.granted") : appState.l10n.t("set.fda.missing"))
+                            .font(.system(size: 12.5))
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                }
+
+                HStack(spacing: 10) {
+                    Button {
+                        NSWorkspace.shared.open(appState.fdaChecker.systemSettingsURL)
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text(appState.l10n.t("set.fda.open"))
+                            SolarIconView(.arrowRightUp, size: 14, color: .white)
+                        }
+                    }
+                    .buttonStyle(PrimaryGlassButtonStyle())
+                    .focusEffectDisabled()
+
+                    Button(appState.l10n.t("set.refresh")) {
+                        appState.refreshPermissions()
+                    }
+                    .buttonStyle(SecondaryGlassButtonStyle())
+                    .focusEffectDisabled()
+                }
+            }
+        }
+    }
+
+    private var workspaceRootsCard: some View {
+        GlassCard(padding: 20) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    SolarIconView(.codeSquare, size: 20, color: PureMacTheme.emerald)
+                    Text(appState.l10n.t("set.workspaces"))
+                        .font(.system(size: 15, weight: .semibold))
+                    Spacer()
+                    Button {
+                        addWorkspaceFolder()
+                    } label: {
+                        HStack(spacing: 5) {
+                            SolarIconView(.addFolder, size: 15, color: PureMacTheme.logoBlue)
+                            Text(appState.l10n.t("set.add_folder"))
+                        }
+                    }
+                    .buttonStyle(SecondaryGlassButtonStyle())
+                    .focusEffectDisabled()
+                }
+
+                if appState.workspaceRoots.isEmpty {
+                    Text(appState.l10n.t("common.empty")).foregroundStyle(.secondary)
+                } else {
+                    ForEach(appState.workspaceRoots, id: \.path) { folder in
+                        HStack {
+                            SolarIconView(.folderFiles, size: 16, color: .secondary)
+                            Text(folder.path)
+                                .font(.system(size: 12.5, design: .monospaced))
+                            Spacer()
+                            Button {
+                                appState.workspaceRoots.removeAll { $0.path == folder.path }
+                            } label: {
+                                SolarIconView(.closeCircle, size: 15, color: PureMacTheme.coral)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .padding(.vertical, 4)
+                        Divider().opacity(0.35)
+                    }
+                }
+            }
         }
     }
 
