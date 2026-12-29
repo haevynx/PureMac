@@ -51,11 +51,11 @@ public struct DashboardView: View {
         }()
 
         return VStack(spacing: 16) {
-            // Real-time Raytraced 3D Metal Celestial Planet & Rings
+            // Real-time Raytraced 3D Metal Liquid Glass Planet & Orbiting Mini-Planets
             Cleaning3DAnimationView(
                 mode: stageMode,
                 progress: diskPct,
-                size: 244
+                size: 252
             )
 
             // State-aware Apple Typography Hierarchy
