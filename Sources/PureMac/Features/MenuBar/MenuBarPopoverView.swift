@@ -204,6 +204,12 @@ public struct MenuBarPopoverView: View {
             }
             .padding(14)
         }
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .strokeBorder(PureMacTheme.hairlineBorder(for: colorScheme, emphasized: true), lineWidth: 0.75)
+        )
+        .background(MenuBarPopoverChromeConfigurator())
         .frame(width: 356)
     }
 
@@ -268,4 +274,32 @@ public struct MenuBarPopoverView: View {
         case .critical: return PureMacTheme.coral
         }
     }
+}
+
+/// Applies plush Apple 22pt continuous corner rounding to the MenuBarExtra NSPanel popover window.
+private struct MenuBarPopoverChromeConfigurator: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async {
+            if let window = view.window {
+                window.isOpaque = false
+                window.backgroundColor = .clear
+                if let content = window.contentView {
+                    content.wantsLayer = true
+                    content.layer?.cornerRadius = 22
+                    content.layer?.cornerCurve = .continuous
+                    content.layer?.masksToBounds = true
+                    if let superView = content.superview {
+                        superView.wantsLayer = true
+                        superView.layer?.cornerRadius = 22
+                        superView.layer?.cornerCurve = .continuous
+                        superView.layer?.masksToBounds = true
+                    }
+                }
+            }
+        }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {}
 }
