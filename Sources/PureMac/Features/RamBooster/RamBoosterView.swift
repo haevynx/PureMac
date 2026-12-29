@@ -242,7 +242,7 @@ public struct RamBoosterView: View {
                             if appState.isRunningMaintenance {
                                 WhiteSpinnerView(size: 15)
                             } else {
-                                SolarIconView(.rocket, size: 16, color: .white)
+                                SolarIconView(.boltCircle, size: 16, color: .white)
                             }
                             Text(appState.l10n.t("ram.run_maintenance"))
                         }
