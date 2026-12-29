@@ -11,185 +11,179 @@ public struct DashboardView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                headerSection
-                heroCard
+            VStack(spacing: 24) {
+                // Optional subtle Full Disk Access pill tucked neatly top-right if missing
+                if !appState.hasFullDiskAccess {
+                    HStack {
+                        Spacer()
+                        Button {
+                            withAnimation(PureMacMotion.snappy) {
+                                appState.selectedSection = .settings
+                            }
+                        } label: {
+                            PillBadge(
+                                appState.l10n.language == .vietnamese ? "Chưa cấp Full Disk Access" : "Full Disk Access Missing",
+                                color: PureMacTheme.amber,
+                                icon: .shieldCheck
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .focusEffectDisabled()
+                    }
+                }
+
+                // Iconic CleanMyMac / Mole-style Centered 3D Liquid Glass Hero Stage
+                centeredHeroStage
+
+                // 3 Balanced Metric Cards aligned symmetrically below the Hero Stage
                 threeMetricCards
-                quickActionsRow
+
                 if let report = appState.smartCareReport {
                     completionSummaryCard(report)
+                        .transition(.opacity.combined(with: .offset(y: 6)))
                 }
             }
-            .frame(maxWidth: 980, alignment: .leading)
+            .frame(maxWidth: 940)
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 28)
-            .padding(.top, 24)
-            .padding(.bottom, 28)
+            .padding(.top, appState.hasFullDiskAccess ? 20 : 10)
+            .padding(.bottom, 32)
         }
         .sheet(isPresented: $showingReviewSheet) {
             smartCareReviewSheet
         }
     }
 
-    private var headerSection: some View {
-        HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(appState.l10n.t("dash.title"))
-                    .font(.system(size: 28, weight: .bold, design: .rounded))
-                Text(appState.l10n.t("dash.subtitle"))
+    private var centeredHeroStage: some View {
+        let diskPct = appState.snapshot.disk.usedPercentage / 100.0
+        let stageMode: Cleaning3DMode = {
+            if appState.isSmartCleaning || appState.isPurgingRAM { return .cleaning }
+            if appState.isSmartScanning { return .scanning }
+            if appState.smartCareReport != nil { return .completed }
+            return .idle
+        }()
+
+        let centerVal: String? = {
+            if stageMode != .idle { return nil }
+            if let plan = appState.smartCarePlan {
+                return ByteFormatting.format(plan.totalReclaimableDiskBytes)
+            }
+            return String(format: "%.0f%%", appState.snapshot.disk.usedPercentage)
+        }()
+
+        let centerCap: String? = {
+            if stageMode != .idle { return nil }
+            if appState.smartCarePlan != nil {
+                return appState.l10n.language == .vietnamese ? "Có thể dọn" : "Reclaimable"
+            }
+            return appState.l10n.language == .vietnamese ? "Ổ đĩa dùng" : "Disk Used"
+        }()
+
+        return VStack(spacing: 14) {
+            Cleaning3DAnimationView(
+                mode: stageMode,
+                progress: diskPct,
+                size: 206,
+                centerValue: centerVal,
+                centerCaption: centerCap
+            )
+
+            VStack(spacing: 6) {
+                Text(heroHeadline)
+                    .font(.system(size: 25, weight: .bold, design: .rounded))
+                    .multilineTextAlignment(.center)
+                Text(heroDescription)
                     .font(.system(size: 13.5))
                     .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 560)
             }
-            Spacer()
-            if !appState.hasFullDiskAccess {
-                Button {
-                    appState.selectedSection = .settings
-                } label: {
-                    PillBadge(
-                        appState.l10n.language == .vietnamese ? "Chưa cấp Full Disk Access" : "Full Disk Access Missing",
-                        color: PureMacTheme.amber,
-                        icon: .shieldCheck
-                    )
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
 
-    private var heroCard: some View {
-        GlassCard(padding: 24) {
-            HStack(spacing: 28) {
-                // Interactive 120Hz 3D Gyroscopic Orbital & Vortex Stage
-                let diskPct = appState.snapshot.disk.usedPercentage / 100.0
-                let stageMode: Cleaning3DMode = {
-                    if appState.isSmartCleaning || appState.isPurgingRAM { return .cleaning }
-                    if appState.isSmartScanning { return .scanning }
-                    if appState.smartCareReport != nil { return .completed }
-                    return .idle
-                }()
-                let ringTitle: String = {
-                    if appState.isSmartCleaning { return appState.l10n.language == .vietnamese ? "Đang dọn" : "Cleaning" }
-                    if appState.isPurgingRAM { return "Purge" }
-                    if appState.isSmartScanning { return appState.l10n.language == .vietnamese ? "Đang quét" : "Scanning" }
-                    if let report = appState.smartCareReport {
-                        return ByteFormatting.format(report.freedDiskBytes)
-                    }
-                    if let plan = appState.smartCarePlan {
-                        return ByteFormatting.format(plan.totalReclaimableDiskBytes)
-                    }
-                    return String(format: "%.0f%%", appState.snapshot.disk.usedPercentage)
-                }()
-                let ringSub: String = {
-                    if appState.isSmartCleaning || appState.isPurgingRAM {
-                        return appState.l10n.language == .vietnamese ? "Đang thanh lọc" : "Purifying"
-                    }
-                    if appState.isSmartScanning { return "3D Scan" }
-                    if appState.smartCareReport != nil {
-                        return appState.l10n.language == .vietnamese ? "Đã dọn sạch" : "Cleaned"
-                    }
-                    if appState.smartCarePlan != nil {
-                        return appState.l10n.language == .vietnamese ? "Có thể dọn ngay" : "Ready to clean"
-                    }
-                    return appState.l10n.language == .vietnamese ? "Ổ đĩa đã dùng" : "Disk Used"
-                }()
-
-                Cleaning3DAnimationView(
-                    mode: stageMode,
-                    progress: diskPct,
-                    size: 164,
-                    title: ringTitle,
-                    subtitle: ringSub
-                )
-
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 8) {
-                        SolarIconView(.starsMinimalistic, size: 22, color: PureMacTheme.accentStart)
-                        Text(heroHeadline)
-                            .font(.system(size: 20, weight: .bold, design: .rounded))
-                    }
-
-                    Text(heroDescription)
-                        .font(.system(size: 13.5))
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    HStack(spacing: 12) {
-                        if let plan = appState.smartCarePlan {
-                            Button {
-                                Task { await appState.executeSmartCare() }
-                            } label: {
-                                HStack(spacing: 8) {
-                                    if appState.isSmartCleaning {
-                                        ProgressView().controlSize(.small).tint(.white)
-                                    } else {
-                                        SolarIconView(.rocket, size: 17, color: .white)
-                                    }
-                                    Text(appState.isSmartCleaning ? appState.l10n.t("dash.cleaning") : appState.l10n.t("dash.clean_all"))
-                                }
+            // Centered Capsule Action Pills
+            HStack(spacing: 12) {
+                if appState.smartCarePlan != nil {
+                    Button {
+                        Task { await appState.executeSmartCare() }
+                    } label: {
+                        HStack(spacing: 8) {
+                            if appState.isSmartCleaning {
+                                WhiteSpinnerView(size: 15)
+                            } else {
+                                SolarIconView(.rocket, size: 16, color: .white)
                             }
-                            .buttonStyle(PrimaryGlassButtonStyle(gradient: PureMacTheme.cleanGradient))
-                            .disabled(appState.isSmartCleaning)
-
-                            Button {
-                                showingReviewSheet = true
-                            } label: {
-                                HStack(spacing: 6) {
-                                    SolarIconView(.tuning, size: 15, color: .primary)
-                                    Text(appState.l10n.t("dash.review_details"))
-                                }
-                            }
-                            .buttonStyle(SecondaryGlassButtonStyle())
-                            .focusEffectDisabled()
-
-                            Button {
-                                Task { await appState.runSmartScan() }
-                            } label: {
-                                SolarIconView(.refresh, size: 15, color: .secondary)
-                            }
-                            .buttonStyle(SecondaryGlassButtonStyle())
-                            .focusEffectDisabled()
-                            .disabled(appState.isSmartScanning || appState.isSmartCleaning)
-                            let _ = plan
-                        } else {
-                            Button {
-                                Task { await appState.runSmartScan() }
-                            } label: {
-                                HStack(spacing: 8) {
-                                    if appState.isSmartScanning {
-                                        ProgressView().controlSize(.small).tint(.white)
-                                    } else {
-                                        SolarIconView(.starsMinimalistic, size: 17, color: .white)
-                                    }
-                                    Text(appState.isSmartScanning ? appState.l10n.t("dash.scanning") : appState.l10n.t("dash.scan"))
-                                }
-                            }
-                            .buttonStyle(PrimaryGlassButtonStyle())
-                            .disabled(appState.isSmartScanning)
-
-                            Button {
-                                Task { await appState.purgeRAMNow(includeIdleDaemons: true) }
-                            } label: {
-                                HStack(spacing: 6) {
-                                    SolarIconView(.boltCircle, size: 15, color: PureMacTheme.accentStart)
-                                    Text(appState.l10n.t("ram.purge_now"))
-                                }
-                            }
-                            .buttonStyle(SecondaryGlassButtonStyle())
-                            .focusEffectDisabled()
-                            .disabled(appState.isPurgingRAM)
+                            Text(appState.isSmartCleaning ? appState.l10n.t("dash.cleaning") : appState.l10n.t("dash.clean_all"))
                         }
                     }
-                    .padding(.top, 4)
+                    .buttonStyle(PrimaryGlassButtonStyle())
+                    .focusEffectDisabled()
+                    .disabled(appState.isSmartCleaning)
+
+                    Button {
+                        showingReviewSheet = true
+                    } label: {
+                        HStack(spacing: 6) {
+                            SolarIconView(.tuning, size: 15, color: .primary)
+                            Text(appState.l10n.t("dash.review_details"))
+                        }
+                    }
+                    .buttonStyle(SecondaryGlassButtonStyle())
+                    .focusEffectDisabled()
+
+                    Button {
+                        Task { await appState.runSmartScan() }
+                    } label: {
+                        SolarIconView(.refresh, size: 15, color: .secondary)
+                    }
+                    .buttonStyle(SecondaryGlassButtonStyle())
+                    .focusEffectDisabled()
+                    .disabled(appState.isSmartScanning || appState.isSmartCleaning)
+                } else {
+                    Button {
+                        Task { await appState.runSmartScan() }
+                    } label: {
+                        HStack(spacing: 8) {
+                            if appState.isSmartScanning {
+                                WhiteSpinnerView(size: 15)
+                            } else {
+                                SolarIconView(.starsMinimalistic, size: 16, color: .white)
+                            }
+                            Text(appState.isSmartScanning ? appState.l10n.t("dash.scanning") : appState.l10n.t("dash.scan"))
+                        }
+                    }
+                    .buttonStyle(PrimaryGlassButtonStyle())
+                    .focusEffectDisabled()
+                    .disabled(appState.isSmartScanning || appState.isPurgingRAM)
+
+                    Button {
+                        Task { await appState.purgeRAMNow(includeIdleDaemons: true) }
+                    } label: {
+                        HStack(spacing: 6) {
+                            if appState.isPurgingRAM {
+                                ProgressView().controlSize(.small)
+                            } else {
+                                SolarIconView(.boltCircle, size: 15, color: PureMacTheme.logoBlue)
+                            }
+                            Text(appState.isPurgingRAM ? appState.l10n.t("ram.purging") : appState.l10n.t("ram.purge_now"))
+                        }
+                    }
+                    .buttonStyle(SecondaryGlassButtonStyle())
+                    .focusEffectDisabled()
+                    .disabled(appState.isPurgingRAM || appState.isSmartScanning)
                 }
-                Spacer(minLength: 0)
             }
+            .padding(.top, 4)
         }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 6)
     }
 
     private var threeMetricCards: some View {
         let mem = appState.snapshot.memory
         let disk = appState.snapshot.disk
-        return LazyVGrid(columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)], spacing: 16) {
+        return LazyVGrid(
+            columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)],
+            spacing: 16
+        ) {
             // Card 1: Disk Junk (Logo Blue)
             Button {
                 withAnimation(PureMacMotion.snappy) { appState.selectedSection = .deepClean }
@@ -203,7 +197,7 @@ public struct DashboardView: View {
                         }
                         VStack(alignment: .leading, spacing: 4) {
                             Text(appState.l10n.t("dash.card.disk"))
-                                .font(.system(size: 13.5, weight: .semibold))
+                                .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(.secondary)
                             if let plan = appState.smartCarePlan {
                                 AnimatedBytesText(bytes: plan.totalReclaimableDiskBytes, font: .system(size: 24, weight: .bold, design: .rounded))
@@ -238,7 +232,7 @@ public struct DashboardView: View {
                         }
                         VStack(alignment: .leading, spacing: 4) {
                             Text(appState.l10n.t("dash.card.ram"))
-                                .font(.system(size: 13.5, weight: .semibold))
+                                .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(.secondary)
                             Text(ByteFormatting.formatMemory(mem.usedBytes) + " / " + ByteFormatting.formatMemory(mem.totalBytes))
                                 .font(.system(size: 20, weight: .bold, design: .rounded))
@@ -267,7 +261,7 @@ public struct DashboardView: View {
                         }
                         VStack(alignment: .leading, spacing: 4) {
                             Text(appState.l10n.t("dash.card.speed"))
-                                .font(.system(size: 13.5, weight: .semibold))
+                                .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(.secondary)
                             Text(String(format: "CPU %.1f%%", appState.snapshot.cpu.totalPercent))
                                 .font(.system(size: 24, weight: .bold, design: .rounded))
@@ -291,99 +285,20 @@ public struct DashboardView: View {
         }
     }
 
-    private var quickActionsRow: some View {
-        let isVi = appState.l10n.language == .vietnamese
-        return LazyVGrid(
-            columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)],
-            spacing: 14
-        ) {
-            quickActionTile(
-                icon: .broom,
-                color: PureMacTheme.logoBlue,
-                title: isVi ? "Dọn rác Dev & Build" : "Dev & Build Junk",
-                subtitle: "Gradle · RN · Xcode"
-            ) {
-                withAnimation(PureMacMotion.snappy) { appState.selectedSection = .deepClean }
-            }
-            quickActionTile(
-                icon: .boltCircle,
-                color: PureMacTheme.logoSky,
-                title: isVi ? "Săn Dev Daemons" : "Dev Daemons",
-                subtitle: isVi ? "Tắt tiến trình ngầm" : "Stop idle hogs"
-            ) {
-                withAnimation(PureMacMotion.snappy) { appState.selectedSection = .ramBooster }
-            }
-            quickActionTile(
-                icon: .pieChart,
-                color: PureMacTheme.logoAqua,
-                title: isVi ? "Bản đồ ổ đĩa" : "Disk Lens",
-                subtitle: isVi ? "Tìm thư mục lớn" : "Visualize storage"
-            ) {
-                withAnimation(PureMacMotion.snappy) { appState.selectedSection = .diskLens }
-            }
-            quickActionTile(
-                icon: .boxMinimalistic,
-                color: PureMacTheme.logoBlue,
-                title: isVi ? "Gỡ ứng dụng sạch" : "App Uninstaller",
-                subtitle: isVi ? "Xóa tận gốc file dư" : "Clean leftovers"
-            ) {
-                withAnimation(PureMacMotion.snappy) { appState.selectedSection = .uninstaller }
-            }
-        }
-    }
-
-    private func quickActionTile(
-        icon: SolarIconName,
-        color: Color,
-        title: String,
-        subtitle: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            GlassCard(padding: 16, interactive: true) {
-                HStack(spacing: 12) {
-                    IconMedallion(icon, color: color, size: 36)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(title)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                        Text(subtitle)
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                    Spacer(minLength: 0)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .focusEffectDisabled()
-    }
-
     private func completionSummaryCard(_ report: SmartCareReport) -> some View {
         let hasFailures = !report.failedItems.isEmpty
         return GlassCard {
-            HStack(spacing: 20) {
-                SolarIconView(hasFailures ? .dangerTriangle : .checkCircle, size: 40, color: hasFailures ? PureMacTheme.amber : PureMacTheme.emerald)
+            HStack(spacing: 18) {
+                IconMedallion(hasFailures ? .dangerTriangle : .checkCircle, color: hasFailures ? PureMacTheme.amber : PureMacTheme.emerald, size: 44)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(hasFailures
                          ? (appState.l10n.language == .vietnamese ? "Hoàn tất kèm \(report.failedItems.count) mục bỏ qua/lỗi" : "Completed with \(report.failedItems.count) failed items")
                          : appState.l10n.t("dash.done_title"))
-                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .font(.system(size: 15.5, weight: .bold, design: .rounded))
                     HStack(spacing: 20) {
-                        Label(
-                            "\(appState.l10n.t("dash.freed_disk")): \(ByteFormatting.format(report.freedDiskBytes))",
-                            systemImage: "internaldrive"
-                        )
-                        Label(
-                            "\(appState.l10n.t("dash.freed_ram")): \(ByteFormatting.formatMemory(UInt64(max(0, report.reclaimedRAMBytes))))",
-                            systemImage: "memorychip"
-                        )
-                        Label(
-                            "\(appState.l10n.t("dash.stopped_daemons")): \(report.daemonsStopped)",
-                            systemImage: "bolt.slash"
-                        )
+                        Label("\(appState.l10n.t("dash.freed_disk")): \(ByteFormatting.format(report.freedDiskBytes))", systemImage: "internaldrive")
+                        Label("\(appState.l10n.t("dash.freed_ram")): \(ByteFormatting.formatMemory(UInt64(max(0, report.reclaimedRAMBytes))))", systemImage: "memorychip")
+                        Label("\(appState.l10n.t("dash.stopped_daemons")): \(report.daemonsStopped)", systemImage: "bolt.slash")
                     }
                     .font(.system(size: 12.5, weight: .medium))
                     .foregroundStyle(.secondary)
@@ -396,7 +311,7 @@ public struct DashboardView: View {
     private var smartCareReviewSheet: some View {
         VStack(spacing: 0) {
             HStack {
-                SolarIconView(.shieldCheck, size: 22, color: PureMacTheme.accentStart)
+                SolarIconView(.shieldCheck, size: 22, color: PureMacTheme.logoBlue)
                 Text(appState.l10n.t("dash.review_details"))
                     .font(.system(size: 17, weight: .bold, design: .rounded))
                 Spacer()
@@ -442,7 +357,7 @@ public struct DashboardView: View {
                         )
                         ForEach(plan.idleDaemons) { daemon in
                             HStack {
-                                Text("\(daemon.name) (PID \(daemon.pid))")
+                                Text("\(daemon.name) (PID \(String(daemon.pid)))")
                                 Spacer()
                                 Text(ByteFormatting.formatMemory(daemon.residentMemoryBytes)).monospacedDigit().foregroundStyle(.secondary)
                             }
@@ -467,28 +382,42 @@ public struct DashboardView: View {
     }
 
     private var heroHeadline: String {
+        if appState.isSmartCleaning {
+            return appState.l10n.t("dash.cleaning")
+        }
+        if appState.isPurgingRAM {
+            return appState.l10n.t("ram.purging")
+        }
         if appState.isSmartScanning {
             return appState.l10n.t("dash.scanning")
         }
+        if appState.smartCareReport != nil {
+            return appState.l10n.t("dash.done_title")
+        }
         if let plan = appState.smartCarePlan {
             return appState.l10n.language == .vietnamese
-                ? "Phát hiện \(ByteFormatting.format(plan.totalReclaimableDiskBytes)) rác an toàn & \(ByteFormatting.formatMemory(plan.estimatedReclaimableRAMBytes)) RAM có thể giải phóng"
-                : "Found \(ByteFormatting.format(plan.totalReclaimableDiskBytes)) safe junk & \(ByteFormatting.formatMemory(plan.estimatedReclaimableRAMBytes)) reclaimable RAM"
+                ? "Sẵn sàng giải phóng \(ByteFormatting.format(plan.totalReclaimableDiskBytes)) & \(ByteFormatting.formatMemory(plan.estimatedReclaimableRAMBytes)) RAM"
+                : "Ready to reclaim \(ByteFormatting.format(plan.totalReclaimableDiskBytes)) & \(ByteFormatting.formatMemory(plan.estimatedReclaimableRAMBytes)) RAM"
         }
         return appState.l10n.language == .vietnamese
-            ? "Sẵn sàng quét sâu & tăng tốc máy Mac"
-            : "Ready to deep-clean & boost your Mac"
+            ? "Chăm sóc & tăng tốc máy Mac"
+            : "Smart Care for your Mac"
     }
 
     private var heroDescription: String {
+        if appState.isSmartScanning {
+            return appState.l10n.language == .vietnamese
+                ? "Đang phân tích cache ứng dụng, thư mục build React Native / Gradle / Xcode, RAM đệm và các Dev Daemons nhàn rỗi..."
+                : "Analyzing app caches, React Native / Gradle / Xcode build outputs, purgeable RAM, and idle Dev Daemons..."
+        }
         if appState.smartCarePlan != nil {
             return appState.l10n.language == .vietnamese
-                ? "Mọi thao tác cần quyền hệ thống (Purge RAM, DNS, System Logs) sẽ được gom vào đúng 1 lần xác thực Touch ID. Bạn có thể bấm 'Xem chi tiết' trước khi dọn."
-                : "All elevated actions (RAM Purge, DNS Flush, System Logs) are batched into one Touch ID prompt. Click 'Review Details' to inspect every path first."
+                ? "Mọi thao tác cần quyền hệ thống sẽ được gom vào đúng 1 lần xác thực Touch ID. Bấm 'Xem chi tiết' để kiểm tra trước khi dọn."
+                : "All elevated operations batch into one Touch ID confirmation. Click 'Review Details' to inspect every path first."
         }
         return appState.l10n.language == .vietnamese
-            ? "Quét thông minh kiểm tra đồng thời cache hệ thống, thư mục build React Native/Gradle/Xcode, bộ nhớ đệm RAM, Dev Daemons nhàn rỗi và bảo trì DNS/QuickLook."
-            : "Smart Scan checks system caches, React Native/Gradle/Xcode build outputs, purgeable RAM cache, idle Dev Daemons, and safe maintenance tasks."
+            ? "Quét sâu rác hệ thống, thư mục build Developer, xả bộ nhớ đệm RAM thật và tối ưu tốc độ Mac chỉ trong một chạm."
+            : "Deep-clean system & developer build junk, purge real RAM file cache, and optimize macOS performance in one click."
     }
 
     private func pressureTitle(_ level: MemoryPressureLevel) -> String {

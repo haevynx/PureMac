@@ -7,29 +7,49 @@ public enum Cleaning3DMode: Equatable, Sendable {
     case completed
 }
 
-/// Interactive 120Hz 3D Gyroscopic Orb & Vortex Particle Stage inspired by CleanMyMac X & Mole Desktop.
-/// Uses genuine 3D perspective projection (`rotation3DEffect` + 3D spherical particle canvas) with zero video bloat.
+/// Crisp pure-white 120Hz SwiftUI spinner for gradient buttons (avoids macOS dark NSProgressIndicator).
+public struct WhiteSpinnerView: View {
+    public let size: CGFloat
+    public init(size: CGFloat = 15) {
+        self.size = size
+    }
+
+    public var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 60.0)) { context in
+            let angle = (context.date.timeIntervalSinceReferenceDate * 320.0).truncatingRemainder(dividingBy: 360.0)
+            Circle()
+                .trim(from: 0.08, to: 0.78)
+                .stroke(Color.white, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                .rotationEffect(.degrees(angle))
+                .frame(width: size, height: size)
+        }
+    }
+}
+
+/// Sculptural Apple Liquid Glass 3D Sphere & Gyroscopic Vortex Stage (CleanMyMac X / Mole Desktop style).
+/// Never displays long/truncated text inside the sphere — renders iconic 3D glass depth, orbital rings,
+/// helical vortex particle absorption, and crisp minimal center iconography/percentage.
 public struct Cleaning3DAnimationView: View {
     public let mode: Cleaning3DMode
     public let progress: Double
     public let size: CGFloat
-    public let title: String
-    public let subtitle: String
+    public let centerValue: String?
+    public let centerCaption: String?
 
     @Environment(\.colorScheme) private var colorScheme
 
     public init(
         mode: Cleaning3DMode,
         progress: Double = 0.0,
-        size: CGFloat = 164,
-        title: String,
-        subtitle: String
+        size: CGFloat = 200,
+        centerValue: String? = nil,
+        centerCaption: String? = nil
     ) {
         self.mode = mode
         self.progress = min(1, max(0, progress))
         self.size = size
-        self.title = title
-        self.subtitle = subtitle
+        self.centerValue = centerValue
+        self.centerCaption = centerCaption
     }
 
     public var body: some View {
@@ -44,239 +64,255 @@ public struct Cleaning3DAnimationView: View {
     @ViewBuilder
     private func stageBody(time t: Double) -> some View {
         let speed: Double = switch mode {
-        case .idle: 0.45
-        case .scanning: 1.75
-        case .cleaning: 3.1
-        case .completed: 0.65
+        case .idle: 0.42
+        case .scanning: 1.55
+        case .cleaning: 2.95
+        case .completed: 0.55
         }
         let phase = t * speed
-        let floatY = CGFloat(sin(t * (mode == .cleaning ? 3.8 : 1.8))) * (mode == .idle ? 2.2 : 4.0)
-        let primaryColor: Color = mode == .completed ? PureMacTheme.emerald : PureMacTheme.logoBlue
-        let secondaryColor: Color = mode == .completed ? PureMacTheme.logoAqua : PureMacTheme.logoAqua
+        let floatY = CGFloat(sin(t * (mode == .cleaning ? 3.4 : 1.7))) * (mode == .idle ? 3.0 : 4.5)
+        let isSuccess = mode == .completed
+        let orbSize = size * 0.58
 
         ZStack {
-            // 1. Soft 3D ambient volumetric glow aura
+            // 1. Grounded soft ambient floor shadow beneath the floating 3D sphere
+            Ellipse()
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            (isSuccess ? PureMacTheme.emerald : PureMacTheme.logoBlue).opacity(colorScheme == .dark ? 0.34 : 0.22),
+                            .clear
+                        ],
+                        center: .center,
+                        startRadius: 2,
+                        endRadius: size * 0.36
+                    )
+                )
+                .frame(width: size * 0.66, height: size * 0.16)
+                .offset(y: size * 0.40)
+                .scaleEffect(1.0 - Double(floatY) * 0.015)
+
+            // 2. Volumetric ambient light halo behind the sphere
             Circle()
                 .fill(
                     RadialGradient(
                         colors: [
-                            primaryColor.opacity(mode == .cleaning ? 0.30 : (mode == .scanning ? 0.22 : 0.12)),
-                            secondaryColor.opacity(mode == .cleaning ? 0.16 : 0.06),
+                            (isSuccess ? PureMacTheme.emerald : PureMacTheme.logoSky).opacity(mode == .cleaning ? 0.32 : (mode == .scanning ? 0.24 : 0.14)),
+                            PureMacTheme.logoAqua.opacity(mode == .cleaning ? 0.18 : 0.06),
                             .clear
                         ],
                         center: .center,
-                        startRadius: size * 0.08,
-                        endRadius: size * 0.56
+                        startRadius: orbSize * 0.25,
+                        endRadius: size * 0.52
                     )
                 )
-                .scaleEffect(1.0 + 0.06 * sin(t * (mode == .cleaning ? 4.5 : 2.0)))
+                .scaleEffect(1.0 + 0.05 * sin(t * (mode == .cleaning ? 4.2 : 1.9)))
 
-            // 2. Real 3D Projected Particle Field (radar orbits in .scanning, helical vortex absorption in .cleaning, celebration sparkles in .completed)
-            if mode != .idle {
-                Canvas { ctx, canvasSize in
-                    let cx = canvasSize.width / 2
-                    let cy = canvasSize.height / 2
-                    let maxR = Double(min(canvasSize.width, canvasSize.height)) * 0.46
-                    let focal = 240.0
+            // 3. Back 3D orbital glass rings & radar/vortex particle canvas
+            Canvas { ctx, canvasSize in
+                let cx = canvasSize.width / 2
+                let cy = canvasSize.height / 2
+                let maxR = Double(min(canvasSize.width, canvasSize.height)) * 0.46
+                let focal = 260.0
 
-                    // Expanding 3D sonar pulse rings in scanning / completed modes
-                    if mode == .scanning || mode == .completed {
-                        for wave in 0..<2 {
-                            let wPhase = (t * (mode == .scanning ? 0.85 : 0.55) + Double(wave) * 0.5).truncatingRemainder(dividingBy: 1.0)
-                            let r = maxR * (0.35 + wPhase * 0.72)
-                            let alpha = (1.0 - wPhase) * (mode == .completed ? 0.45 : 0.32)
-                            var ring = Path()
-                            ring.addEllipse(in: CGRect(x: cx - r, y: cy - r * 0.72, width: r * 2, height: r * 1.44))
-                            ctx.stroke(
-                                ring,
-                                with: .color((mode == .completed ? PureMacTheme.emerald : PureMacTheme.logoSky).opacity(alpha)),
-                                lineWidth: 1.6
-                            )
-                        }
+                // Expanding sonar wave pulses during scanning or completed celebration
+                if mode == .scanning || mode == .completed {
+                    for wave in 0..<2 {
+                        let wPhase = (t * (mode == .scanning ? 0.72 : 0.48) + Double(wave) * 0.5).truncatingRemainder(dividingBy: 1.0)
+                        let r = maxR * (0.48 + wPhase * 0.56)
+                        let alpha = (1.0 - wPhase) * (mode == .completed ? 0.42 : 0.28)
+                        let waveColor = isSuccess ? PureMacTheme.emerald : PureMacTheme.logoSky
+                        var ring = Path()
+                        ring.addEllipse(in: CGRect(x: cx - r, y: cy - r * 0.62, width: r * 2, height: r * 1.24))
+                        ctx.stroke(ring, with: .color(waveColor.opacity(alpha)), lineWidth: 1.5)
+                    }
+                }
+
+                // 3D depth-sorted orbital/vortex particles
+                let count = mode == .idle ? 8 : 28
+                for i in 0..<count {
+                    let seed = Double(i) * 1.61803398875
+                    let baseAngle = seed * 6.28318
+                    let tilt = sin(seed * 2.9) * 0.85
+
+                    let radiusNorm: Double
+                    let angle: Double
+                    let alphaFactor: Double
+
+                    switch mode {
+                    case .idle:
+                        radiusNorm = 0.76 + 0.12 * sin(t * 0.9 + seed * 3.0)
+                        angle = baseAngle + t * 0.35
+                        alphaFactor = 0.38
+                    case .scanning:
+                        radiusNorm = 0.66 + 0.26 * sin(t * 1.7 + seed * 3.7)
+                        angle = baseAngle + t * (1.45 + Double(i % 4) * 0.3)
+                        alphaFactor = 0.82
+                    case .cleaning:
+                        // Dramatic 3D helical vortex spiraling inward into the purifying glass core
+                        let life = (t * 0.92 + seed).truncatingRemainder(dividingBy: 1.0)
+                        radiusNorm = max(0.10, (1.0 - life) * 1.06)
+                        angle = baseAngle + t * (3.8 + (1.0 - radiusNorm) * 4.8)
+                        alphaFactor = sin(life * .pi)
+                    case .completed:
+                        let life = (t * 0.52 + seed).truncatingRemainder(dividingBy: 1.0)
+                        radiusNorm = 0.52 + life * 0.52
+                        angle = baseAngle + t * 0.55
+                        alphaFactor = (1.0 - life) * 0.88
                     }
 
-                    // 26 3D depth-projected particles
-                    let count = 26
-                    for i in 0..<count {
-                        let seed = Double(i) * 1.61803398875
-                        let baseAngle = seed * 6.28318
-                        let tilt = sin(seed * 3.1) * 0.95
+                    let r3D = maxR * radiusNorm
+                    let x3D = cos(angle) * r3D
+                    let y3D = sin(angle) * r3D * cos(tilt)
+                    let z3D = sin(angle) * r3D * sin(tilt)
 
-                        let radiusNorm: Double
-                        let angle: Double
-                        let alphaFactor: Double
+                    let perspective = focal / (focal - z3D)
+                    let sx = cx + x3D * perspective
+                    let sy = cy + y3D * perspective
+                    let depthAlpha = max(0.14, min(1.0, (z3D + maxR) / (2 * maxR))) * alphaFactor
+                    let dotR = max(1.4, (2.0 + Double(i % 3) * 0.85) * perspective)
 
-                        switch mode {
-                        case .cleaning:
-                            // Helical 3D vortex spiraling rapidly inward toward the purifying center!
-                            let life = (t * 0.95 + seed).truncatingRemainder(dividingBy: 1.0)
-                            radiusNorm = max(0.08, (1.0 - life) * 1.05)
-                            angle = baseAngle + t * (3.6 + (1.0 - radiusNorm) * 4.5)
-                            alphaFactor = sin(life * .pi)
-                        case .scanning:
-                            // Precision 3D orbital scanning cloud sweeping around the sphere
-                            radiusNorm = 0.68 + 0.28 * sin(t * 1.8 + seed * 4.0)
-                            angle = baseAngle + t * (1.4 + Double(i % 4) * 0.35)
-                            alphaFactor = 0.75
-                        case .completed:
-                            // Joyful outward 3D burst shimmer
-                            let life = (t * 0.5 + seed).truncatingRemainder(dividingBy: 1.0)
-                            radiusNorm = 0.48 + life * 0.58
-                            angle = baseAngle + t * 0.6
-                            alphaFactor = (1.0 - life) * 0.9
-                        case .idle:
-                            radiusNorm = 0.85
-                            angle = baseAngle
-                            alphaFactor = 0
+                    let dotColor: Color = {
+                        if isSuccess { return i % 2 == 0 ? PureMacTheme.emerald : PureMacTheme.logoAqua }
+                        switch i % 3 {
+                        case 0: return PureMacTheme.logoBlue
+                        case 1: return PureMacTheme.logoSky
+                        default: return PureMacTheme.logoAqua
                         }
+                    }()
 
-                        let r3D = maxR * radiusNorm
-                        let x3D = cos(angle) * r3D
-                        let y3D = sin(angle) * r3D * cos(tilt)
-                        let z3D = sin(angle) * r3D * sin(tilt)
-
-                        let perspective = focal / (focal - z3D)
-                        let sx = cx + x3D * perspective
-                        let sy = cy + y3D * perspective
-                        let depthAlpha = max(0.15, min(1.0, (z3D + maxR) / (2 * maxR))) * alphaFactor
-                        let dotRadius = max(1.4, (2.2 + Double(i % 3) * 0.9) * perspective)
-
-                        let dotColor: Color = {
-                            if mode == .completed {
-                                return i % 2 == 0 ? PureMacTheme.emerald : PureMacTheme.logoAqua
-                            }
-                            switch i % 3 {
-                            case 0: return PureMacTheme.logoBlue
-                            case 1: return PureMacTheme.logoSky
-                            default: return PureMacTheme.logoAqua
-                            }
-                        }()
-
-                        let rect = CGRect(x: sx - dotRadius, y: sy - dotRadius, width: dotRadius * 2, height: dotRadius * 2)
-                        ctx.fill(Path(ellipseIn: rect), with: .color(dotColor.opacity(depthAlpha)))
-                    }
+                    let rect = CGRect(x: sx - dotR, y: sy - dotR, width: dotR * 2, height: dotR * 2)
+                    ctx.fill(Path(ellipseIn: rect), with: .color(dotColor.opacity(depthAlpha)))
                 }
             }
 
-            // 3. Three 3D Tilted Gyroscopic Orbital Rings (true perspective rotation3DEffect!)
+            // 4. Sculptural 3D Liquid Glass Orb (Apple Siri / CleanMyMac X inspired)
+            ZStack {
+                // Deep luminous 3D shaded sphere base
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: isSuccess
+                                ? [PureMacTheme.logoAqua, PureMacTheme.emerald, Color(red: 0.04, green: 0.52, blue: 0.44)]
+                                : [PureMacTheme.logoAqua, PureMacTheme.logoSky, PureMacTheme.logoBlue, Color(red: 0.02, green: 0.28, blue: 0.84)],
+                            center: UnitPoint(x: 0.32, y: 0.26),
+                            startRadius: orbSize * 0.04,
+                            endRadius: orbSize * 0.72
+                        )
+                    )
+                    .shadow(color: (isSuccess ? PureMacTheme.emerald : PureMacTheme.logoBlue).opacity(0.36), radius: 18, y: 8)
+
+                // Soft internal swirling aurora highlight
+                Circle()
+                    .fill(
+                        AngularGradient(
+                            colors: [
+                                Color.white.opacity(0.32),
+                                PureMacTheme.logoAqua.opacity(0.28),
+                                Color.clear,
+                                Color.white.opacity(0.22),
+                                Color.white.opacity(0.32)
+                            ],
+                            center: .center
+                        )
+                    )
+                    .rotationEffect(.radians(phase * (mode == .cleaning ? 2.4 : 0.9)))
+                    .blur(radius: 6)
+                    .clipShape(Circle())
+
+                // Upper-left crisp Fresnel glass specular dome highlight
+                Ellipse()
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.62), Color.white.opacity(0.05)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .frame(width: orbSize * 0.66, height: orbSize * 0.38)
+                    .offset(x: -orbSize * 0.06, y: -orbSize * 0.24)
+                    .rotationEffect(.degrees(-14))
+
+                // Lower-right subtle aqua subsurface bounce rim
+                Circle()
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.55), Color.white.opacity(0.08), PureMacTheme.logoAqua.opacity(0.55)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1.5
+                    )
+
+                // Crisp white center glyph / short percentage (NEVER long text!)
+                VStack(spacing: 2) {
+                    if mode == .completed {
+                        SolarIconView(.checkCircle, size: orbSize * 0.44, color: .white)
+                    } else if mode == .scanning {
+                        SolarIconView(.starsMinimalistic, size: orbSize * 0.42, color: .white)
+                            .scaleEffect(1.0 + 0.08 * sin(t * 4.5))
+                    } else if mode == .cleaning {
+                        SolarIconView(.boltCircle, size: orbSize * 0.44, color: .white)
+                            .scaleEffect(1.0 + 0.11 * sin(t * 7.5))
+                    } else if let centerValue {
+                        Text(centerValue)
+                            .font(.system(size: orbSize * 0.30, weight: .bold, design: .rounded))
+                            .foregroundStyle(.white)
+                            .monospacedDigit()
+                            .contentTransition(.numericText())
+                        if let centerCaption {
+                            Text(centerCaption)
+                                .font(.system(size: max(10, orbSize * 0.105), weight: .semibold))
+                                .foregroundStyle(Color.white.opacity(0.84))
+                        }
+                    } else {
+                        SolarIconView(.starsMinimalistic, size: orbSize * 0.42, color: .white)
+                    }
+                }
+                .shadow(color: Color.black.opacity(0.18), radius: 4, y: 1)
+            }
+            .frame(width: orbSize, height: orbSize)
+            .offset(y: floatY)
+            .rotation3DEffect(
+                .degrees(mode == .idle ? sin(t * 1.1) * 3.5 : sin(t * 2.4) * 9.0),
+                axis: (x: 0.45, y: 1.0, z: 0.1),
+                perspective: 0.6
+            )
+
+            // 5. Sleek 3D Tilted Glass Orbital Rings hugging the sphere
+            let ringOpacity = mode == .idle ? 0.55 : 0.92
+            Circle()
+                .trim(from: 0.06, to: mode == .cleaning ? 0.80 : 0.58)
+                .stroke(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.9), PureMacTheme.logoAqua, PureMacTheme.logoBlue.opacity(0.15)],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    ),
+                    style: StrokeStyle(lineWidth: mode == .cleaning ? 4.0 : 2.8, lineCap: .round)
+                )
+                .frame(width: size * 0.84, height: size * 0.84)
+                .rotationEffect(.radians(phase * 1.35))
+                .rotation3DEffect(.degrees(66), axis: (x: 1, y: 0.32, z: 0.08), perspective: 0.55)
+                .opacity(ringOpacity)
+                .offset(y: floatY * 0.5)
+
             if mode == .scanning || mode == .cleaning {
-                // Ring 1 — Primary sapphire-aqua tilted orbital arc
                 Circle()
-                    .trim(from: 0.05, to: mode == .cleaning ? 0.82 : 0.62)
-                    .stroke(
-                        AngularGradient(
-                            colors: [PureMacTheme.logoBlue.opacity(0.05), PureMacTheme.logoBlue, PureMacTheme.logoSky, PureMacTheme.logoAqua],
-                            center: .center
-                        ),
-                        style: StrokeStyle(lineWidth: size * 0.055, lineCap: .round)
-                    )
-                    .frame(width: size * 0.88, height: size * 0.88)
-                    .rotationEffect(.radians(phase * 1.4))
-                    .rotation3DEffect(.degrees(58), axis: (x: 1, y: 0.35, z: 0.1), perspective: 0.55)
-
-                // Ring 2 — Counter-tilted cyan glass ring
-                Circle()
-                    .trim(from: 0.12, to: 0.72)
-                    .stroke(
-                        AngularGradient(
-                            colors: [PureMacTheme.logoAqua.opacity(0.05), PureMacTheme.logoAqua, PureMacTheme.logoSky],
-                            center: .center
-                        ),
-                        style: StrokeStyle(lineWidth: size * 0.042, lineCap: .round)
-                    )
-                    .frame(width: size * 0.84, height: size * 0.84)
-                    .rotationEffect(.radians(-phase * 1.85))
-                    .rotation3DEffect(.degrees(62), axis: (x: -0.4, y: 1, z: 0.2), perspective: 0.55)
-
-                // Ring 3 — High-speed inner energy ribbon
-                Circle()
-                    .trim(from: 0.0, to: 0.45)
+                    .trim(from: 0.12, to: 0.68)
                     .stroke(
                         LinearGradient(
-                            colors: [Color.white.opacity(0.85), PureMacTheme.logoSky, PureMacTheme.logoBlue.opacity(0.1)],
+                            colors: [PureMacTheme.logoAqua.opacity(0.1), PureMacTheme.logoSky, Color.white.opacity(0.85)],
                             startPoint: .leading,
                             endPoint: .trailing
                         ),
-                        style: StrokeStyle(lineWidth: size * 0.026, lineCap: .round)
+                        style: StrokeStyle(lineWidth: 2.6, lineCap: .round)
                     )
-                    .frame(width: size * 0.76, height: size * 0.76)
-                    .rotationEffect(.radians(phase * 2.6))
-                    .rotation3DEffect(.degrees(44), axis: (x: 0.6, y: -0.7, z: 0.25), perspective: 0.55)
-            } else {
-                // Idle / Completed: crisp precision progress gauge with subtle 3D depth rim
-                Circle()
-                    .stroke(Color.primary.opacity(0.075), lineWidth: size * 0.078)
-                    .frame(width: size * 0.82, height: size * 0.82)
-
-                Circle()
-                    .trim(from: 0, to: mode == .completed ? 1.0 : progress)
-                    .stroke(
-                        mode == .completed
-                            ? LinearGradient(colors: [PureMacTheme.emerald, PureMacTheme.logoAqua], startPoint: .topLeading, endPoint: .bottomTrailing)
-                            : PureMacTheme.primaryGradient,
-                        style: StrokeStyle(lineWidth: size * 0.078, lineCap: .round)
-                    )
-                    .frame(width: size * 0.82, height: size * 0.82)
-                    .rotationEffect(.degrees(-90))
-                    .shadow(color: primaryColor.opacity(0.28), radius: 8, y: 3)
-                    .animation(PureMacMotion.smooth, value: progress)
+                    .frame(width: size * 0.80, height: size * 0.80)
+                    .rotationEffect(.radians(-phase * 1.9))
+                    .rotation3DEffect(.degrees(68), axis: (x: -0.35, y: 1, z: 0.15), perspective: 0.55)
+                    .offset(y: floatY * 0.5)
             }
-
-            // 4. Floating 3D Center Frosted Glass Core Disc
-            ZStack {
-                Circle()
-                    .fill(
-                        LinearGradient(
-                            colors: colorScheme == .dark
-                                ? [Color(red: 0.14, green: 0.18, blue: 0.25), Color(red: 0.09, green: 0.12, blue: 0.17)]
-                                : [Color.white, Color(red: 0.94, green: 0.965, blue: 0.995)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .overlay(
-                        Circle()
-                            .strokeBorder(
-                                LinearGradient(
-                                    colors: [Color.white.opacity(colorScheme == .dark ? 0.26 : 0.95), primaryColor.opacity(0.18)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ),
-                                lineWidth: 1.2
-                            )
-                    )
-                    .shadow(color: primaryColor.opacity(colorScheme == .dark ? 0.30 : 0.14), radius: 14, y: 6)
-
-                VStack(spacing: 3) {
-                    if mode == .completed {
-                        SolarIconView(.checkCircle, size: size * 0.24, color: PureMacTheme.emerald)
-                            .transition(.scale.combined(with: .opacity))
-                    } else if mode == .cleaning {
-                        SolarIconView(.boltCircle, size: size * 0.20, color: PureMacTheme.logoBlue)
-                            .scaleEffect(1.0 + 0.09 * sin(t * 7.5))
-                    }
-                    Text(title)
-                        .font(.system(size: mode == .cleaning ? size * 0.14 : size * 0.19, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(.primary)
-                        .contentTransition(.numericText())
-                        .lineLimit(1)
-                    if !subtitle.isEmpty {
-                        Text(subtitle)
-                            .font(.system(size: max(9.5, size * 0.078), weight: .medium))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                }
-                .padding(.horizontal, 10)
-            }
-            .frame(width: size * 0.60, height: size * 0.60)
-            .offset(y: floatY)
-            .rotation3DEffect(
-                .degrees(mode == .idle ? 0 : sin(t * 2.2) * 8.0),
-                axis: (x: 0.4, y: 1.0, z: 0),
-                perspective: 0.6
-            )
         }
     }
 }

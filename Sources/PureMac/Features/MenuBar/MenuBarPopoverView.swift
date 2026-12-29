@@ -75,7 +75,7 @@ public struct MenuBarPopoverView: View {
             } label: {
                 HStack(spacing: 7) {
                     if appState.isPurgingRAM {
-                        ProgressView().controlSize(.small).tint(.white)
+                        WhiteSpinnerView(size: 14)
                     } else {
                         SolarIconView(.boltCircle, size: 16, color: .white)
                     }

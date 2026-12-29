@@ -37,7 +37,7 @@ public struct DeepCleanView: View {
                 } label: {
                     HStack(spacing: 7) {
                         if appState.isDeepScanning {
-                            ProgressView().controlSize(.small).tint(.white)
+                            WhiteSpinnerView(size: 15)
                         } else {
                             SolarIconView(.search, size: 15, color: .white)
                         }
@@ -124,34 +124,30 @@ public struct DeepCleanView: View {
         let isCleaning = appState.isDeepCleaning
         return VStack(spacing: 18) {
             Spacer()
-            GlassCard(padding: 36) {
-                VStack(spacing: 18) {
-                    Cleaning3DAnimationView(
-                        mode: isCleaning ? .cleaning : .scanning,
-                        progress: 0.6,
-                        size: 190,
-                        title: isCleaning
-                            ? (appState.l10n.language == .vietnamese ? "Đang dọn" : "Cleaning")
-                            : (appState.l10n.language == .vietnamese ? "Đang quét" : "Scanning"),
-                        subtitle: isCleaning
-                            ? ByteFormatting.format(totalSelectedBytes)
-                            : "Deep Clean"
-                    )
-                    Text(
-                        isCleaning
-                            ? (appState.l10n.language == .vietnamese ? "Đang dọn sạch rác hệ thống & thư mục build..." : "Purifying selected caches & build outputs...")
-                            : (appState.l10n.language == .vietnamese ? "Đang quét sâu cache hệ thống, Gradle, React Native, Xcode & Android SDK..." : "Scanning system caches, Gradle, React Native, Xcode & Android SDK...")
-                    )
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 440)
-                }
-            }
+            Cleaning3DAnimationView(
+                mode: isCleaning ? .cleaning : .scanning,
+                progress: 0.6,
+                size: 210
+            )
+            Text(
+                isCleaning
+                    ? (appState.l10n.language == .vietnamese ? "Đang dọn sạch \(ByteFormatting.format(totalSelectedBytes))..." : "Purifying \(ByteFormatting.format(totalSelectedBytes))...")
+                    : (appState.l10n.language == .vietnamese ? "Đang quét sâu rác hệ thống & Developer..." : "Scanning system & developer junk...")
+            )
+            .font(.system(size: 20, weight: .bold, design: .rounded))
+            Text(
+                isCleaning
+                    ? (appState.l10n.language == .vietnamese ? "Đang xóa an toàn cache & thư mục build — giữ nguyên toàn bộ source code." : "Safely removing selected caches & build folders while protecting source code.")
+                    : (appState.l10n.language == .vietnamese ? "Kiểm tra cache ứng dụng, Gradle, React Native, Xcode DerivedData & Android SDK..." : "Checking app caches, Gradle, React Native, Xcode DerivedData & Android SDK...")
+            )
+            .font(.system(size: 13.5))
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: 460)
             Spacer()
         }
         .frame(maxWidth: .infinity)
-        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+        .transition(.opacity.combined(with: .scale(scale: 0.97)))
     }
 
     private var emptyState: some View {
@@ -326,7 +322,7 @@ public struct DeepCleanView: View {
             } label: {
                 HStack(spacing: 8) {
                     if appState.isDeepCleaning {
-                        ProgressView().controlSize(.small).tint(.white)
+                        WhiteSpinnerView(size: 15)
                     } else {
                         SolarIconView(.trashBin, size: 17, color: .white)
                     }

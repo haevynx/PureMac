@@ -240,7 +240,7 @@ public struct RamBoosterView: View {
                     } label: {
                         HStack(spacing: 8) {
                             if appState.isRunningMaintenance {
-                                ProgressView().controlSize(.small).tint(.white)
+                                WhiteSpinnerView(size: 15)
                             } else {
                                 SolarIconView(.rocket, size: 16, color: .white)
                             }
@@ -357,11 +357,9 @@ private struct RamLiveOverviewCard: View {
                     Cleaning3DAnimationView(
                         mode: ramMode,
                         progress: mem.usedPercentage / 100.0,
-                        size: 146,
-                        title: appState.isPurgingRAM ? "Purge" : String(format: "%.0f%%", mem.usedPercentage),
-                        subtitle: appState.isPurgingRAM
-                            ? (appState.l10n.language == .vietnamese ? "Đang xả RAM" : "Freeing RAM")
-                            : ByteFormatting.formatMemory(mem.usedBytes)
+                        size: 148,
+                        centerValue: appState.isPurgingRAM ? nil : String(format: "%.0f%%", mem.usedPercentage),
+                        centerCaption: appState.isPurgingRAM ? nil : ByteFormatting.formatMemory(mem.usedBytes)
                     )
 
                     VStack(alignment: .leading, spacing: 12) {
@@ -420,7 +418,7 @@ private struct RamLiveOverviewCard: View {
                             } label: {
                                 HStack(spacing: 7) {
                                     if appState.isPurgingRAM {
-                                        ProgressView().controlSize(.small).tint(.white)
+                                        WhiteSpinnerView(size: 15)
                                     } else {
                                         SolarIconView(.boltCircle, size: 16, color: .white)
                                     }
