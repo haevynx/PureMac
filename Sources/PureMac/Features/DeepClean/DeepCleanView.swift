@@ -88,7 +88,7 @@ public struct DeepCleanView: View {
                             }
                         }
                     }
-                    .frame(width: 268)
+                    .frame(width: 224)
 
                     // Right detail dry-run preview list
                     GlassCard(padding: 0) {
@@ -96,6 +96,8 @@ public struct DeepCleanView: View {
                             categoryDetailPane(categoryIndex: catIndex)
                         }
                     }
+                    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
                 }
                 .padding(.horizontal, 26)
                 .padding(.bottom, 16)
@@ -243,7 +245,9 @@ public struct DeepCleanView: View {
                                         .font(.system(size: 11, design: .monospaced))
                                         .foregroundStyle(.secondary)
                                         .lineLimit(1)
+                                        .truncationMode(.middle)
                                 }
+                                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
 
                                 Spacer()
 

@@ -24,6 +24,12 @@ public actor ProcessScanner {
         var items: [RunningProcessItem] = []
         items.reserveCapacity(actualCount)
 
+        // Collapse dozens/hundreds of internal iOS.simruntime child daemons into a single clean Simulator summary row
+        var simRuntimeChildCount = 0
+        var simRuntimeTotalMem: UInt64 = 0
+        var simRepresentativePID: pid_t = 0
+        var simRepresentativeUID: uid_t = currentUID
+
         for i in 0..<min(actualCount, pids.count) {
             let pid = pids[i]
             guard pid > 0 else { continue }
@@ -41,6 +47,17 @@ public actor ProcessScanner {
             guard memBytes > 0 else { continue }
 
             let execPath = readExecutablePath(pid: pid)
+            let lowerExec = execPath.lowercased()
+            if lowerExec.contains(".simruntime/") || lowerExec.contains("/coresimulator/volumes/") || lowerExec.contains("/coresimulator/cryptex/") {
+                simRuntimeChildCount += 1
+                simRuntimeTotalMem &+= memBytes
+                if simRepresentativePID == 0 {
+                    simRepresentativePID = pid
+                    simRepresentativeUID = bsdInfo.pbi_uid
+                }
+                continue
+            }
+
             let name = readProcessName(bsdInfo: bsdInfo, fallbackPath: execPath)
             let cmdLine = readCommandLine(pid: pid) ?? execPath
             let isProtected = safetyGuard.isProtected(
@@ -63,6 +80,20 @@ public actor ProcessScanner {
                 tier: tier,
                 stopStrategy: strategy,
                 isProtected: isProtected
+            ))
+        }
+
+        if simRuntimeChildCount > 0 {
+            items.append(RunningProcessItem(
+                pid: simRepresentativePID,
+                name: "iOS Simulator Runtime (\(simRuntimeChildCount) processes)",
+                executablePath: "/Library/Developer/CoreSimulator",
+                argumentsSummary: "xcrun simctl shutdown all • \(simRuntimeChildCount) simulator daemons",
+                residentMemoryBytes: simRuntimeTotalMem,
+                uid: simRepresentativeUID,
+                tier: .interactiveRuntime,
+                stopStrategy: .simctlShutdown,
+                isProtected: false
             ))
         }
 

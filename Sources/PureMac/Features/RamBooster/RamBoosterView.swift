@@ -22,7 +22,7 @@ public struct RamBoosterView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 header
-                ramOverviewCard
+                RamLiveOverviewCard(appState: appState)
                 if let result = appState.lastPurgeResult {
                     purgeResultBanner(result)
                 }
@@ -109,114 +109,6 @@ public struct RamBoosterView: View {
         }
     }
 
-    private var ramOverviewCard: some View {
-        let mem = appState.snapshot.memory
-        let headlessCount = appState.processes.filter { $0.tier == .headlessDaemon && !$0.isProtected }.count
-        return GlassCard(padding: 22) {
-            VStack(spacing: 18) {
-                HStack(spacing: 24) {
-                    CircularGauge(
-                        progress: mem.usedPercentage / 100.0,
-                        lineWidth: 13,
-                        size: 134,
-                        gradient: PureMacTheme.ramGradient,
-                        title: String(format: "%.0f%%", mem.usedPercentage),
-                        subtitle: ByteFormatting.formatMemory(mem.usedBytes),
-                        isScanning: appState.isPurgingRAM
-                    )
-
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack {
-                            Text(ByteFormatting.formatMemory(mem.totalBytes) + " Unified Memory")
-                                .font(.system(size: 18, weight: .bold, design: .rounded))
-                            Spacer()
-                            PillBadge(
-                                "\(appState.l10n.t("ram.pressure")): \(pressureTitle(mem.pressureLevel))",
-                                color: pressureColor(mem.pressureLevel)
-                            )
-                        }
-
-                        // Segmented memory bar
-                        GeometryReader { geo in
-                            let total = max(1.0, Double(mem.totalBytes))
-                            let wActive = geo.size.width * (Double(mem.activeBytes) / total)
-                            let wWired = geo.size.width * (Double(mem.wiredBytes) / total)
-                            let wComp = geo.size.width * (Double(mem.compressedBytes) / total)
-                            let wCache = geo.size.width * (Double(mem.cachedBytes) / total)
-
-                            HStack(spacing: 2) {
-                                Rectangle().fill(PureMacTheme.accentStart).frame(width: max(2, wActive))
-                                Rectangle().fill(PureMacTheme.amber).frame(width: max(2, wWired))
-                                Rectangle().fill(PureMacTheme.violet).frame(width: max(2, wComp))
-                                Rectangle().fill(PureMacTheme.cyan.opacity(0.65)).frame(width: max(2, wCache))
-                                Spacer(minLength: 0)
-                            }
-                            .frame(height: 12)
-                            .background(Color.primary.opacity(0.08))
-                            .clipShape(Capsule())
-                            .animation(PureMacMotion.smooth, value: mem)
-                        }
-                        .frame(height: 12)
-
-                        // Legend pills
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 10)], alignment: .leading, spacing: 8) {
-                            memLegend(appState.l10n.t("ram.active"), bytes: mem.activeBytes, color: PureMacTheme.accentStart)
-                            memLegend(appState.l10n.t("ram.wired"), bytes: mem.wiredBytes, color: PureMacTheme.amber)
-                            memLegend(appState.l10n.t("ram.compressed"), bytes: mem.compressedBytes, color: PureMacTheme.violet)
-                            memLegend(appState.l10n.t("ram.cached"), bytes: mem.cachedBytes, color: PureMacTheme.cyan)
-                            memLegend(appState.l10n.t("ram.free"), bytes: mem.freeBytes, color: PureMacTheme.emerald)
-                            memLegend(appState.l10n.t("ram.swap"), bytes: mem.swapUsedBytes, color: .secondary)
-                        }
-
-                        HStack(spacing: 12) {
-                            Button {
-                                Task { await appState.purgeRAMNow(includeIdleDaemons: true) }
-                            } label: {
-                                HStack(spacing: 8) {
-                                    if appState.isPurgingRAM {
-                                        ProgressView().controlSize(.small).tint(.white)
-                                    } else {
-                                        SolarIconView(.boltCircle, size: 17, color: .white)
-                                    }
-                                    Text(appState.isPurgingRAM ? appState.l10n.t("ram.purging") : appState.l10n.t("ram.purge_now"))
-                                }
-                            }
-                            .buttonStyle(PrimaryGlassButtonStyle(gradient: PureMacTheme.ramGradient))
-                            .disabled(appState.isPurgingRAM)
-
-                            if headlessCount > 0 {
-                                Button {
-                                    Task { await appState.sweepHeadlessDaemons() }
-                                } label: {
-                                    HStack(spacing: 6) {
-                                        SolarIconView(.broom, size: 15, color: PureMacTheme.emerald)
-                                        Text("\(appState.l10n.t("ram.sweep_daemons")) (\(headlessCount))")
-                                    }
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .padding(.horizontal, 14)
-                                    .padding(.vertical, 9)
-                                    .background(PureMacTheme.emerald.opacity(0.14), in: Capsule())
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                        .padding(.top, 2)
-                    }
-                }
-            }
-        }
-    }
-
-    private func memLegend(_ label: String, bytes: UInt64, color: Color) -> some View {
-        HStack(spacing: 6) {
-            Circle().fill(color).frame(width: 8, height: 8)
-            Text(label).font(.system(size: 11.5)).foregroundStyle(.secondary)
-            Text(ByteFormatting.formatMemory(bytes))
-                .font(.system(size: 11.5, weight: .semibold, design: .rounded))
-                .monospacedDigit()
-        }
-    }
-
     private func purgeResultBanner(_ result: RAMPurgeResult) -> some View {
         GlassCard(padding: 14) {
             HStack(spacing: 12) {
@@ -233,9 +125,9 @@ public struct RamBoosterView: View {
     }
 
     private var processesSection: some View {
-        let tierA = appState.processes.filter { $0.tier == .headlessDaemon && !$0.isProtected }
-        let tierB = appState.processes.filter { $0.tier == .interactiveRuntime && !$0.isProtected }
-        let tierC = Array(appState.processes.filter { ($0.tier == .heavyApp || $0.tier == .regular) && !$0.isProtected }.prefix(20))
+        let tierA = Array(appState.processes.filter { $0.tier == .headlessDaemon && !$0.isProtected }.prefix(15))
+        let tierB = Array(appState.processes.filter { $0.tier == .interactiveRuntime && !$0.isProtected }.prefix(15))
+        let tierC = Array(appState.processes.filter { ($0.tier == .heavyApp || $0.tier == .regular) && !$0.isProtected }.prefix(15))
 
         return VStack(alignment: .leading, spacing: 16) {
             processGroupCard(title: appState.l10n.t("ram.tier.headless"), icon: .codeSquare, tint: PureMacTheme.emerald, items: tierA)
@@ -428,6 +320,133 @@ public struct RamBoosterView: View {
                     }
                 }
             }
+        }
+    }
+
+    private func pressureTitle(_ level: MemoryPressureLevel) -> String {
+        switch level {
+        case .normal: return appState.l10n.t("ram.pressure.normal")
+        case .warning: return appState.l10n.t("ram.pressure.warning")
+        case .critical: return appState.l10n.t("ram.pressure.critical")
+        }
+    }
+
+    private func pressureColor(_ level: MemoryPressureLevel) -> Color {
+        switch level {
+        case .normal: return PureMacTheme.emerald
+        case .warning: return PureMacTheme.amber
+        case .critical: return PureMacTheme.coral
+        }
+    }
+}
+
+/// Isolated live RAM header card so 1.5s memory ticks ONLY update the gauge & bar — never the process list below!
+private struct RamLiveOverviewCard: View {
+    let appState: AppState
+
+    var body: some View {
+        let mem = appState.snapshot.memory
+        let headlessCount = appState.processes.filter { $0.tier == .headlessDaemon && !$0.isProtected }.count
+        GlassCard(padding: 22) {
+            VStack(spacing: 18) {
+                HStack(spacing: 24) {
+                    CircularGauge(
+                        progress: mem.usedPercentage / 100.0,
+                        lineWidth: 13,
+                        size: 134,
+                        gradient: PureMacTheme.ramGradient,
+                        title: String(format: "%.0f%%", mem.usedPercentage),
+                        subtitle: ByteFormatting.formatMemory(mem.usedBytes),
+                        isScanning: appState.isPurgingRAM
+                    )
+
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            Text(ByteFormatting.formatMemory(mem.totalBytes) + " Unified Memory")
+                                .font(.system(size: 18, weight: .bold, design: .rounded))
+                            Spacer()
+                            PillBadge(
+                                "\(appState.l10n.t("ram.pressure")): \(pressureTitle(mem.pressureLevel))",
+                                color: pressureColor(mem.pressureLevel)
+                            )
+                        }
+
+                        GeometryReader { geo in
+                            let total = max(1.0, Double(mem.totalBytes))
+                            let wActive = geo.size.width * (Double(mem.activeBytes) / total)
+                            let wWired = geo.size.width * (Double(mem.wiredBytes) / total)
+                            let wComp = geo.size.width * (Double(mem.compressedBytes) / total)
+                            let wCache = geo.size.width * (Double(mem.cachedBytes) / total)
+
+                            HStack(spacing: 2) {
+                                Rectangle().fill(PureMacTheme.accentStart).frame(width: max(2, wActive))
+                                Rectangle().fill(PureMacTheme.amber).frame(width: max(2, wWired))
+                                Rectangle().fill(PureMacTheme.violet).frame(width: max(2, wComp))
+                                Rectangle().fill(PureMacTheme.cyan.opacity(0.65)).frame(width: max(2, wCache))
+                                Spacer(minLength: 0)
+                            }
+                            .frame(height: 12)
+                            .background(Color.primary.opacity(0.08))
+                            .clipShape(Capsule())
+                            .animation(PureMacMotion.smooth, value: mem)
+                        }
+                        .frame(height: 12)
+
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 10)], alignment: .leading, spacing: 8) {
+                            memLegend(appState.l10n.t("ram.active"), bytes: mem.activeBytes, color: PureMacTheme.accentStart)
+                            memLegend(appState.l10n.t("ram.wired"), bytes: mem.wiredBytes, color: PureMacTheme.amber)
+                            memLegend(appState.l10n.t("ram.compressed"), bytes: mem.compressedBytes, color: PureMacTheme.violet)
+                            memLegend(appState.l10n.t("ram.cached"), bytes: mem.cachedBytes, color: PureMacTheme.cyan)
+                            memLegend(appState.l10n.t("ram.free"), bytes: mem.freeBytes, color: PureMacTheme.emerald)
+                            memLegend(appState.l10n.t("ram.swap"), bytes: mem.swapUsedBytes, color: .secondary)
+                        }
+
+                        HStack(spacing: 12) {
+                            Button {
+                                Task { await appState.purgeRAMNow(includeIdleDaemons: true) }
+                            } label: {
+                                HStack(spacing: 8) {
+                                    if appState.isPurgingRAM {
+                                        ProgressView().controlSize(.small).tint(.white)
+                                    } else {
+                                        SolarIconView(.boltCircle, size: 17, color: .white)
+                                    }
+                                    Text(appState.isPurgingRAM ? appState.l10n.t("ram.purging") : appState.l10n.t("ram.purge_now"))
+                                }
+                            }
+                            .buttonStyle(PrimaryGlassButtonStyle(gradient: PureMacTheme.ramGradient))
+                            .disabled(appState.isPurgingRAM)
+
+                            if headlessCount > 0 {
+                                Button {
+                                    Task { await appState.sweepHeadlessDaemons() }
+                                } label: {
+                                    HStack(spacing: 6) {
+                                        SolarIconView(.broom, size: 15, color: PureMacTheme.emerald)
+                                        Text("\(appState.l10n.t("ram.sweep_daemons")) (\(headlessCount))")
+                                    }
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 9)
+                                    .background(PureMacTheme.emerald.opacity(0.14), in: Capsule())
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.top, 2)
+                    }
+                }
+            }
+        }
+    }
+
+    private func memLegend(_ label: String, bytes: UInt64, color: Color) -> some View {
+        HStack(spacing: 6) {
+            Circle().fill(color).frame(width: 8, height: 8)
+            Text(label).font(.system(size: 11.5)).foregroundStyle(.secondary)
+            Text(ByteFormatting.formatMemory(bytes))
+                .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                .monospacedDigit()
         }
     }
 

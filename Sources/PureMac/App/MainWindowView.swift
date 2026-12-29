@@ -5,7 +5,6 @@ import SwiftUI
 public struct MainWindowView: View {
     @Bindable var appState: AppState
     @Namespace private var sidebarNS
-    @State private var mountedSections: Set<SidebarSection> = [.dashboard]
 
     private static let cachedBrandIcon: NSImage? = {
         let url = Bundle.main.url(forResource: "AppIcon", withExtension: "png")
@@ -19,10 +18,17 @@ public struct MainWindowView: View {
     }
 
     public var body: some View {
-        NavigationSplitView {
+        // Native fixed-width translucent Liquid Glass sidebar + clipped detail pane:
+        // Zero NSSplitView constraint thrashing, zero macOS 27 floating sidebar overlap, locked 120Hz!
+        HStack(spacing: 0) {
             sidebarContent
-                .navigationSplitViewColumnWidth(min: 224, ideal: 240, max: 270)
-        } detail: {
+                .frame(width: 236)
+                .frame(maxHeight: .infinity)
+                .background(.ultraThinMaterial)
+
+            Divider()
+                .opacity(0.6)
+
             ZStack {
                 ambientBackground
                 VStack(spacing: 0) {
@@ -30,43 +36,23 @@ public struct MainWindowView: View {
                         errorBanner(err)
                             .transition(.move(edge: .top).combined(with: .opacity))
                     }
-                    // Retained GPU-composited deck: switching visited sections never rebuilds views or stalls 120Hz!
-                    ZStack {
-                        ForEach(SidebarSection.allCases) { section in
-                            if mountedSections.contains(section) {
-                                let isActive = appState.selectedSection == section
-                                sectionView(for: section)
-                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                    .opacity(isActive ? 1 : 0)
-                                    .offset(y: isActive ? 0 : 6)
-                                    .allowsHitTesting(isActive)
-                                    .zIndex(isActive ? 1 : 0)
-                                    .accessibilityHidden(!isActive)
-                            }
-                        }
-                    }
+                    activeDetailView
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .clipped()
                 }
             }
+            .frame(minWidth: 740, maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
         }
-        .navigationSplitViewStyle(.balanced)
         .frame(minWidth: 980, minHeight: 640)
-        .onChange(of: appState.selectedSection) { _, newValue in
-            mountedSections.insert(newValue)
-        }
-        .task {
+        .onAppear {
             SolarIconCache.shared.prewarmAll()
-            mountedSections.insert(appState.selectedSection)
-            // Stagger-mount remaining sections gently right after launch so even the VERY FIRST click on any tab is 0ms instant!
-            for section in SidebarSection.allCases where !mountedSections.contains(section) {
-                try? await Task.sleep(for: .milliseconds(120))
-                mountedSections.insert(section)
-            }
         }
     }
 
     private var sidebarContent: some View {
         VStack(spacing: 0) {
-            // App Brand Header
+            // Leave comfortable breathing room for macOS traffic-light window controls
             HStack(spacing: 11) {
                 if let img = Self.cachedBrandIcon {
                     Image(nsImage: img)
@@ -87,22 +73,20 @@ public struct MainWindowView: View {
                 Spacer()
             }
             .padding(.horizontal, 16)
-            .padding(.top, 14)
+            .padding(.top, 34)
             .padding(.bottom, 16)
 
-            // Navigation items
-            ScrollView {
-                VStack(spacing: 4) {
-                    ForEach(SidebarSection.allCases) { section in
-                        sidebarRow(section)
-                    }
+            // Navigation items — lightweight, zero telemetry dependencies
+            VStack(spacing: 4) {
+                ForEach(SidebarSection.allCases) { section in
+                    sidebarRow(section)
                 }
-                .padding(.horizontal, 10)
             }
+            .padding(.horizontal, 10)
 
             Spacer(minLength: 8)
 
-            // Isolated live telemetry footer so 1.5s ticks NEVER re-render MainWindowView or sidebar buttons!
+            // Isolated live telemetry footer so 1.5s ticks NEVER re-render sidebar rows!
             SidebarTelemetryFooter(appState: appState)
                 .padding(.horizontal, 12)
                 .padding(.bottom, 14)
@@ -112,7 +96,7 @@ public struct MainWindowView: View {
     private func sidebarRow(_ section: SidebarSection) -> some View {
         let isSelected = appState.selectedSection == section
         return Button {
-            mountedSections.insert(section)
+            guard appState.selectedSection != section else { return }
             withAnimation(PureMacMotion.snappy) {
                 appState.selectedSection = section
             }
@@ -134,7 +118,7 @@ public struct MainWindowView: View {
                 if isSelected {
                     RoundedRectangle(cornerRadius: 11, style: .continuous)
                         .fill(PureMacTheme.primaryGradient)
-                        .shadow(color: PureMacTheme.accentStart.opacity(0.26), radius: 7, y: 2)
+                        .shadow(color: PureMacTheme.accentStart.opacity(0.24), radius: 6, y: 2)
                         .matchedGeometryEffect(id: "sidebar-selection-pill", in: sidebarNS)
                 }
             }
@@ -145,22 +129,29 @@ public struct MainWindowView: View {
     }
 
     @ViewBuilder
-    private func sectionView(for section: SidebarSection) -> some View {
-        switch section {
+    private var activeDetailView: some View {
+        switch appState.selectedSection {
         case .dashboard:
             DashboardView(appState: appState)
+                .transition(.opacity)
         case .ramBooster:
             RamBoosterView(appState: appState)
+                .transition(.opacity)
         case .deepClean:
             DeepCleanView(appState: appState)
+                .transition(.opacity)
         case .diskLens:
             DiskLensView(appState: appState)
+                .transition(.opacity)
         case .uninstaller:
             UninstallerView(appState: appState)
+                .transition(.opacity)
         case .monitor:
             SystemMonitorView(appState: appState)
+                .transition(.opacity)
         case .settings:
             SettingsView(appState: appState)
+                .transition(.opacity)
         }
     }
 
@@ -168,13 +159,13 @@ public struct MainWindowView: View {
         ZStack {
             Color(nsColor: .windowBackgroundColor)
             RadialGradient(
-                colors: [PureMacTheme.accentStart.opacity(0.065), .clear],
+                colors: [PureMacTheme.accentStart.opacity(0.06), .clear],
                 center: .topTrailing,
                 startRadius: 20,
                 endRadius: 520
             )
             RadialGradient(
-                colors: [PureMacTheme.accentEnd.opacity(0.05), .clear],
+                colors: [PureMacTheme.accentEnd.opacity(0.045), .clear],
                 center: .bottomLeading,
                 startRadius: 20,
                 endRadius: 480

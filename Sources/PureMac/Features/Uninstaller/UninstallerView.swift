@@ -157,13 +157,11 @@ public struct UninstallerView: View {
             }
         }
         .padding(26)
-        .onChange(of: appState.selectedSection) { _, newSection in
-            if newSection == .uninstaller && appState.installedApps.isEmpty && !appState.isScanningApps {
-                Task {
-                    try? await Task.sleep(for: .milliseconds(200))
-                    await appState.scanInstalledApps()
-                    selectedAppID = appState.installedApps.first?.id
-                }
+        .task {
+            if appState.installedApps.isEmpty && !appState.isScanningApps {
+                try? await Task.sleep(for: .milliseconds(160))
+                await appState.scanInstalledApps()
+                selectedAppID = appState.installedApps.first?.id
             }
         }
         .confirmationDialog(
