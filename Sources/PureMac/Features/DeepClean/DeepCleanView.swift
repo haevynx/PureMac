@@ -32,20 +32,23 @@ public struct DeepCleanView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button {
-                    Task { await appState.runDeepCleanScan() }
-                } label: {
-                    HStack(spacing: 7) {
-                        if appState.isDeepScanning {
-                            WhiteSpinnerView(size: 15)
-                        } else {
-                            SolarIconView(.search, size: 15, color: .white)
+                if !appState.cleanCategories.isEmpty {
+                    Button {
+                        Task { await appState.runDeepCleanScan() }
+                    } label: {
+                        HStack(spacing: 6) {
+                            if appState.isDeepScanning {
+                                ProgressView().controlSize(.small)
+                            } else {
+                                SolarIconView(.refresh, size: 14, color: .primary)
+                            }
+                            Text(appState.l10n.t("clean.scan"))
                         }
-                        Text(appState.l10n.t("clean.scan"))
                     }
+                    .buttonStyle(SecondaryGlassButtonStyle())
+                    .focusEffectDisabled()
+                    .disabled(appState.isDeepScanning || appState.isDeepCleaning)
                 }
-                .buttonStyle(PrimaryGlassButtonStyle())
-                .disabled(appState.isDeepScanning || appState.isDeepCleaning)
             }
             .padding(.horizontal, 26)
             .padding(.top, 22)
@@ -122,48 +125,137 @@ public struct DeepCleanView: View {
 
     private var active3DStage: some View {
         let isCleaning = appState.isDeepCleaning
-        return VStack(spacing: 18) {
+        return VStack(spacing: 20) {
             Spacer()
-            Cleaning3DAnimationView(
-                mode: isCleaning ? .cleaning : .scanning,
-                progress: 0.6,
-                size: 210
-            )
-            Text(
-                isCleaning
-                    ? (appState.l10n.language == .vietnamese ? "Đang dọn sạch \(ByteFormatting.format(totalSelectedBytes))..." : "Purifying \(ByteFormatting.format(totalSelectedBytes))...")
-                    : (appState.l10n.language == .vietnamese ? "Đang quét sâu rác hệ thống & Developer..." : "Scanning system & developer junk...")
-            )
-            .font(.system(size: 20, weight: .bold, design: .rounded))
-            Text(
-                isCleaning
-                    ? (appState.l10n.language == .vietnamese ? "Đang xóa an toàn cache & thư mục build — giữ nguyên toàn bộ source code." : "Safely removing selected caches & build folders while protecting source code.")
-                    : (appState.l10n.language == .vietnamese ? "Kiểm tra cache ứng dụng, Gradle, React Native, Xcode DerivedData & Android SDK..." : "Checking app caches, Gradle, React Native, Xcode DerivedData & Android SDK...")
-            )
-            .font(.system(size: 13.5))
-            .foregroundStyle(.secondary)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: 460)
-            Spacer()
-        }
-        .frame(maxWidth: .infinity)
-        .transition(.opacity.combined(with: .scale(scale: 0.97)))
-    }
-
-    private var emptyState: some View {
-        VStack(spacing: 16) {
-            Spacer()
-            Cleaning3DAnimationView(mode: .idle, size: 184)
-            Text(appState.l10n.language == .vietnamese ? "Bấm 'Quét rác sâu' để phân tích máy" : "Click 'Scan Deep Junk' to inspect reclaimable space")
-                .font(.system(size: 18, weight: .bold, design: .rounded))
-            Text(appState.l10n.t("clean.dry_run_note"))
+            StorageRadarView(isCleaning: isCleaning, size: 176)
+            VStack(spacing: 6) {
+                Text(
+                    isCleaning
+                        ? (appState.l10n.language == .vietnamese ? "Đang dọn sạch \(ByteFormatting.format(totalSelectedBytes))..." : "Purifying \(ByteFormatting.format(totalSelectedBytes))...")
+                        : (appState.l10n.language == .vietnamese ? "Đang phân tích rác hệ thống & Developer..." : "Analyzing system & developer caches...")
+                )
+                .font(.system(size: 20, weight: .bold, design: .rounded))
+                Text(
+                    isCleaning
+                        ? (appState.l10n.language == .vietnamese ? "Đang xóa an toàn cache & thư mục build — giữ nguyên toàn bộ source code." : "Safely removing selected caches & build folders while protecting source code.")
+                        : (appState.l10n.language == .vietnamese ? "Kiểm tra ~/Library/Caches, Gradle, React Native, Xcode DerivedData & Android SDK..." : "Inspecting ~/Library/Caches, Gradle, React Native, Xcode DerivedData & Android SDK...")
+                )
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: 460)
+                .frame(maxWidth: 480)
+            }
+            HStack(spacing: 8) {
+                scopePill(appState.l10n.language == .vietnamese ? "Cache & Logs" : "System Caches", icon: .layers, color: PureMacTheme.logoBlue)
+                scopePill("Gradle · RN · Xcode", icon: .codeSquare, color: PureMacTheme.logoSky)
+                scopePill("Android SDK", icon: .smartphone, color: PureMacTheme.logoAqua)
+                scopePill(appState.l10n.language == .vietnamese ? "Tệp tạm" : "Temp Files", icon: .trashBin, color: PureMacTheme.emerald)
+            }
             Spacer()
         }
         .frame(maxWidth: .infinity)
+        .transition(.opacity.combined(with: .scale(scale: 0.98)))
+    }
+
+    private var emptyState: some View {
+        let isVI = appState.l10n.language == .vietnamese
+        return ScrollView {
+            VStack(spacing: 22) {
+                LazyVGrid(
+                    columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)],
+                    spacing: 16
+                ) {
+                    scopePreviewCard(
+                        icon: .layers,
+                        color: PureMacTheme.logoBlue,
+                        title: isVI ? "Cache & Logs hệ thống" : "System Caches & Logs",
+                        detail: isVI
+                            ? "Quét bộ đệm ứng dụng trong ~/Library/Caches, nhật ký cũ và cache trình duyệt an toàn."
+                            : "Scans app caches in ~/Library/Caches, old diagnostic logs, and safe browser caches."
+                    )
+                    scopePreviewCard(
+                        icon: .codeSquare,
+                        color: PureMacTheme.logoSky,
+                        title: isVI ? "Developer & Thư mục Build" : "Developer & Build Outputs",
+                        detail: isVI
+                            ? "Phát hiện Gradle cache, React Native android/build, .cxx, Xcode DerivedData và CocoaPods — không đụng source code."
+                            : "Detects Gradle caches, React Native android/build, .cxx, Xcode DerivedData & CocoaPods without touching source code."
+                    )
+                    scopePreviewCard(
+                        icon: .smartphone,
+                        color: PureMacTheme.logoAqua,
+                        title: isVI ? "Android SDK & Máy ảo AVD" : "Android SDK & AVD Images",
+                        detail: isVI
+                            ? "Tự động phân tích system-images nào không còn máy ảo sử dụng, khóa an toàn các image đang hoạt động."
+                            : "Analyzes unused Android system images while automatically locking active AVD images."
+                    )
+                    scopePreviewCard(
+                        icon: .trashBin,
+                        color: PureMacTheme.emerald,
+                        title: isVI ? "Trình cài đặt & Thùng rác" : "Installers & Temporary Junk",
+                        detail: isVI
+                            ? "Tìm các gói cập nhật cũ, bộ đệm tạm của ứng dụng và tệp dư chiếm dung lượng ổ đĩa."
+                            : "Finds leftover app updater payloads, temporary scratch files, and reclaimable trash."
+                    )
+                }
+
+                VStack(spacing: 12) {
+                    Button {
+                        Task { await appState.runDeepCleanScan() }
+                    } label: {
+                        HStack(spacing: 8) {
+                            SolarIconView(.search, size: 15, color: .white)
+                            Text(appState.l10n.t("clean.scan"))
+                        }
+                    }
+                    .buttonStyle(PrimaryGlassButtonStyle())
+                    .focusEffectDisabled()
+
+                    HStack(spacing: 7) {
+                        SolarIconView(.shieldCheck, size: 15, color: PureMacTheme.emerald)
+                        Text(appState.l10n.t("clean.dry_run_note"))
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.top, 4)
+            }
+            .frame(maxWidth: 920)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 26)
+            .padding(.top, 8)
+            .padding(.bottom, 28)
+        }
+    }
+
+    private func scopePreviewCard(icon: SolarIconName, color: Color, title: String, detail: String) -> some View {
+        GlassCard(padding: 18) {
+            HStack(alignment: .top, spacing: 14) {
+                IconMedallion(icon, color: color, size: 42)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(title)
+                        .font(.system(size: 14.5, weight: .bold, design: .rounded))
+                    Text(detail)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .lineSpacing(2)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    private func scopePill(_ label: String, icon: SolarIconName, color: Color) -> some View {
+        HStack(spacing: 5) {
+            SolarIconView(icon, size: 13, color: color)
+            Text(label)
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 11)
+        .padding(.vertical, 5)
+        .background(Color.primary.opacity(0.045), in: Capsule())
     }
 
     private func categoryRow(_ cat: CleanCategory) -> some View {
@@ -336,5 +428,77 @@ public struct DeepCleanView: View {
         .padding(.vertical, 14)
         .background(.ultraThinMaterial)
         .overlay(Divider(), alignment: .top)
+    }
+}
+
+/// Dedicated 120Hz Storage Radar & Sweeper animation for Deep Clean (distinct from Dashboard's planet orb & RAM's gauge).
+private struct StorageRadarView: View {
+    let isCleaning: Bool
+    let size: CGFloat
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 120.0)) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+            let sweepAngle = (t * (isCleaning ? 260.0 : 145.0)).truncatingRemainder(dividingBy: 360.0)
+            let accent = isCleaning ? PureMacTheme.emerald : PureMacTheme.logoBlue
+            let secondary = PureMacTheme.logoAqua
+
+            ZStack {
+                // Concentric precision radar grid rings
+                ForEach(0..<3, id: \.self) { i in
+                    let frac = 0.50 + Double(i) * 0.24
+                    Circle()
+                        .strokeBorder(accent.opacity(0.14 - Double(i) * 0.03), lineWidth: 1)
+                        .frame(width: size * frac, height: size * frac)
+                }
+
+                // Expanding subtle radar pulse wave
+                let wave = (t * (isCleaning ? 1.15 : 0.72)).truncatingRemainder(dividingBy: 1.0)
+                Circle()
+                    .strokeBorder(secondary.opacity((1.0 - wave) * 0.45), lineWidth: 1.8)
+                    .frame(width: size * (0.42 + wave * 0.56), height: size * (0.42 + wave * 0.56))
+
+                // Rotating conic radar sweep beam
+                Circle()
+                    .fill(
+                        AngularGradient(
+                            stops: [
+                                .init(color: .clear, location: 0.0),
+                                .init(color: accent.opacity(0.04), location: 0.65),
+                                .init(color: secondary.opacity(0.28), location: 0.96),
+                                .init(color: accent.opacity(0.45), location: 1.0)
+                            ],
+                            center: .center
+                        )
+                    )
+                    .frame(width: size * 0.96, height: size * 0.96)
+                    .rotationEffect(.degrees(sweepAngle))
+
+                // Outer crisp rotating arc accent
+                Circle()
+                    .trim(from: 0.76, to: 1.0)
+                    .stroke(
+                        LinearGradient(colors: [accent.opacity(0.1), secondary], startPoint: .leading, endPoint: .trailing),
+                        style: StrokeStyle(lineWidth: 3.0, lineCap: .round)
+                    )
+                    .frame(width: size * 0.96, height: size * 0.96)
+                    .rotationEffect(.degrees(sweepAngle))
+
+                // Center frosted Apple medallion housing broom / folder icon
+                Circle()
+                    .fill(PureMacTheme.cardSurface(for: colorScheme))
+                    .frame(width: size * 0.42, height: size * 0.42)
+                    .overlay(
+                        Circle()
+                            .strokeBorder(PureMacTheme.hairlineBorder(for: colorScheme, emphasized: true), lineWidth: 0.8)
+                    )
+                    .shadow(color: accent.opacity(0.18), radius: 14, y: 5)
+
+                SolarIconView(isCleaning ? .broom : .folderFiles, size: size * 0.19, color: accent)
+                    .scaleEffect(1.0 + 0.05 * sin(t * (isCleaning ? 6.0 : 3.0)))
+            }
+            .frame(width: size, height: size)
+        }
     }
 }

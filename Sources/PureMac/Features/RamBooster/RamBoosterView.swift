@@ -353,13 +353,14 @@ private struct RamLiveOverviewCard: View {
         GlassCard(padding: 22) {
             VStack(spacing: 18) {
                 HStack(spacing: 24) {
-                    let ramMode: Cleaning3DMode = appState.isPurgingRAM ? .cleaning : .idle
-                    Cleaning3DAnimationView(
-                        mode: ramMode,
+                    CircularGauge(
                         progress: mem.usedPercentage / 100.0,
-                        size: 148,
-                        centerValue: appState.isPurgingRAM ? nil : String(format: "%.0f%%", mem.usedPercentage),
-                        centerCaption: appState.isPurgingRAM ? nil : ByteFormatting.formatMemory(mem.usedBytes)
+                        lineWidth: 13,
+                        size: 132,
+                        gradient: PureMacTheme.ramGradient,
+                        title: String(format: "%.0f%%", mem.usedPercentage),
+                        subtitle: ByteFormatting.formatMemory(mem.usedBytes),
+                        isScanning: appState.isPurgingRAM
                     )
 
                     VStack(alignment: .leading, spacing: 12) {
