@@ -59,31 +59,46 @@ public struct DashboardView: View {
     private var heroCard: some View {
         GlassCard(padding: 24) {
             HStack(spacing: 28) {
-                // Animated Hero Ring
+                // Interactive 120Hz 3D Gyroscopic Orbital & Vortex Stage
                 let diskPct = appState.snapshot.disk.usedPercentage / 100.0
+                let stageMode: Cleaning3DMode = {
+                    if appState.isSmartCleaning || appState.isPurgingRAM { return .cleaning }
+                    if appState.isSmartScanning { return .scanning }
+                    if appState.smartCareReport != nil { return .completed }
+                    return .idle
+                }()
                 let ringTitle: String = {
-                    if appState.isSmartScanning { return "..." }
+                    if appState.isSmartCleaning { return appState.l10n.language == .vietnamese ? "Đang dọn" : "Cleaning" }
+                    if appState.isPurgingRAM { return "Purge" }
+                    if appState.isSmartScanning { return appState.l10n.language == .vietnamese ? "Đang quét" : "Scanning" }
+                    if let report = appState.smartCareReport {
+                        return ByteFormatting.format(report.freedDiskBytes)
+                    }
                     if let plan = appState.smartCarePlan {
                         return ByteFormatting.format(plan.totalReclaimableDiskBytes)
                     }
                     return String(format: "%.0f%%", appState.snapshot.disk.usedPercentage)
                 }()
                 let ringSub: String = {
-                    if appState.isSmartScanning { return appState.l10n.t("dash.scanning") }
+                    if appState.isSmartCleaning || appState.isPurgingRAM {
+                        return appState.l10n.language == .vietnamese ? "Đang thanh lọc" : "Purifying"
+                    }
+                    if appState.isSmartScanning { return "3D Scan" }
+                    if appState.smartCareReport != nil {
+                        return appState.l10n.language == .vietnamese ? "Đã dọn sạch" : "Cleaned"
+                    }
                     if appState.smartCarePlan != nil {
                         return appState.l10n.language == .vietnamese ? "Có thể dọn ngay" : "Ready to clean"
                     }
                     return appState.l10n.language == .vietnamese ? "Ổ đĩa đã dùng" : "Disk Used"
                 }()
 
-                CircularGauge(
-                    progress: appState.isSmartScanning ? 0.65 : diskPct,
-                    lineWidth: 14,
-                    size: 152,
-                    gradient: appState.smartCarePlan != nil ? PureMacTheme.cleanGradient : PureMacTheme.primaryGradient,
+                Cleaning3DAnimationView(
+                    mode: stageMode,
+                    progress: diskPct,
+                    size: 164,
                     title: ringTitle,
-                    subtitle: ringSub,
-                    isScanning: appState.isSmartScanning || appState.isSmartCleaning
+                    subtitle: ringSub
                 )
 
                 VStack(alignment: .leading, spacing: 12) {

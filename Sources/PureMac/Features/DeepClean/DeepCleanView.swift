@@ -69,7 +69,9 @@ public struct DeepCleanView: View {
                 .padding(.bottom, 12)
             }
 
-            if appState.cleanCategories.isEmpty {
+            if appState.isDeepScanning || appState.isDeepCleaning {
+                active3DStage
+            } else if appState.cleanCategories.isEmpty {
                 emptyState
             } else {
                 HStack(spacing: 16) {
@@ -116,6 +118,40 @@ public struct DeepCleanView: View {
             }
             Button(appState.l10n.t("common.cancel"), role: .cancel) {}
         }
+    }
+
+    private var active3DStage: some View {
+        let isCleaning = appState.isDeepCleaning
+        return VStack(spacing: 18) {
+            Spacer()
+            GlassCard(padding: 36) {
+                VStack(spacing: 18) {
+                    Cleaning3DAnimationView(
+                        mode: isCleaning ? .cleaning : .scanning,
+                        progress: 0.6,
+                        size: 190,
+                        title: isCleaning
+                            ? (appState.l10n.language == .vietnamese ? "Đang dọn" : "Cleaning")
+                            : (appState.l10n.language == .vietnamese ? "Đang quét" : "Scanning"),
+                        subtitle: isCleaning
+                            ? ByteFormatting.format(totalSelectedBytes)
+                            : "Deep Clean"
+                    )
+                    Text(
+                        isCleaning
+                            ? (appState.l10n.language == .vietnamese ? "Đang dọn sạch rác hệ thống & thư mục build..." : "Purifying selected caches & build outputs...")
+                            : (appState.l10n.language == .vietnamese ? "Đang quét sâu cache hệ thống, Gradle, React Native, Xcode & Android SDK..." : "Scanning system caches, Gradle, React Native, Xcode & Android SDK...")
+                    )
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 440)
+                }
+            }
+            Spacer()
+        }
+        .frame(maxWidth: .infinity)
+        .transition(.opacity.combined(with: .scale(scale: 0.96)))
     }
 
     private var emptyState: some View {

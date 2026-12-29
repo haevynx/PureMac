@@ -31,10 +31,6 @@ public struct MainWindowView: View {
             VStack(spacing: 0) {
                 topNavigationBar
 
-                Rectangle()
-                    .fill(PureMacTheme.hairlineBorder(for: colorScheme))
-                    .frame(height: 0.75)
-
                 if let err = appState.statusBannerError {
                     errorBanner(err)
                         .transition(.move(edge: .top).combined(with: .opacity))
@@ -111,16 +107,20 @@ public struct MainWindowView: View {
             .padding(4)
             .background(
                 Capsule()
-                    .fill(Color.primary.opacity(colorScheme == .dark ? 0.08 : 0.045))
+                    .fill(PureMacTheme.cardSurface(for: colorScheme).opacity(colorScheme == .dark ? 0.85 : 0.92))
                     .overlay(
                         Capsule()
-                            .strokeBorder(PureMacTheme.hairlineBorder(for: colorScheme), lineWidth: 0.6)
+                            .strokeBorder(PureMacTheme.hairlineBorder(for: colorScheme), lineWidth: 0.75)
+                    )
+                    .shadow(
+                        color: Color(red: 0.02, green: 0.08, blue: 0.22).opacity(colorScheme == .dark ? 0.28 : 0.055),
+                        radius: 8,
+                        y: 2
                     )
             )
         }
-        .frame(height: 54)
-        .background(PureMacTheme.headerBackground(for: colorScheme))
-        .background(.ultraThinMaterial)
+        .frame(height: 58)
+        .background(Color.clear)
     }
 
     private func topNavButton(_ section: SidebarSection) -> some View {
