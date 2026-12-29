@@ -93,8 +93,8 @@ private struct WindowChromeConfigurator: NSViewRepresentable {
                 window.backgroundColor = NSColor(name: nil) { appearance in
                     let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
                     return isDark
-                        ? NSColor(srgbRed: 0.058, green: 0.075, blue: 0.105, alpha: 1.0)
-                        : NSColor(srgbRed: 0.953, green: 0.965, blue: 0.982, alpha: 1.0)
+                        ? NSColor(srgbRed: 0.045, green: 0.060, blue: 0.092, alpha: 1.0)
+                        : NSColor(srgbRed: 0.933, green: 0.949, blue: 0.970, alpha: 1.0)
                 }
             }
         }

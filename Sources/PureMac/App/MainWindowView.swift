@@ -39,7 +39,7 @@ public struct MainWindowView: View {
         .frame(minWidth: 1020, minHeight: 680)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
-            PureMacTheme.canvasBackground(for: colorScheme)
+            PureMacTheme.atmosphericCanvas(for: colorScheme)
                 .ignoresSafeArea(.all)
         }
         .ignoresSafeArea(.container, edges: .all)
@@ -119,8 +119,8 @@ public struct MainWindowView: View {
                     )
             )
         }
-        .frame(height: 48)
-        .padding(.top, 10)
+        .frame(height: 46)
+        .padding(.top, 6)
         .padding(.bottom, 6)
         .background(Color.clear)
     }

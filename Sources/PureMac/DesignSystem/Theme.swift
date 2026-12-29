@@ -56,8 +56,24 @@ public enum PureMacTheme {
 
     public static func canvasBackground(for scheme: ColorScheme) -> Color {
         scheme == .dark
-            ? Color(red: 0.058, green: 0.075, blue: 0.105)
-            : Color(red: 0.953, green: 0.965, blue: 0.982)
+            ? Color(red: 0.045, green: 0.060, blue: 0.092)
+            : Color(red: 0.933, green: 0.949, blue: 0.970)
+    }
+
+    /// Subtle spatial macOS canvas with whisper-soft top-center sapphire-aqua ambient illumination.
+    @ViewBuilder
+    public static func atmosphericCanvas(for scheme: ColorScheme) -> some View {
+        ZStack {
+            canvasBackground(for: scheme)
+            RadialGradient(
+                colors: scheme == .dark
+                    ? [logoBlue.opacity(0.12), logoAqua.opacity(0.05), .clear]
+                    : [logoSky.opacity(0.075), logoAqua.opacity(0.045), .clear],
+                center: UnitPoint(x: 0.5, y: 0.0),
+                startRadius: 20,
+                endRadius: 640
+            )
+        }
     }
 
     public static func headerBackground(for scheme: ColorScheme) -> Color {
@@ -68,14 +84,24 @@ public enum PureMacTheme {
 
     public static func cardSurface(for scheme: ColorScheme) -> Color {
         scheme == .dark
-            ? Color(red: 0.098, green: 0.120, blue: 0.162)
+            ? Color(red: 0.086, green: 0.106, blue: 0.148)
             : Color.white
     }
 
     public static func hairlineBorder(for scheme: ColorScheme, emphasized: Bool = false) -> Color {
         scheme == .dark
-            ? Color.white.opacity(emphasized ? 0.16 : 0.085)
-            : Color(red: 0.05, green: 0.14, blue: 0.30).opacity(emphasized ? 0.13 : 0.07)
+            ? Color.white.opacity(emphasized ? 0.18 : 0.105)
+            : Color(red: 0.06, green: 0.15, blue: 0.32).opacity(emphasized ? 0.15 : 0.095)
+    }
+
+    public static func cardBevelBorder(for scheme: ColorScheme) -> LinearGradient {
+        LinearGradient(
+            colors: scheme == .dark
+                ? [Color.white.opacity(0.16), Color.white.opacity(0.07)]
+                : [Color.white.opacity(0.95), Color(red: 0.06, green: 0.16, blue: 0.34).opacity(0.10)],
+            startPoint: .top,
+            endPoint: .bottom
+        )
     }
 
     public static let chartPalette: [Color] = [

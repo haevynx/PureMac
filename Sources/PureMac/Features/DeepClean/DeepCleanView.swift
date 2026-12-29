@@ -46,11 +46,12 @@ public struct DeepCleanView: View {
 
     private var pageHeader: some View {
         HStack {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(appState.l10n.t("clean.title"))
-                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                    .tracking(-0.3)
                 Text(appState.l10n.t("clean.subtitle"))
-                    .font(.system(size: 13.5))
+                    .font(.system(size: 13))
                     .foregroundStyle(.secondary)
             }
             Spacer()
@@ -235,52 +236,81 @@ public struct DeepCleanView: View {
     private var emptyState: some View {
         let isVI = appState.l10n.language == .vietnamese
         return ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 18) {
                 pageHeader
                 lastCleanBanner
-                // Full-width Hero Card with 3D Crystal Orb on left (consistent across Dashboard / RAM / Deep Clean / Disk)
-                GlassCard(padding: 22) {
-                    HStack(spacing: 24) {
-                        Cleaning3DAnimationView(mode: .idle, size: 148)
 
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text(isVI ? "Sẵn sàng quét sâu rác hệ thống & Developer" : "Ready for Deep System & Developer Clean")
-                                .font(.system(size: 18, weight: .bold, design: .rounded))
-                            Text(
-                                isVI
-                                    ? "Phân tích toàn bộ cache ứng dụng, Gradle, React Native, Xcode DerivedData và Android SDK. Mọi mục đều hiển thị xem trước (Dry-Run) — không đụng source code hay .git."
-                                    : "Inspects app caches, Gradle, React Native, Xcode DerivedData, and Android SDK images. Every item is previewed first (Dry-Run) — source code & .git are always protected."
-                            )
-                            .font(.system(size: 13))
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                // Row 1: Unified Apple Bento Top Pair (Hero Action Card + Safety Guard Card, equal height!)
+                HStack(alignment: .top, spacing: 16) {
+                    GlassCard(padding: 22) {
+                        HStack(spacing: 22) {
+                            Cleaning3DAnimationView(mode: .idle, size: 138)
 
-                            HStack(spacing: 12) {
-                                Button {
-                                    Task { await appState.runDeepCleanScan() }
-                                } label: {
-                                    HStack(spacing: 8) {
-                                        SolarIconView(.search, size: 15, color: .white)
-                                        Text(appState.l10n.t("clean.scan"))
+                            VStack(alignment: .leading, spacing: 9) {
+                                Text(isVI ? "Quét toàn diện hệ thống & Developer" : "Deep System & Developer Scan")
+                                    .font(.system(size: 17, weight: .bold, design: .rounded))
+                                Text(
+                                    isVI
+                                        ? "Phân tích bộ đệm ứng dụng, thư mục build Gradle, React Native, Xcode DerivedData và Android SDK."
+                                        : "Analyzes app caches, Gradle, React Native build folders, Xcode DerivedData, and Android SDK images."
+                                )
+                                .font(.system(size: 12.5))
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .lineSpacing(2)
+
+                                HStack(spacing: 10) {
+                                    Button {
+                                        Task { await appState.runDeepCleanScan() }
+                                    } label: {
+                                        HStack(spacing: 7) {
+                                            SolarIconView(.search, size: 14, color: .white)
+                                            Text(appState.l10n.t("clean.scan"))
+                                        }
                                     }
-                                }
-                                .buttonStyle(PrimaryGlassButtonStyle())
-                                .focusEffectDisabled()
+                                    .buttonStyle(PrimaryGlassButtonStyle())
+                                    .focusEffectDisabled()
 
-                                HStack(spacing: 6) {
-                                    SolarIconView(.shieldCheck, size: 15, color: PureMacTheme.emerald)
-                                    Text(isVI ? "An toàn Dry-Run" : "Safe Dry-Run")
-                                        .font(.system(size: 12.5, weight: .semibold))
-                                        .foregroundStyle(.secondary)
+                                    PillBadge(isVI ? "An toàn Dry-Run" : "Safe Dry-Run", color: PureMacTheme.emerald, icon: .shieldCheck)
                                 }
+                                .padding(.top, 4)
                             }
-                            .padding(.top, 2)
+                            Spacer(minLength: 0)
                         }
-                        Spacer(minLength: 0)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                     }
-                }
+                    .frame(maxWidth: .infinity)
 
-                // Perfectly equal-height 2x2 Scope Preview Grid
+                    GlassCard(padding: 18) {
+                        VStack(alignment: .leading, spacing: 11) {
+                            safetyGuardBadge(
+                                icon: .shieldCheck,
+                                color: PureMacTheme.emerald,
+                                title: isVI ? "Bảo vệ Source Code & .git" : "Source Code & .git Safe",
+                                subtitle: isVI ? "Không chạm mã nguồn hay dữ liệu cá nhân" : "Never touches source or personal files"
+                            )
+                            Divider().opacity(0.35)
+                            safetyGuardBadge(
+                                icon: .tuning,
+                                color: PureMacTheme.logoBlue,
+                                title: isVI ? "Xem trước Dry-Run 100%" : "100% Dry-Run Preview",
+                                subtitle: isVI ? "Kiểm tra từng đường dẫn trước khi xóa" : "Review every path before deleting"
+                            )
+                            Divider().opacity(0.35)
+                            safetyGuardBadge(
+                                icon: .lockKeyhole,
+                                color: PureMacTheme.logoSky,
+                                title: isVI ? "Touch ID gom 1 lần" : "Single Touch ID Prompt",
+                                subtitle: isVI ? "Xác thực một lần cho mọi mục hệ thống" : "One confirmation for system items"
+                            )
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    }
+                    .frame(width: 320)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+
+                // Row 2: Equal-height 2x2 Apple Bento Scope Cards with crisp target tags
                 LazyVGrid(
                     columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)],
                     spacing: 16
@@ -291,7 +321,8 @@ public struct DeepCleanView: View {
                         title: isVI ? "Cache & Logs hệ thống" : "System Caches & Logs",
                         detail: isVI
                             ? "Quét bộ đệm ứng dụng trong ~/Library/Caches, nhật ký cũ và cache trình duyệt an toàn."
-                            : "Scans app caches in ~/Library/Caches, old diagnostic logs, and safe browser caches."
+                            : "Scans app caches in ~/Library/Caches, old diagnostic logs, and safe browser caches.",
+                        tags: ["~/Library/Caches", "Logs", "ShipIt"]
                     )
                     scopePreviewCard(
                         icon: .codeSquare,
@@ -299,7 +330,8 @@ public struct DeepCleanView: View {
                         title: isVI ? "Developer & Thư mục Build" : "Developer & Build Outputs",
                         detail: isVI
                             ? "Phát hiện Gradle cache, React Native android/build, .cxx, Xcode DerivedData và CocoaPods."
-                            : "Detects Gradle caches, React Native android/build, .cxx, Xcode DerivedData & CocoaPods."
+                            : "Detects Gradle caches, React Native android/build, .cxx, Xcode DerivedData & CocoaPods.",
+                        tags: ["Gradle", "React Native", "DerivedData"]
                     )
                     scopePreviewCard(
                         icon: .smartphone,
@@ -307,7 +339,8 @@ public struct DeepCleanView: View {
                         title: isVI ? "Android SDK & Máy ảo AVD" : "Android SDK & AVD Images",
                         detail: isVI
                             ? "Phân tích system-images không còn máy ảo dùng, tự động khóa các image đang hoạt động."
-                            : "Analyzes unused Android system images while automatically locking active AVD images."
+                            : "Analyzes unused Android system images while automatically locking active AVD images.",
+                        tags: ["system-images", ".android", "AVD Safe"]
                     )
                     scopePreviewCard(
                         icon: .trashBin,
@@ -315,38 +348,14 @@ public struct DeepCleanView: View {
                         title: isVI ? "Trình cài đặt & Thùng rác" : "Installers & Temporary Junk",
                         detail: isVI
                             ? "Tìm các gói cập nhật cũ, bộ đệm tạm của ứng dụng và tệp dư chiếm dung lượng ổ đĩa."
-                            : "Finds leftover app updater payloads, temporary scratch files, and reclaimable trash."
+                            : "Finds leftover app updater payloads, temporary scratch files, and reclaimable trash.",
+                        tags: ["Updaters", "Temp", "Trash"]
                     )
-                }
-                // Balanced bottom Safety Guard card (eliminates empty lower void & reinforces user trust)
-                GlassCard(padding: 18) {
-                    HStack(spacing: 20) {
-                        safetyGuardBadge(
-                            icon: .shieldCheck,
-                            color: PureMacTheme.emerald,
-                            title: isVI ? "Bảo vệ Source Code & .git" : "Source Code & .git Protected",
-                            subtitle: isVI ? "Tuyệt đối không chạm vào mã nguồn và thư mục cá nhân" : "Never touches source code, Documents, or repositories"
-                        )
-                        Divider().frame(height: 34).opacity(0.45)
-                        safetyGuardBadge(
-                            icon: .tuning,
-                            color: PureMacTheme.logoBlue,
-                            title: isVI ? "Xem trước Dry-Run 100%" : "100% Dry-Run Preview",
-                            subtitle: isVI ? "Kiểm tra từng đường dẫn & bỏ chọn tự do trước khi xóa" : "Inspect every path and toggle items before removal"
-                        )
-                        Divider().frame(height: 34).opacity(0.45)
-                        safetyGuardBadge(
-                            icon: .lockKeyhole,
-                            color: PureMacTheme.logoSky,
-                            title: isVI ? "Xác thực Touch ID 1 lần" : "Single Touch ID Prompt",
-                            subtitle: isVI ? "Gom mọi mục hệ thống vào một lần xác nhận duy nhất" : "Batches all elevated system paths into one prompt"
-                        )
-                    }
                 }
             }
             .padding(.horizontal, 28)
-            .padding(.top, 22)
-            .padding(.bottom, 26)
+            .padding(.top, 20)
+            .padding(.bottom, 24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -368,24 +377,40 @@ public struct DeepCleanView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func scopePreviewCard(icon: SolarIconName, color: Color, title: String, detail: String) -> some View {
+    private func scopePreviewCard(icon: SolarIconName, color: Color, title: String, detail: String, tags: [String] = []) -> some View {
         GlassCard(padding: 18) {
-            HStack(alignment: .top, spacing: 14) {
-                IconMedallion(icon, color: color, size: 40)
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(title)
-                        .font(.system(size: 14.5, weight: .bold, design: .rounded))
-                    Text(detail)
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                        .lineSpacing(2)
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .top, spacing: 13) {
+                    IconMedallion(icon, color: color, size: 38)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(title)
+                            .font(.system(size: 14.5, weight: .bold, design: .rounded))
+                        Text(detail)
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                            .lineSpacing(2)
+                    }
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
+
+                if !tags.isEmpty {
+                    HStack(spacing: 6) {
+                        ForEach(tags, id: \.self) { tag in
+                            Text(tag)
+                                .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                                .foregroundStyle(.secondary)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3.5)
+                                .background(Color.primary.opacity(0.045), in: Capsule())
+                        }
+                    }
+                    .padding(.leading, 51)
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .frame(minHeight: 96)
+        .frame(minHeight: 120)
     }
 
     private func scopePill(_ label: String, icon: SolarIconName, color: Color) -> some View {

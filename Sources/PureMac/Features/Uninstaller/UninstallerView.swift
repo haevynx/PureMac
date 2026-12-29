@@ -42,11 +42,12 @@ public struct UninstallerView: View {
     public var body: some View {
         VStack(spacing: 16) {
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text(appState.l10n.t("uninst.title"))
-                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .font(.system(size: 24, weight: .bold, design: .rounded))
+                        .tracking(-0.3)
                     Text(appState.l10n.t("uninst.subtitle"))
-                        .font(.system(size: 13.5))
+                        .font(.system(size: 13))
                         .foregroundStyle(.secondary)
                 }
                 Spacer()

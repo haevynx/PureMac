@@ -225,42 +225,59 @@ public struct DashboardView: View {
     private var threeMetricCards: some View {
         let mem = appState.snapshot.memory
         let disk = appState.snapshot.disk
+        let diskUsedPct = min(1.0, max(0.0, disk.usedPercentage / 100.0))
+        let memTotal = max(1.0, Double(mem.totalBytes))
+        let cpuPct = min(1.0, max(0.0, appState.snapshot.cpu.totalPercent / 100.0))
+
         return LazyVGrid(
             columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)],
             spacing: 16
         ) {
-            // Card 1: Disk Junk (Logo Blue)
+            // Card 1: Disk Junk & Capacity (Logo Blue)
             Button {
                 withAnimation(PureMacMotion.snappy) { appState.selectedSection = .deepClean }
             } label: {
                 GlassCard(padding: 18, interactive: true) {
-                    VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 12) {
                         HStack {
-                            IconMedallion(.broom, color: PureMacTheme.logoBlue, size: 38)
-                            Spacer()
-                            SolarIconView(.chevronRight, size: 14, color: .secondary)
-                        }
-                        VStack(alignment: .leading, spacing: 4) {
+                            IconMedallion(.broom, color: PureMacTheme.logoBlue, size: 36)
                             Text(appState.l10n.t("dash.card.disk"))
-                                .font(.system(size: 12.5, weight: .semibold))
+                                .font(.system(size: 13, weight: .semibold, design: .rounded))
                                 .foregroundStyle(.secondary)
-                            if let plan = appState.smartCarePlan {
-                                AnimatedBytesText(bytes: plan.totalReclaimableDiskBytes, font: .system(size: 22, weight: .bold, design: .rounded))
-                                    .foregroundStyle(PureMacTheme.logoBlue)
-                                Text("\(plan.selectedDiskItemCount) " + (appState.l10n.language == .vietnamese ? "mục an toàn sẵn sàng dọn" : "safe items ready"))
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                            } else {
-                                AnimatedBytesText(bytes: disk.availableBytes, font: .system(size: 22, weight: .bold, design: .rounded))
-                                Text((appState.l10n.language == .vietnamese ? "Trống / " : "Free / ") + ByteFormatting.format(disk.totalBytes))
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
+                            Spacer()
+                            SolarIconView(.chevronRight, size: 13, color: .secondary)
+                        }
+
+                        if let plan = appState.smartCarePlan {
+                            AnimatedBytesText(bytes: plan.totalReclaimableDiskBytes, font: .system(size: 24, weight: .bold, design: .rounded))
+                                .foregroundStyle(PureMacTheme.logoBlue)
+                        } else {
+                            AnimatedBytesText(bytes: disk.availableBytes, font: .system(size: 24, weight: .bold, design: .rounded))
+                        }
+
+                        GeometryReader { g in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(Color.primary.opacity(0.065))
+                                Capsule()
+                                    .fill(PureMacTheme.primaryGradient)
+                                    .frame(width: max(6, g.size.width * diskUsedPct))
                             }
                         }
+                        .frame(height: 6)
+
+                        if let plan = appState.smartCarePlan {
+                            Text("\(plan.selectedDiskItemCount) " + (appState.l10n.language == .vietnamese ? "mục an toàn sẵn sàng dọn" : "safe items ready"))
+                                .font(.system(size: 11.5, weight: .medium))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        } else {
+                            Text((appState.l10n.language == .vietnamese ? "Trống trên " : "Free of ") + ByteFormatting.format(disk.totalBytes))
+                                .font(.system(size: 11.5, weight: .medium))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
             }
             .buttonStyle(.plain)
@@ -271,28 +288,42 @@ public struct DashboardView: View {
                 withAnimation(PureMacMotion.snappy) { appState.selectedSection = .ramBooster }
             } label: {
                 GlassCard(padding: 18, interactive: true) {
-                    VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 12) {
                         HStack {
-                            IconMedallion(.boltCircle, color: PureMacTheme.logoSky, size: 38)
+                            IconMedallion(.boltCircle, color: PureMacTheme.logoSky, size: 36)
+                            Text(appState.l10n.t("dash.card.ram"))
+                                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
                             Spacer()
                             PillBadge(pressureTitle(mem.pressureLevel), color: pressureColor(mem.pressureLevel))
                         }
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(appState.l10n.t("dash.card.ram"))
-                                .font(.system(size: 12.5, weight: .semibold))
-                                .foregroundStyle(.secondary)
-                            Text(ByteFormatting.formatMemory(mem.usedBytes) + " / " + ByteFormatting.formatMemory(mem.totalBytes))
-                                .font(.system(size: 22, weight: .bold, design: .rounded))
-                                .monospacedDigit()
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.82)
-                            Text((appState.l10n.language == .vietnamese ? "Cache có thể xả: " : "Purgeable cache: ") + ByteFormatting.formatMemory(mem.cachedBytes))
-                                .font(.system(size: 12))
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
+
+                        Text(ByteFormatting.formatMemory(mem.usedBytes) + " / " + ByteFormatting.formatMemory(mem.totalBytes))
+                            .font(.system(size: 22, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.82)
+
+                        GeometryReader { g in
+                            HStack(spacing: 1.5) {
+                                Capsule().fill(PureMacTheme.logoBlue).frame(width: max(4, g.size.width * Double(mem.activeBytes) / memTotal))
+                                Capsule().fill(PureMacTheme.amber).frame(width: max(4, g.size.width * Double(mem.wiredBytes) / memTotal))
+                                Capsule().fill(PureMacTheme.violet).frame(width: max(4, g.size.width * Double(mem.compressedBytes) / memTotal))
+                                Capsule().fill(PureMacTheme.logoAqua).frame(width: max(4, g.size.width * Double(mem.cachedBytes) / memTotal))
+                                Spacer(minLength: 0)
+                            }
+                            .frame(height: 6)
+                            .background(Color.primary.opacity(0.065), in: Capsule())
                         }
+                        .frame(height: 6)
+
+                        Text((appState.l10n.language == .vietnamese ? "Cache có thể xả: " : "Purgeable cache: ") + ByteFormatting.formatMemory(mem.cachedBytes))
+                            .font(.system(size: 11.5, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
             }
             .buttonStyle(.plain)
@@ -303,34 +334,44 @@ public struct DashboardView: View {
                 withAnimation(PureMacMotion.snappy) { appState.selectedSection = .monitor }
             } label: {
                 GlassCard(padding: 18, interactive: true) {
-                    VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 12) {
                         HStack {
-                            IconMedallion(.cpuBolt, color: PureMacTheme.logoAqua, size: 38)
-                            Spacer()
-                            SolarIconView(.chevronRight, size: 14, color: .secondary)
-                        }
-                        VStack(alignment: .leading, spacing: 4) {
+                            IconMedallion(.cpuBolt, color: PureMacTheme.logoAqua, size: 36)
                             Text(appState.l10n.t("dash.card.speed"))
-                                .font(.system(size: 12.5, weight: .semibold))
+                                .font(.system(size: 13, weight: .semibold, design: .rounded))
                                 .foregroundStyle(.secondary)
-                            Text(String(format: "CPU %.1f%%", appState.snapshot.cpu.totalPercent))
-                                .font(.system(size: 22, weight: .bold, design: .rounded))
-                                .monospacedDigit()
-                                .lineLimit(1)
-                            if let plan = appState.smartCarePlan {
-                                Text("\(plan.selectedMaintenanceCount) " + (appState.l10n.language == .vietnamese ? "tác vụ tối ưu + " : "tasks + ") + "\(plan.idleDaemons.count) daemons")
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                            } else {
-                                Text("Swap: " + ByteFormatting.formatMemory(mem.swapUsedBytes))
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
+                            Spacer()
+                            SolarIconView(.chevronRight, size: 13, color: .secondary)
+                        }
+
+                        Text(String(format: "CPU %.1f%%", appState.snapshot.cpu.totalPercent))
+                            .font(.system(size: 24, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                            .lineLimit(1)
+
+                        GeometryReader { g in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(Color.primary.opacity(0.065))
+                                Capsule()
+                                    .fill(LinearGradient(colors: [PureMacTheme.logoAqua, PureMacTheme.emerald], startPoint: .leading, endPoint: .trailing))
+                                    .frame(width: max(6, g.size.width * cpuPct))
                             }
                         }
+                        .frame(height: 6)
+
+                        if let plan = appState.smartCarePlan {
+                            Text("\(plan.selectedMaintenanceCount) " + (appState.l10n.language == .vietnamese ? "tác vụ tối ưu + " : "tasks + ") + "\(plan.idleDaemons.count) daemons")
+                                .font(.system(size: 11.5, weight: .medium))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        } else {
+                            Text("Swap: " + ByteFormatting.formatMemory(mem.swapUsedBytes) + " • \(appState.snapshot.cpu.perCorePercents.count) cores")
+                                .font(.system(size: 11.5, weight: .medium))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
             }
             .buttonStyle(.plain)

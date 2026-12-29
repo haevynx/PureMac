@@ -13,11 +13,12 @@ public struct SystemMonitorView: View {
         let activeHistory = appState.selectedSection == .monitor ? appState.history : []
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text(appState.l10n.t("mon.title"))
-                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .font(.system(size: 24, weight: .bold, design: .rounded))
+                        .tracking(-0.3)
                     Text(appState.l10n.t("mon.subtitle"))
-                        .font(.system(size: 13.5))
+                        .font(.system(size: 13))
                         .foregroundStyle(.secondary)
                 }
 

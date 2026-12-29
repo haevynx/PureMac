@@ -30,9 +30,19 @@ public struct DiskLensView: View {
                 resultsLayout(root: root)
             } else {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
+                    VStack(alignment: .leading, spacing: 18) {
                         diskHeader
-                        macStorageOverviewCard
+
+                        // Row 1: Unified Apple Bento Top Pair (Macintosh HD 3D Sphere + Quick Heavy Folders, equal height!)
+                        HStack(alignment: .top, spacing: 16) {
+                            macStorageOverviewCard
+                                .frame(maxWidth: .infinity)
+                            quickHeavyFoldersCard
+                                .frame(width: 330)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+
+                        // Row 2: Scanning Progress OR 3 Equal-Height Destination Bento Cards
                         if appState.isDiskScanning {
                             scanningProgressCard
                                 .transition(.opacity)
@@ -41,8 +51,8 @@ public struct DiskLensView: View {
                         }
                     }
                     .padding(.horizontal, 28)
-                    .padding(.top, 22)
-                    .padding(.bottom, 26)
+                    .padding(.top, 20)
+                    .padding(.bottom, 24)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
@@ -67,11 +77,12 @@ public struct DiskLensView: View {
 
     private var diskHeader: some View {
         HStack {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(appState.l10n.t("disk.title"))
-                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                    .tracking(-0.3)
                 Text(appState.l10n.t("disk.subtitle"))
-                    .font(.system(size: 13.5))
+                    .font(.system(size: 13))
                     .foregroundStyle(.secondary)
             }
             Spacer()
@@ -261,8 +272,6 @@ public struct DiskLensView: View {
                     pickFolderAndScan()
                 }
             }
-
-            quickHeavyFoldersCard
         }
     }
 
@@ -576,39 +585,40 @@ public struct DiskLensView: View {
         let isVI = appState.l10n.language == .vietnamese
         let presets: [(label: String, icon: SolarIconName, color: Color, url: URL)] = [
             ("Downloads", .folderFiles, PureMacTheme.logoBlue, home.appendingPathComponent("Downloads")),
-            ("Library / Developer", .codeSquare, PureMacTheme.logoSky, home.appendingPathComponent("Library/Developer")),
-            ("Library / Caches", .layers, PureMacTheme.logoAqua, home.appendingPathComponent("Library/Caches")),
+            ("Developer", .codeSquare, PureMacTheme.logoSky, home.appendingPathComponent("Library/Developer")),
+            ("Caches", .layers, PureMacTheme.logoAqua, home.appendingPathComponent("Library/Caches")),
             ("Android SDK", .smartphone, PureMacTheme.emerald, home.appendingPathComponent("Library/Android")),
             (".gradle", .serverSquare, PureMacTheme.violet, home.appendingPathComponent(".gradle"))
         ].filter { FileManager.default.fileExists(atPath: $0.url.path) }
 
         return GlassCard(padding: 18) {
             VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 8) {
-                    SolarIconView(.boltCircle, size: 16, color: PureMacTheme.logoBlue)
-                    Text(isVI ? "Lối tắt quét nhanh các thư mục thường chiếm nhiều dung lượng" : "Quick-scan common heavy directories")
+                HStack(spacing: 7) {
+                    SolarIconView(.boltCircle, size: 15, color: PureMacTheme.logoBlue)
+                    Text(isVI ? "Lối tắt quét nhanh" : "Quick-Scan Shortcuts")
                         .font(.system(size: 13.5, weight: .bold, design: .rounded))
                     Spacer()
-                    Text(isVI ? "Bấm để phân tích ngay" : "Click to inspect")
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(.secondary)
                 }
 
-                HStack(spacing: 10) {
+                LazyVGrid(
+                    columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)],
+                    spacing: 8
+                ) {
                     ForEach(presets, id: \.label) { item in
                         Button {
                             breadcrumbStack = []
                             appState.startDiskScan(root: item.url)
                         } label: {
                             HStack(spacing: 6) {
-                                SolarIconView(item.icon, size: 14, color: item.color)
+                                SolarIconView(item.icon, size: 13, color: item.color)
                                 Text(item.label)
-                                    .font(.system(size: 12, weight: .semibold))
+                                    .font(.system(size: 11.5, weight: .semibold))
                                     .foregroundStyle(.primary)
                                     .lineLimit(1)
+                                Spacer(minLength: 0)
                             }
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 7.5)
                             .background(
                                 Capsule()
                                     .fill(Color.primary.opacity(0.045))
@@ -621,9 +631,10 @@ public struct DiskLensView: View {
                         .buttonStyle(.plain)
                         .focusEffectDisabled()
                     }
-                    Spacer(minLength: 0)
                 }
+                Spacer(minLength: 0)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
     }
 }

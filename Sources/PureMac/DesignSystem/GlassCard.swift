@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 public struct GlassCard<Content: View>: View {
@@ -30,25 +31,44 @@ public struct GlassCard<Content: View>: View {
                         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                             .strokeBorder(
                                 isHovered && interactive
-                                    ? PureMacTheme.logoBlue.opacity(0.32)
-                                    : PureMacTheme.hairlineBorder(for: colorScheme),
-                                lineWidth: 0.75
+                                    ? AnyShapeStyle(PureMacTheme.logoBlue.opacity(0.36))
+                                    : AnyShapeStyle(PureMacTheme.cardBevelBorder(for: colorScheme)),
+                                lineWidth: isHovered && interactive ? 1.0 : 0.85
                             )
                     }
+                    // Crisp two-tier Apple elevation shadow (contact + soft ambient lift; zero layout-shifting scale!)
                     .shadow(
-                        color: Color(red: 0.02, green: 0.08, blue: 0.22).opacity(
-                            colorScheme == .dark ? (isHovered ? 0.34 : 0.22) : (isHovered ? 0.085 : 0.04)
+                        color: Color(red: 0.03, green: 0.09, blue: 0.24).opacity(
+                            colorScheme == .dark ? (isHovered ? 0.42 : 0.26) : (isHovered ? 0.095 : 0.05)
                         ),
-                        radius: isHovered ? 14 : 8,
+                        radius: isHovered ? 16 : 10,
                         x: 0,
-                        y: isHovered ? 5 : 2
+                        y: isHovered ? 6 : 3
+                    )
+                    .shadow(
+                        color: Color(red: 0.03, green: 0.09, blue: 0.24).opacity(
+                            colorScheme == .dark ? 0.24 : 0.035
+                        ),
+                        radius: 2,
+                        x: 0,
+                        y: 1
                     )
             }
-            .scaleEffect(interactive && isHovered ? 1.01 : 1.0)
             .animation(PureMacMotion.snappy, value: isHovered)
             .onHover { hovering in
                 if interactive {
+                    if hovering && !isHovered {
+                        NSCursor.pointingHand.push()
+                    } else if !hovering && isHovered {
+                        NSCursor.pop()
+                    }
                     isHovered = hovering
+                }
+            }
+            .onDisappear {
+                if isHovered {
+                    isHovered = false
+                    NSCursor.pop()
                 }
             }
     }
@@ -143,7 +163,20 @@ public struct PrimaryGlassButtonStyle: ButtonStyle {
                 .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
                 .animation(PureMacMotion.tactile, value: configuration.isPressed)
                 .animation(PureMacMotion.snappy, value: isHovered)
-                .onHover { isHovered = $0 }
+                .onHover { hovering in
+                    if hovering && !isHovered {
+                        NSCursor.pointingHand.push()
+                    } else if !hovering && isHovered {
+                        NSCursor.pop()
+                    }
+                    isHovered = hovering
+                }
+                .onDisappear {
+                    if isHovered {
+                        isHovered = false
+                        NSCursor.pop()
+                    }
+                }
         }
     }
 }
@@ -194,7 +227,20 @@ public struct SecondaryGlassButtonStyle: ButtonStyle {
                 .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
                 .animation(PureMacMotion.tactile, value: configuration.isPressed)
                 .animation(PureMacMotion.snappy, value: isHovered)
-                .onHover { isHovered = $0 }
+                .onHover { hovering in
+                    if hovering && !isHovered {
+                        NSCursor.pointingHand.push()
+                    } else if !hovering && isHovered {
+                        NSCursor.pop()
+                    }
+                    isHovered = hovering
+                }
+                .onDisappear {
+                    if isHovered {
+                        isHovered = false
+                        NSCursor.pop()
+                    }
+                }
         }
     }
 }
@@ -245,7 +291,20 @@ public struct CompactGlassButtonStyle: ButtonStyle {
                 .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
                 .animation(PureMacMotion.tactile, value: configuration.isPressed)
                 .animation(PureMacMotion.snappy, value: isHovered)
-                .onHover { isHovered = $0 }
+                .onHover { hovering in
+                    if hovering && !isHovered {
+                        NSCursor.pointingHand.push()
+                    } else if !hovering && isHovered {
+                        NSCursor.pop()
+                    }
+                    isHovered = hovering
+                }
+                .onDisappear {
+                    if isHovered {
+                        isHovered = false
+                        NSCursor.pop()
+                    }
+                }
         }
     }
 }

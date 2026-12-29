@@ -13,7 +13,8 @@ public struct SettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Text(appState.l10n.t("set.title"))
-                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                    .tracking(-0.3)
 
                 // Language & Menu Bar
                 GlassCard(padding: 20) {
