@@ -1,0 +1,204 @@
+import AppKit
+import PureMacCore
+import SwiftUI
+
+public struct MainWindowView: View {
+    @Bindable var appState: AppState
+
+    public init(appState: AppState) {
+        self.appState = appState
+    }
+
+    public var body: some View {
+        NavigationSplitView {
+            sidebarContent
+                .navigationSplitViewColumnWidth(min: 224, ideal: 240, max: 270)
+        } detail: {
+            ZStack {
+                ambientBackground
+                VStack(spacing: 0) {
+                    if let err = appState.statusBannerError {
+                        errorBanner(err)
+                    }
+                    detailView
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+        }
+        .navigationSplitViewStyle(.balanced)
+        .frame(minWidth: 980, minHeight: 640)
+    }
+
+    private var sidebarContent: some View {
+        VStack(spacing: 0) {
+            // App Brand Header
+            HStack(spacing: 11) {
+                if let iconURL = Bundle.module.url(forResource: "AppIcon", withExtension: "png", subdirectory: "Resources")
+                    ?? Bundle.module.url(forResource: "AppIcon", withExtension: "png"),
+                   let img = NSImage(contentsOf: iconURL) {
+                    Image(nsImage: img)
+                        .resizable()
+                        .interpolation(.high)
+                        .frame(width: 34, height: 34)
+                } else {
+                    SolarIconView(.starsMinimalistic, size: 28, color: PureMacTheme.accentStart)
+                }
+
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("PureMac")
+                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                    Text("macOS Optimizer")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 14)
+            .padding(.bottom, 16)
+
+            // Navigation items
+            ScrollView {
+                VStack(spacing: 4) {
+                    ForEach(SidebarSection.allCases) { section in
+                        sidebarRow(section)
+                    }
+                }
+                .padding(.horizontal, 10)
+            }
+
+            Spacer(minLength: 8)
+
+            // Compact Live Health Footer Pill
+            GlassCard(padding: 12, cornerRadius: 14) {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        SolarIconView(.cpuBolt, size: 15, color: PureMacTheme.accentStart)
+                        Text("RAM")
+                            .font(.system(size: 11.5, weight: .semibold))
+                        Spacer()
+                        Text(String(format: "%.0f%%", appState.snapshot.memory.usedPercentage))
+                            .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(pressureColor(appState.snapshot.memory.pressureLevel))
+                    }
+                    ProgressView(value: appState.snapshot.memory.usedPercentage, total: 100)
+                        .tint(pressureColor(appState.snapshot.memory.pressureLevel))
+
+                    HStack {
+                        SolarIconView(.ssdRound, size: 15, color: PureMacTheme.cyan)
+                        Text(appState.l10n.language == .vietnamese ? "Ổ đĩa trống" : "Disk Free")
+                            .font(.system(size: 11.5, weight: .semibold))
+                        Spacer()
+                        Text(ByteFormatting.format(appState.snapshot.disk.availableBytes))
+                            .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                    }
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.bottom, 14)
+        }
+    }
+
+    private func sidebarRow(_ section: SidebarSection) -> some View {
+        let isSelected = appState.selectedSection == section
+        return Button {
+            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                appState.selectedSection = section
+            }
+        } label: {
+            HStack(spacing: 10) {
+                SolarIconView(
+                    section.icon,
+                    size: 19,
+                    color: isSelected ? .white : PureMacTheme.accentStart
+                )
+                Text(appState.l10n.t(section.titleKey))
+                    .font(.system(size: 13.5, weight: isSelected ? .semibold : .medium))
+                    .foregroundStyle(isSelected ? .white : .primary)
+                Spacer()
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .background {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .fill(PureMacTheme.primaryGradient)
+                        .shadow(color: PureMacTheme.accentStart.opacity(0.28), radius: 8, y: 3)
+                } else {
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .fill(Color.clear)
+                }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private var detailView: some View {
+        switch appState.selectedSection {
+        case .dashboard:
+            DashboardView(appState: appState)
+        case .ramBooster:
+            RamBoosterView(appState: appState)
+        case .deepClean:
+            DeepCleanView(appState: appState)
+        case .diskLens:
+            DiskLensView(appState: appState)
+        case .uninstaller:
+            UninstallerView(appState: appState)
+        case .monitor:
+            SystemMonitorView(appState: appState)
+        case .settings:
+            SettingsView(appState: appState)
+        }
+    }
+
+    private var ambientBackground: some View {
+        ZStack {
+            Color(nsColor: .windowBackgroundColor)
+            RadialGradient(
+                colors: [PureMacTheme.accentStart.opacity(0.08), .clear],
+                center: .topTrailing,
+                startRadius: 20,
+                endRadius: 520
+            )
+            RadialGradient(
+                colors: [PureMacTheme.accentEnd.opacity(0.06), .clear],
+                center: .bottomLeading,
+                startRadius: 20,
+                endRadius: 480
+            )
+        }
+        .ignoresSafeArea()
+    }
+
+    private func errorBanner(_ text: String) -> some View {
+        HStack(spacing: 10) {
+            SolarIconView(.dangerTriangle, size: 17, color: PureMacTheme.coral)
+            Text(text)
+                .font(.system(size: 12.5, weight: .medium))
+                .lineLimit(2)
+            Spacer()
+            Button {
+                appState.statusBannerError = nil
+            } label: {
+                SolarIconView(.closeCircle, size: 16, color: .secondary)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(PureMacTheme.coral.opacity(0.12))
+    }
+
+    private func pressureColor(_ level: MemoryPressureLevel) -> Color {
+        switch level {
+        case .normal: return PureMacTheme.emerald
+        case .warning: return PureMacTheme.amber
+        case .critical: return PureMacTheme.coral
+        }
+    }
+}

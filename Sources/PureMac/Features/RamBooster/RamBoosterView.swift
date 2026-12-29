@@ -1,0 +1,437 @@
+import AppKit
+import PureMacCore
+import SwiftUI
+
+public struct RamBoosterView: View {
+    @Bindable var appState: AppState
+    @State private var selectedTab: RamTab = .processes
+    @State private var processToForceKill: RunningProcessItem?
+
+    enum RamTab: String, CaseIterable, Identifiable {
+        case processes
+        case maintenance
+        case launchAgents
+        var id: String { rawValue }
+    }
+
+    public init(appState: AppState) {
+        self.appState = appState
+    }
+
+    public var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                header
+                ramOverviewCard
+                if let result = appState.lastPurgeResult {
+                    purgeResultBanner(result)
+                }
+
+                Picker("", selection: $selectedTab) {
+                    Text(appState.l10n.t("ram.tab.processes")).tag(RamTab.processes)
+                    Text(appState.l10n.t("ram.tab.maintenance")).tag(RamTab.maintenance)
+                    Text(appState.l10n.t("ram.tab.launch")).tag(RamTab.launchAgents)
+                }
+                .pickerStyle(.segmented)
+                .frame(maxWidth: 520)
+
+                switch selectedTab {
+                case .processes:
+                    processesSection
+                case .maintenance:
+                    maintenanceSection
+                case .launchAgents:
+                    launchAgentsSection
+                }
+            }
+            .padding(26)
+        }
+        .task {
+            if appState.processes.isEmpty {
+                await appState.refreshProcesses()
+            }
+            if appState.maintenanceTasks.isEmpty {
+                await appState.loadMaintenanceAndLaunchAgents()
+            }
+        }
+        .confirmationDialog(
+            appState.l10n.language == .vietnamese ? "Buộc dừng tiến trình?" : "Force quit process?",
+            isPresented: Binding(
+                get: { processToForceKill != nil },
+                set: { if !$0 { processToForceKill = nil } }
+            ),
+            presenting: processToForceKill
+        ) { proc in
+            Button("\(appState.l10n.t("ram.force_kill")) \(proc.name)", role: .destructive) {
+                Task { await appState.stopProcess(proc, forceKill: true) }
+            }
+            Button(appState.l10n.t("common.cancel"), role: .cancel) {}
+        } message: { proc in
+            Text("PID \(proc.pid) — \(ByteFormatting.formatMemory(proc.residentMemoryBytes))")
+        }
+    }
+
+    private var header: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(appState.l10n.t("ram.title"))
+                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                Text(appState.l10n.t("ram.subtitle"))
+                    .font(.system(size: 13.5))
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button {
+                Task {
+                    await appState.refreshProcesses()
+                    await appState.loadMaintenanceAndLaunchAgents()
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    SolarIconView(.refresh, size: 15, color: .primary)
+                    Text(appState.l10n.t("common.refresh"))
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(Color.primary.opacity(0.07), in: Capsule())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var ramOverviewCard: some View {
+        let mem = appState.snapshot.memory
+        let headlessCount = appState.processes.filter { $0.tier == .headlessDaemon && !$0.isProtected }.count
+        return GlassCard(padding: 22) {
+            VStack(spacing: 18) {
+                HStack(spacing: 24) {
+                    CircularGauge(
+                        progress: mem.usedPercentage / 100.0,
+                        lineWidth: 13,
+                        size: 134,
+                        gradient: PureMacTheme.ramGradient,
+                        title: String(format: "%.0f%%", mem.usedPercentage),
+                        subtitle: ByteFormatting.formatMemory(mem.usedBytes)
+                    )
+
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            Text(ByteFormatting.formatMemory(mem.totalBytes) + " Unified Memory")
+                                .font(.system(size: 18, weight: .bold, design: .rounded))
+                            Spacer()
+                            PillBadge(
+                                "\(appState.l10n.t("ram.pressure")): \(pressureTitle(mem.pressureLevel))",
+                                color: pressureColor(mem.pressureLevel)
+                            )
+                        }
+
+                        // Segmented memory bar
+                        GeometryReader { geo in
+                            let total = max(1.0, Double(mem.totalBytes))
+                            let wActive = geo.size.width * (Double(mem.activeBytes) / total)
+                            let wWired = geo.size.width * (Double(mem.wiredBytes) / total)
+                            let wComp = geo.size.width * (Double(mem.compressedBytes) / total)
+                            let wCache = geo.size.width * (Double(mem.cachedBytes) / total)
+
+                            HStack(spacing: 2) {
+                                Rectangle().fill(PureMacTheme.accentStart).frame(width: max(2, wActive))
+                                Rectangle().fill(PureMacTheme.amber).frame(width: max(2, wWired))
+                                Rectangle().fill(PureMacTheme.violet).frame(width: max(2, wComp))
+                                Rectangle().fill(PureMacTheme.cyan.opacity(0.65)).frame(width: max(2, wCache))
+                                Spacer(minLength: 0)
+                            }
+                            .frame(height: 12)
+                            .background(Color.primary.opacity(0.08))
+                            .clipShape(Capsule())
+                        }
+                        .frame(height: 12)
+
+                        // Legend pills
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 10)], alignment: .leading, spacing: 8) {
+                            memLegend(appState.l10n.t("ram.active"), bytes: mem.activeBytes, color: PureMacTheme.accentStart)
+                            memLegend(appState.l10n.t("ram.wired"), bytes: mem.wiredBytes, color: PureMacTheme.amber)
+                            memLegend(appState.l10n.t("ram.compressed"), bytes: mem.compressedBytes, color: PureMacTheme.violet)
+                            memLegend(appState.l10n.t("ram.cached"), bytes: mem.cachedBytes, color: PureMacTheme.cyan)
+                            memLegend(appState.l10n.t("ram.free"), bytes: mem.freeBytes, color: PureMacTheme.emerald)
+                            memLegend(appState.l10n.t("ram.swap"), bytes: mem.swapUsedBytes, color: .secondary)
+                        }
+
+                        HStack(spacing: 12) {
+                            Button {
+                                Task { await appState.purgeRAMNow(includeIdleDaemons: true) }
+                            } label: {
+                                HStack(spacing: 8) {
+                                    if appState.isPurgingRAM {
+                                        ProgressView().controlSize(.small).tint(.white)
+                                    } else {
+                                        SolarIconView(.boltCircle, size: 17, color: .white)
+                                    }
+                                    Text(appState.isPurgingRAM ? appState.l10n.t("ram.purging") : appState.l10n.t("ram.purge_now"))
+                                }
+                            }
+                            .buttonStyle(PrimaryGlassButtonStyle(gradient: PureMacTheme.ramGradient))
+                            .disabled(appState.isPurgingRAM)
+
+                            if headlessCount > 0 {
+                                Button {
+                                    Task { await appState.sweepHeadlessDaemons() }
+                                } label: {
+                                    HStack(spacing: 6) {
+                                        SolarIconView(.broom, size: 15, color: PureMacTheme.emerald)
+                                        Text("\(appState.l10n.t("ram.sweep_daemons")) (\(headlessCount))")
+                                    }
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 9)
+                                    .background(PureMacTheme.emerald.opacity(0.14), in: Capsule())
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.top, 2)
+                    }
+                }
+            }
+        }
+    }
+
+    private func memLegend(_ label: String, bytes: UInt64, color: Color) -> some View {
+        HStack(spacing: 6) {
+            Circle().fill(color).frame(width: 8, height: 8)
+            Text(label).font(.system(size: 11.5)).foregroundStyle(.secondary)
+            Text(ByteFormatting.formatMemory(bytes))
+                .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+        }
+    }
+
+    private func purgeResultBanner(_ result: RAMPurgeResult) -> some View {
+        GlassCard(padding: 14) {
+            HStack(spacing: 12) {
+                SolarIconView(.checkCircle, size: 24, color: PureMacTheme.emerald)
+                Text(
+                    appState.l10n.language == .vietnamese
+                    ? "Đã xả \(ByteFormatting.formatMemory(UInt64(max(0, result.reclaimedBytes)))) bộ nhớ đệm • RAM trống: \(ByteFormatting.formatMemory(result.before.freeBytes)) → \(ByteFormatting.formatMemory(result.after.freeBytes)) • Dừng \(result.daemonsStopped) dev daemon"
+                    : "Reclaimed \(ByteFormatting.formatMemory(UInt64(max(0, result.reclaimedBytes)))) • Free RAM: \(ByteFormatting.formatMemory(result.before.freeBytes)) → \(ByteFormatting.formatMemory(result.after.freeBytes)) • Stopped \(result.daemonsStopped) daemons"
+                )
+                .font(.system(size: 13, weight: .medium))
+                Spacer()
+            }
+        }
+    }
+
+    private var processesSection: some View {
+        let tierA = appState.processes.filter { $0.tier == .headlessDaemon && !$0.isProtected }
+        let tierB = appState.processes.filter { $0.tier == .interactiveRuntime && !$0.isProtected }
+        let tierC = Array(appState.processes.filter { ($0.tier == .heavyApp || $0.tier == .regular) && !$0.isProtected }.prefix(20))
+
+        return VStack(alignment: .leading, spacing: 16) {
+            processGroupCard(title: appState.l10n.t("ram.tier.headless"), icon: .codeSquare, tint: PureMacTheme.emerald, items: tierA)
+            processGroupCard(title: appState.l10n.t("ram.tier.interactive"), icon: .smartphone, tint: PureMacTheme.violet, items: tierB)
+            processGroupCard(title: appState.l10n.t("ram.tier.heavy"), icon: .serverSquare, tint: PureMacTheme.accentStart, items: tierC)
+        }
+    }
+
+    private func processGroupCard(title: String, icon: SolarIconName, tint: Color, items: [RunningProcessItem]) -> some View {
+        GlassCard(padding: 16) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    SolarIconView(icon, size: 20, color: tint)
+                    Text(title)
+                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    Spacer()
+                    let sum = items.reduce(UInt64(0)) { $0 + $1.residentMemoryBytes }
+                    Text("\(items.count) • \(ByteFormatting.formatMemory(sum))")
+                        .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+
+                if items.isEmpty {
+                    Text(appState.l10n.t("common.empty"))
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(.secondary)
+                        .padding(.vertical, 6)
+                } else {
+                    ForEach(items) { proc in
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack(spacing: 6) {
+                                    Text(proc.name)
+                                        .font(.system(size: 13, weight: .semibold))
+                                    Text("PID \(proc.pid)")
+                                        .font(.system(size: 11, design: .monospaced))
+                                        .foregroundStyle(.secondary)
+                                }
+                                Text(proc.argumentsSummary)
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
+                            Spacer()
+                            Text(ByteFormatting.formatMemory(proc.residentMemoryBytes))
+                                .font(.system(size: 13, weight: .bold, design: .rounded))
+                                .monospacedDigit()
+                                .frame(width: 78, alignment: .trailing)
+
+                            Button(appState.l10n.t("ram.stop")) {
+                                Task { await appState.stopProcess(proc, forceKill: false) }
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+
+                            Button {
+                                processToForceKill = proc
+                            } label: {
+                                SolarIconView(.closeCircle, size: 15, color: PureMacTheme.coral)
+                            }
+                            .buttonStyle(.plain)
+                            .help(appState.l10n.t("ram.force_kill"))
+                        }
+                        .padding(.vertical, 4)
+                        if proc.id != items.last?.id {
+                            Divider().opacity(0.45)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var maintenanceSection: some View {
+        GlassCard(padding: 18) {
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach($appState.maintenanceTasks) { $task in
+                    HStack(spacing: 12) {
+                        Toggle("", isOn: $task.isSelected)
+                            .labelsHidden()
+                            .toggleStyle(.checkbox)
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: 8) {
+                                Text(task.title(for: appState.l10n.language))
+                                    .font(.system(size: 13.5, weight: .semibold))
+                                PillBadge(
+                                    task.tier == .safe ? appState.l10n.t("clean.tier.safe") : appState.l10n.t("clean.tier.review"),
+                                    color: task.tier == .safe ? PureMacTheme.emerald : PureMacTheme.amber
+                                )
+                                if task.requiresAdmin {
+                                    PillBadge(appState.l10n.t("clean.admin_required"), color: PureMacTheme.accentStart, icon: .lockKeyhole)
+                                }
+                            }
+                            Text(task.detail(for: appState.l10n.language))
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                    }
+                    Divider().opacity(0.4)
+                }
+
+                HStack {
+                    Button {
+                        Task { await appState.runSelectedMaintenance() }
+                    } label: {
+                        HStack(spacing: 8) {
+                            if appState.isRunningMaintenance {
+                                ProgressView().controlSize(.small).tint(.white)
+                            } else {
+                                SolarIconView(.rocket, size: 16, color: .white)
+                            }
+                            Text(appState.l10n.t("ram.run_maintenance"))
+                        }
+                    }
+                    .buttonStyle(PrimaryGlassButtonStyle())
+                    .disabled(appState.isRunningMaintenance || appState.maintenanceTasks.filter(\.isSelected).isEmpty)
+
+                    if let msg = appState.maintenanceStatusMessage {
+                        Text(msg).font(.system(size: 12.5, weight: .medium)).foregroundStyle(PureMacTheme.emerald)
+                    }
+                    Spacer()
+                }
+            }
+        }
+    }
+
+    private var launchAgentsSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            GlassCard(padding: 14) {
+                HStack(spacing: 12) {
+                    SolarIconView(.infoCircle, size: 20, color: PureMacTheme.accentStart)
+                    Text(appState.l10n.t("ram.smapp_banner"))
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button {
+                        let url = URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension")!
+                        NSWorkspace.shared.open(url)
+                    } label: {
+                        HStack(spacing: 5) {
+                            Text(appState.l10n.t("ram.open_login_items"))
+                            SolarIconView(.arrowRightUp, size: 14, color: PureMacTheme.accentStart)
+                        }
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(PureMacTheme.accentStart)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            GlassCard(padding: 16) {
+                VStack(alignment: .leading, spacing: 10) {
+                    if appState.launchAgents.isEmpty {
+                        Text(appState.l10n.t("common.empty")).foregroundStyle(.secondary)
+                    } else {
+                        ForEach(appState.launchAgents) { agent in
+                            HStack(spacing: 12) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    HStack(spacing: 6) {
+                                        Text(agent.label).font(.system(size: 13, weight: .semibold))
+                                        if agent.scope.requiresAdmin {
+                                            PillBadge(appState.l10n.t("clean.admin_required"), color: PureMacTheme.amber)
+                                        }
+                                        if agent.isProtected {
+                                            PillBadge("Apple / Protected", color: .secondary, icon: .lockKeyhole)
+                                        }
+                                    }
+                                    Text(agent.programPath.isEmpty ? agent.plistURL.path : agent.programPath)
+                                        .font(.system(size: 11))
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(1)
+                                }
+                                Spacer()
+                                Toggle("", isOn: Binding(
+                                    get: { agent.isEnabled },
+                                    set: { newValue in
+                                        Task { await appState.toggleLaunchAgent(agent, enabled: newValue) }
+                                    }
+                                ))
+                                .labelsHidden()
+                                .toggleStyle(.switch)
+                                .disabled(agent.isProtected)
+                            }
+                            if agent.id != appState.launchAgents.last?.id {
+                                Divider().opacity(0.4)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func pressureTitle(_ level: MemoryPressureLevel) -> String {
+        switch level {
+        case .normal: return appState.l10n.t("ram.pressure.normal")
+        case .warning: return appState.l10n.t("ram.pressure.warning")
+        case .critical: return appState.l10n.t("ram.pressure.critical")
+        }
+    }
+
+    private func pressureColor(_ level: MemoryPressureLevel) -> Color {
+        switch level {
+        case .normal: return PureMacTheme.emerald
+        case .warning: return PureMacTheme.amber
+        case .critical: return PureMacTheme.coral
+        }
+    }
+}
