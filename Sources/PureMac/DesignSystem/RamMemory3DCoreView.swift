@@ -32,58 +32,33 @@ public struct RamMemory3DCoreView: View {
         let rawFill = min(0.95, max(0.08, memory.usedPercentage / 100.0))
         // During purge, animate a gentle dynamic draining wave level
         let fillLevel = isPurging ? max(0.28, rawFill - 0.14 * (0.5 + 0.5 * sin(t * 2.8))) : rawFill
-        let orbSize = size * 0.78
-        let ringSize = size * 0.94
+        let orbSize = size * 0.86
         let textOverLiquid = fillLevel >= 0.44 || isPurging
 
         ZStack {
-            // 1. Soft atmospheric ambient shadow & glow under the crystal orb
+            // 1. Soft atmospheric ambient glow behind the 3D liquid crystal sphere
             Circle()
                 .fill(
                     RadialGradient(
                         colors: [
-                            (isPurging ? PureMacTheme.logoAqua : PureMacTheme.logoBlue).opacity(isPurging ? 0.24 : 0.14),
+                            (isPurging ? PureMacTheme.logoAqua : PureMacTheme.logoSky).opacity(isPurging ? 0.28 : 0.15),
                             .clear
                         ],
                         center: .center,
-                        startRadius: orbSize * 0.28,
+                        startRadius: orbSize * 0.30,
                         endRadius: size * 0.54
                     )
                 )
 
-            // 2. Outer Precision Apple Progress Ring (calm progress when idle, 120Hz comet sweep when purging)
-            Circle()
-                .stroke(Color.primary.opacity(colorScheme == .dark ? 0.10 : 0.065), lineWidth: 5.5)
-                .frame(width: ringSize, height: ringSize)
-
+            // 2. Subtle expanding glass pulse wave ONLY while actively purging RAM
             if isPurging {
-                let angle = (t * 240.0).truncatingRemainder(dividingBy: 360.0)
+                let wave = (t * 1.15).truncatingRemainder(dividingBy: 1.0)
                 Circle()
-                    .trim(from: 0.0, to: 0.38)
-                    .stroke(
-                        AngularGradient(
-                            colors: [PureMacTheme.logoBlue.opacity(0.05), PureMacTheme.logoSky, PureMacTheme.logoAqua, PureMacTheme.emerald],
-                            center: .center,
-                            startAngle: .degrees(0),
-                            endAngle: .degrees(140)
-                        ),
-                        style: StrokeStyle(lineWidth: 5.5, lineCap: .round)
-                    )
-                    .frame(width: ringSize, height: ringSize)
-                    .rotationEffect(.degrees(angle - 90))
-            } else {
-                Circle()
-                    .trim(from: 0.0, to: rawFill)
-                    .stroke(
-                        PureMacTheme.primaryGradient,
-                        style: StrokeStyle(lineWidth: 5.5, lineCap: .round)
-                    )
-                    .frame(width: ringSize, height: ringSize)
-                    .rotationEffect(.degrees(-90))
-                    .animation(PureMacMotion.smooth, value: rawFill)
+                    .stroke(PureMacTheme.logoAqua.opacity((1.0 - wave) * 0.55), lineWidth: 2.0)
+                    .frame(width: orbSize * (1.0 + wave * 0.24), height: orbSize * (1.0 + wave * 0.24))
             }
 
-            // 3. 3D Crystal Glass Liquid Sphere
+            // 3. 3D Crystal Glass Liquid Sphere (pure frameless Apple glass vessel — no clunky 2D outer ring!)
             ZStack {
                 // 3a. Concave translucent glass interior background
                 Circle()
