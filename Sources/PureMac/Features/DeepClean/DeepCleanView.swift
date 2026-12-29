@@ -51,7 +51,7 @@ public struct DeepCleanView: View {
                 }
             }
             .padding(.horizontal, 26)
-            .padding(.top, 22)
+            .padding(.top, 24)
             .padding(.bottom, 16)
 
             if let res = appState.lastCleanResult {
@@ -110,6 +110,8 @@ public struct DeepCleanView: View {
                 bottomActionBar
             }
         }
+        .frame(maxWidth: 980, maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .confirmationDialog(
             appState.l10n.language == .vietnamese
                 ? "Xác nhận dọn \(totalSelectedCount) mục (\(ByteFormatting.format(totalSelectedBytes)))?"
@@ -431,7 +433,7 @@ public struct DeepCleanView: View {
     }
 }
 
-/// Dedicated 120Hz Storage Radar & Sweeper animation for Deep Clean (distinct from Dashboard's planet orb & RAM's gauge).
+/// Luminous 120Hz 3D Tilted Storage Scanner & Cache Purifier for Deep Clean.
 private struct StorageRadarView: View {
     let isCleaning: Bool
     let size: CGFloat
@@ -440,63 +442,123 @@ private struct StorageRadarView: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 120.0)) { context in
             let t = context.date.timeIntervalSinceReferenceDate
-            let sweepAngle = (t * (isCleaning ? 260.0 : 145.0)).truncatingRemainder(dividingBy: 360.0)
+            let sweepAngle = (t * (isCleaning ? 250.0 : 140.0)).truncatingRemainder(dividingBy: 360.0)
+            let floatY = CGFloat(sin(t * (isCleaning ? 3.4 : 1.8))) * 3.0
+            let coreSize = size * 0.48
             let accent = isCleaning ? PureMacTheme.emerald : PureMacTheme.logoBlue
             let secondary = PureMacTheme.logoAqua
 
             ZStack {
-                // Concentric precision radar grid rings
-                ForEach(0..<3, id: \.self) { i in
-                    let frac = 0.50 + Double(i) * 0.24
-                    Circle()
-                        .strokeBorder(accent.opacity(0.14 - Double(i) * 0.03), lineWidth: 1)
-                        .frame(width: size * frac, height: size * frac)
-                }
-
-                // Expanding subtle radar pulse wave
-                let wave = (t * (isCleaning ? 1.15 : 0.72)).truncatingRemainder(dividingBy: 1.0)
-                Circle()
-                    .strokeBorder(secondary.opacity((1.0 - wave) * 0.45), lineWidth: 1.8)
-                    .frame(width: size * (0.42 + wave * 0.56), height: size * (0.42 + wave * 0.56))
-
-                // Rotating conic radar sweep beam
+                // 1. Soft atmospheric ambient bloom
                 Circle()
                     .fill(
-                        AngularGradient(
-                            stops: [
-                                .init(color: .clear, location: 0.0),
-                                .init(color: accent.opacity(0.04), location: 0.65),
-                                .init(color: secondary.opacity(0.28), location: 0.96),
-                                .init(color: accent.opacity(0.45), location: 1.0)
+                        RadialGradient(
+                            colors: [
+                                (isCleaning ? PureMacTheme.emerald : PureMacTheme.logoSky).opacity(0.24),
+                                PureMacTheme.logoAqua.opacity(0.08),
+                                .clear
                             ],
-                            center: .center
+                            center: .center,
+                            startRadius: coreSize * 0.25,
+                            endRadius: size * 0.56
                         )
                     )
-                    .frame(width: size * 0.96, height: size * 0.96)
-                    .rotationEffect(.degrees(sweepAngle))
 
-                // Outer crisp rotating arc accent
-                Circle()
-                    .trim(from: 0.76, to: 1.0)
-                    .stroke(
-                        LinearGradient(colors: [accent.opacity(0.1), secondary], startPoint: .leading, endPoint: .trailing),
-                        style: StrokeStyle(lineWidth: 3.0, lineCap: .round)
-                    )
-                    .frame(width: size * 0.96, height: size * 0.96)
-                    .rotationEffect(.degrees(sweepAngle))
-
-                // Center frosted Apple medallion housing broom / folder icon
-                Circle()
-                    .fill(PureMacTheme.cardSurface(for: colorScheme))
-                    .frame(width: size * 0.42, height: size * 0.42)
-                    .overlay(
+                // 2. 3D Tilted Concentric Holographic Scanner Plane
+                ZStack {
+                    ForEach(0..<3, id: \.self) { i in
+                        let frac = 0.58 + Double(i) * 0.20
                         Circle()
-                            .strokeBorder(PureMacTheme.hairlineBorder(for: colorScheme, emphasized: true), lineWidth: 0.8)
-                    )
-                    .shadow(color: accent.opacity(0.18), radius: 14, y: 5)
+                            .strokeBorder(accent.opacity(0.20 - Double(i) * 0.04), lineWidth: 1.2)
+                            .frame(width: size * frac, height: size * frac)
+                    }
 
-                SolarIconView(isCleaning ? .broom : .folderFiles, size: size * 0.19, color: accent)
-                    .scaleEffect(1.0 + 0.05 * sin(t * (isCleaning ? 6.0 : 3.0)))
+                    // Expanding 3D sonar pulse wave
+                    let wave = (t * (isCleaning ? 1.1 : 0.72)).truncatingRemainder(dividingBy: 1.0)
+                    Circle()
+                        .strokeBorder(secondary.opacity((1.0 - wave) * 0.62), lineWidth: 2.2)
+                        .frame(width: size * (0.48 + wave * 0.54), height: size * (0.48 + wave * 0.54))
+
+                    // Luminous rotating conic radar sweep
+                    Circle()
+                        .fill(
+                            AngularGradient(
+                                stops: [
+                                    .init(color: .clear, location: 0.0),
+                                    .init(color: accent.opacity(0.05), location: 0.60),
+                                    .init(color: secondary.opacity(0.36), location: 0.94),
+                                    .init(color: Color.white.opacity(0.75), location: 1.0)
+                                ],
+                                center: .center
+                            )
+                        )
+                        .frame(width: size * 0.98, height: size * 0.98)
+                        .rotationEffect(.degrees(sweepAngle))
+
+                    // Crisp glowing outer sweep arc
+                    Circle()
+                        .trim(from: 0.70, to: 1.0)
+                        .stroke(
+                            LinearGradient(colors: [accent.opacity(0.08), PureMacTheme.logoSky, secondary], startPoint: .leading, endPoint: .trailing),
+                            style: StrokeStyle(lineWidth: 3.4, lineCap: .round)
+                        )
+                        .frame(width: size * 0.98, height: size * 0.98)
+                        .rotationEffect(.degrees(sweepAngle))
+                }
+                .rotation3DEffect(.degrees(54), axis: (x: 1, y: 0.14, z: 0), perspective: 0.58)
+                .offset(y: size * 0.10)
+
+                // 3. Orbiting 3D cache data motes
+                Canvas { ctx, cSize in
+                    let cx = cSize.width * 0.5
+                    let cy = cSize.height * 0.5
+                    let maxR = Double(min(cSize.width, cSize.height)) * 0.44
+                    for i in 0..<14 {
+                        let seed = Double(i) * 1.61803398875
+                        let life = (t * (isCleaning ? 0.95 : 0.42) + seed).truncatingRemainder(dividingBy: 1.0)
+                        let r = isCleaning ? maxR * max(0.18, 1.05 - life * 0.92) : maxR * (0.68 + 0.24 * sin(t + seed * 3.0))
+                        let ang = seed * 6.283 + t * (isCleaning ? 3.2 : 1.15)
+                        let x = cx + cos(ang) * r
+                        let y = cy + sin(ang) * r * 0.56 + Double(size * 0.08)
+                        let alpha = (isCleaning ? sin(life * .pi) : 0.68) * 0.85
+                        let dotR = 1.8 + Double(i % 3) * 0.7
+                        let color: Color = i % 2 == 0 ? secondary : PureMacTheme.logoSky
+                        ctx.fill(Path(ellipseIn: CGRect(x: x - dotR, y: y - dotR, width: dotR * 2, height: dotR * 2)), with: .color(color.opacity(alpha)))
+                    }
+                }
+
+                // 4. Vibrant 3D Liquid Glass Center Core Medallion
+                ZStack {
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: isCleaning
+                                    ? [Color(red: 0.64, green: 0.99, blue: 0.92), PureMacTheme.logoAqua, PureMacTheme.emerald, Color(red: 0.02, green: 0.42, blue: 0.40)]
+                                    : [Color(red: 0.72, green: 0.95, blue: 1.0), PureMacTheme.logoAqua, PureMacTheme.logoSky, PureMacTheme.logoBlue],
+                                center: UnitPoint(x: 0.32, y: 0.26),
+                                startRadius: 2,
+                                endRadius: coreSize * 0.68
+                            )
+                        )
+                        .overlay(
+                            Circle()
+                                .strokeBorder(
+                                    LinearGradient(
+                                        colors: [Color.white.opacity(0.85), Color.white.opacity(0.18), secondary.opacity(0.55)],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    ),
+                                    lineWidth: 1.5
+                                )
+                        )
+                        .shadow(color: accent.opacity(0.32), radius: 18, y: 8)
+
+                    SolarIconView(isCleaning ? .broom : .folderFiles, size: coreSize * 0.44, color: .white)
+                        .scaleEffect(1.0 + 0.06 * sin(t * (isCleaning ? 6.5 : 3.2)))
+                        .shadow(color: Color.black.opacity(0.20), radius: 4, y: 1)
+                }
+                .frame(width: coreSize, height: coreSize)
+                .offset(y: floatY - size * 0.04)
             }
             .frame(width: size, height: size)
         }

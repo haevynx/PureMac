@@ -37,16 +37,16 @@ public struct SettingsView: View {
                         Divider().opacity(0.4)
 
                         HStack {
-                            SolarIconView(.widget5, size: 20, color: PureMacTheme.violet)
+                            SolarIconView(.widget5, size: 20, color: PureMacTheme.logoSky)
                             Text(appState.l10n.t("set.menubar"))
                                 .font(.system(size: 14.5, weight: .semibold))
                             Spacer()
-                            Picker("", selection: $appState.menuBarDisplayMode) {
-                                ForEach(MenuBarDisplayMode.allCases) { mode in
-                                    Text(appState.l10n.t(mode.titleKey)).tag(mode)
-                                }
+                            FluidSegmentedControl(
+                                options: MenuBarDisplayMode.allCases,
+                                selection: $appState.menuBarDisplayMode
+                            ) { mode in
+                                appState.l10n.t(mode.titleKey)
                             }
-                            .frame(width: 240)
                         }
                     }
                 }
