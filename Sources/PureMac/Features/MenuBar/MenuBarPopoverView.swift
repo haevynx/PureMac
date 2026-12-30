@@ -537,6 +537,33 @@ public struct MenuBarPopoverView: View {
                 .buttonStyle(SecondaryGlassButtonStyle())
                 .focusEffectDisabled()
 
+                Button {
+                    withAnimation(PureMacMotion.snappy) {
+                        appState.desktopWidgetEnabled.toggle()
+                    }
+                } label: {
+                    SolarIconView(.layers, size: 14, color: appState.desktopWidgetEnabled ? .white : .secondary)
+                        .frame(width: 34, height: 34)
+                        .background {
+                            if appState.desktopWidgetEnabled {
+                                Circle()
+                                    .fill(PureMacTheme.primaryGradient)
+                                    .shadow(color: PureMacTheme.logoBlue.opacity(0.28), radius: 5, y: 2)
+                            } else {
+                                Circle()
+                                    .fill(PureMacTheme.cardSurface(for: colorScheme))
+                                    .overlay(
+                                        Circle()
+                                            .strokeBorder(PureMacTheme.hairlineBorder(for: colorScheme, emphasized: true), lineWidth: 0.75)
+                                    )
+                                    .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.18 : 0.04), radius: 3, y: 1)
+                            }
+                        }
+                }
+                .buttonStyle(.plain)
+                .focusEffectDisabled()
+                .help(appState.l10n.t("set.widget"))
+
                 circleFooterButton(icon: .settings, helpText: appState.l10n.t("nav.settings")) {
                     navigateTo(.settings)
                 }

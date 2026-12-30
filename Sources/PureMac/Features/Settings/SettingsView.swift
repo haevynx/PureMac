@@ -2,6 +2,12 @@ import AppKit
 import PureMacCore
 import SwiftUI
 
+private enum WidgetPinMode: String, CaseIterable, Identifiable {
+    case desktop
+    case floating
+    var id: String { rawValue }
+}
+
 public struct SettingsView: View {
     @Bindable var appState: AppState
     @Environment(\.colorScheme) private var colorScheme
@@ -74,6 +80,76 @@ public struct SettingsView: View {
                                     }
                                 }
                                 Spacer(minLength: 0)
+                            }
+                        }
+                    }
+                }
+
+                // Notifications & Desktop Widget
+                GlassCard(padding: 20) {
+                    VStack(alignment: .leading, spacing: 16) {
+                        HStack(spacing: 10) {
+                            SolarIconView(.infoCircle, size: 20, color: PureMacTheme.logoBlue)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(appState.l10n.t("set.notifications"))
+                                    .font(.system(size: 14.5, weight: .semibold))
+                                Text(appState.l10n.t("set.notifications.sub"))
+                                    .font(.system(size: 11.5))
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Button(appState.l10n.t("set.notifications.test")) {
+                                appState.sendTestNotification()
+                            }
+                            .buttonStyle(SecondaryGlassButtonStyle())
+                            .focusEffectDisabled()
+                            Toggle("", isOn: $appState.notificationsEnabled)
+                                .toggleStyle(.switch)
+                                .labelsHidden()
+                        }
+
+                        Divider().opacity(0.4)
+
+                        VStack(alignment: .leading, spacing: 12) {
+                            HStack(spacing: 10) {
+                                SolarIconView(.layers, size: 20, color: PureMacTheme.logoAqua)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(appState.l10n.t("set.widget"))
+                                        .font(.system(size: 14.5, weight: .semibold))
+                                    Text(appState.l10n.t("set.widget.sub"))
+                                        .font(.system(size: 11.5))
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Toggle("", isOn: $appState.desktopWidgetEnabled)
+                                    .toggleStyle(.switch)
+                                    .labelsHidden()
+                            }
+
+                            if appState.desktopWidgetEnabled {
+                                HStack(spacing: 12) {
+                                    FluidSegmentedControl(
+                                        options: DesktopWidgetSize.allCases,
+                                        selection: $appState.desktopWidgetSize
+                                    ) { sz in
+                                        appState.l10n.t(sz.titleKey)
+                                    }
+
+                                    Spacer()
+
+                                    FluidSegmentedControl(
+                                        options: WidgetPinMode.allCases,
+                                        selection: Binding(
+                                            get: { appState.desktopWidgetAlwaysOnTop ? .floating : .desktop },
+                                            set: { appState.desktopWidgetAlwaysOnTop = ($0 == .floating) }
+                                        )
+                                    ) { mode in
+                                        mode == .floating
+                                            ? appState.l10n.t("set.widget.always_top")
+                                            : appState.l10n.t("set.widget.pin_desktop")
+                                    }
+                                }
+                                .transition(.opacity.combined(with: .move(edge: .top)))
                             }
                         }
                     }

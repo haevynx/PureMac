@@ -145,6 +145,43 @@ public final class AppState {
         }
     }
 
+    public var notificationsEnabled: Bool {
+        didSet {
+            UserDefaults.standard.set(notificationsEnabled, forKey: "puremac.notificationsEnabled")
+            if notificationsEnabled {
+                MacNotificationService.shared.requestAuthorization()
+            }
+        }
+    }
+
+    public var desktopWidgetEnabled: Bool {
+        didSet {
+            UserDefaults.standard.set(desktopWidgetEnabled, forKey: "puremac.desktopWidgetEnabled")
+        }
+    }
+
+    public var desktopWidgetSize: DesktopWidgetSize {
+        didSet {
+            UserDefaults.standard.set(desktopWidgetSize.rawValue, forKey: "puremac.desktopWidgetSize")
+        }
+    }
+
+    public var desktopWidgetAlwaysOnTop: Bool {
+        didSet {
+            UserDefaults.standard.set(desktopWidgetAlwaysOnTop, forKey: "puremac.desktopWidgetAlwaysOnTop")
+        }
+    }
+
+    public func sendTestNotification() {
+        let isVI = l10n.language == .vietnamese
+        let title = isVI ? "Thông báo PureMac đang hoạt động" : "PureMac Notifications Ready"
+        let body = isVI
+            ? "Bạn sẽ nhận thông báo khi dọn rác, xả RAM, gỡ app hoặc khi RAM/ổ đĩa sắp đầy."
+            : "You'll be notified after cleaning, RAM purges, app uninstalls, or high memory alerts."
+        MacNotificationService.shared.send(title: title, body: body, section: .dashboard, enabled: true)
+        showToast(.success, title: isVI ? "Đã gửi thông báo thử nghiệm" : "Test notification sent")
+    }
+
     public func toggleMenuBarMetric(_ metric: MenuBarMetric) {
         if menuBarMetrics.contains(metric) {
             menuBarMetrics.remove(metric)
@@ -276,7 +313,35 @@ public final class AppState {
             }
         }
 
+        if UserDefaults.standard.object(forKey: "puremac.notificationsEnabled") != nil {
+            self.notificationsEnabled = UserDefaults.standard.bool(forKey: "puremac.notificationsEnabled")
+        } else {
+            self.notificationsEnabled = true
+        }
+
+        if UserDefaults.standard.object(forKey: "puremac.desktopWidgetEnabled") != nil {
+            self.desktopWidgetEnabled = UserDefaults.standard.bool(forKey: "puremac.desktopWidgetEnabled")
+        } else {
+            self.desktopWidgetEnabled = true
+        }
+
+        if let savedWidgetSize = UserDefaults.standard.string(forKey: "puremac.desktopWidgetSize"),
+           let parsedSize = DesktopWidgetSize(rawValue: savedWidgetSize) {
+            self.desktopWidgetSize = parsedSize
+        } else {
+            self.desktopWidgetSize = .medium
+        }
+
+        self.desktopWidgetAlwaysOnTop = UserDefaults.standard.bool(forKey: "puremac.desktopWidgetAlwaysOnTop")
+
         self.hasFullDiskAccess = fdaChecker.hasFullDiskAccess()
+        MacNotificationService.shared.onSelectSection = { [weak self] section in
+            self?.selectedSection = section
+            self?.presentMainWindow()
+        }
+        if self.notificationsEnabled {
+            MacNotificationService.shared.requestAuthorization()
+        }
         startPolling()
         prewarmBackgroundData()
     }
@@ -317,7 +382,12 @@ public final class AppState {
                 if self.history.count > 60 {
                     self.history.removeFirst(self.history.count - 60)
                 }
-                let active = NSApp.isActive || self.isMenuBarPopoverOpen
+                MacNotificationService.shared.evaluateHealthAlerts(
+                    snapshot: snap,
+                    enabled: self.notificationsEnabled,
+                    isVI: self.l10n.language == .vietnamese
+                )
+                let active = NSApp.isActive || self.isMenuBarPopoverOpen || self.desktopWidgetEnabled
                 try? await Task.sleep(for: .milliseconds(active ? 1500 : 4000))
             }
         }
@@ -367,6 +437,12 @@ public final class AppState {
                     title: isVI ? "Đã dọn dẹp & tối ưu xong!" : "Smart Care complete!",
                     subtitle: isVI ? "Ổ đĩa +\(diskText) · RAM +\(ramText)" : "Disk +\(diskText) · RAM +\(ramText)"
                 )
+                MacNotificationService.shared.send(
+                    title: isVI ? "PureMac · Dọn dẹp hoàn tất" : "PureMac · Smart Care Complete",
+                    body: isVI ? "Đã giải phóng \(diskText) ổ đĩa và \(ramText) RAM." : "Freed \(diskText) disk space and \(ramText) RAM.",
+                    section: .dashboard,
+                    enabled: notificationsEnabled
+                )
             }
             snapshot = await metricsService.sample()
             await refreshProcesses()
@@ -404,6 +480,12 @@ public final class AppState {
                 .success,
                 title: isVI ? "Đã giải phóng bộ nhớ RAM" : "RAM cache purged",
                 subtitle: (isVI ? "Đã xả \(freed)" : "Reclaimed \(freed)") + daemonNote
+            )
+            MacNotificationService.shared.send(
+                title: isVI ? "PureMac · Đã xả bộ nhớ RAM" : "PureMac · RAM Cache Purged",
+                body: (isVI ? "Đã giải phóng \(freed)" : "Reclaimed \(freed)") + daemonNote,
+                section: .ramBooster,
+                enabled: notificationsEnabled
             )
         } catch {
             statusBannerError = error.localizedDescription
@@ -528,6 +610,12 @@ public final class AppState {
                 title: isVI ? "Đã dọn sạch \(cleanedCount) mục rác!" : "Cleaned \(cleanedCount) junk items!",
                 subtitle: isVI ? "Đã giải phóng \(freedText)" : "Freed \(freedText)"
             )
+            MacNotificationService.shared.send(
+                title: isVI ? "PureMac · Dọn rác hoàn tất" : "PureMac · Deep Clean Complete",
+                body: isVI ? "Đã dọn \(cleanedCount) mục rác · Giải phóng \(freedText)." : "Cleaned \(cleanedCount) items · Freed \(freedText).",
+                section: .deepClean,
+                enabled: notificationsEnabled
+            )
         } else if cleanedCount > 0 {
             showToast(
                 .warning,
@@ -605,6 +693,12 @@ public final class AppState {
                 res.failedItems.isEmpty ? .success : .warning,
                 title: actionTitle,
                 subtitle: isVI ? "Giải phóng \(freedText) · \(cleanedCount) mục" : "Freed \(freedText) · \(cleanedCount) items"
+            )
+            MacNotificationService.shared.send(
+                title: actionTitle,
+                body: isVI ? "Đã giải phóng \(freedText) (\(cleanedCount) mục)." : "Freed \(freedText) (\(cleanedCount) items).",
+                section: .uninstaller,
+                enabled: notificationsEnabled
             )
             return res
         } catch {

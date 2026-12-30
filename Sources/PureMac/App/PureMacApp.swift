@@ -6,6 +6,7 @@ import SwiftUI
 struct PureMacApp: App {
     @State private var appState = AppState()
     @State private var menuBarController: MenuBarController?
+    @State private var desktopWidgetController: DesktopWidgetController?
 
     init() {
         NSApplication.shared.setActivationPolicy(.regular)
@@ -24,6 +25,11 @@ struct PureMacApp: App {
                         let controller = MenuBarController(appState: appState)
                         controller.start()
                         menuBarController = controller
+                    }
+                    if desktopWidgetController == nil {
+                        let widget = DesktopWidgetController(appState: appState)
+                        widget.start()
+                        desktopWidgetController = widget
                     }
                 }
         }
