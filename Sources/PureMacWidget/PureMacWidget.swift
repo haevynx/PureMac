@@ -397,25 +397,25 @@ struct PureMacWidgetEntryView: View {
                     .font(.system(size: 12.5, weight: .bold, design: .rounded))
                 Spacer()
                 Circle()
-                    .fill(ramStatusColor(m.ramUsedPercent))
+                    .fill(diskStatusColor(m.diskUsedPercent))
                     .frame(width: 6.5, height: 6.5)
             }
 
             Spacer(minLength: 4)
 
             PureMacLiquidSphereView(
-                percent: m.ramUsedPercent,
-                subtitle: "RAM",
-                size: 82
+                percent: m.diskUsedPercent,
+                subtitle: "Trống \(WidgetFormat.disk(m.diskAvailableBytes))",
+                size: 84
             )
 
             Spacer(minLength: 4)
 
             HStack(spacing: 4) {
-                Image(systemName: "internaldrive.fill")
-                    .font(.system(size: 9.5, weight: .semibold))
-                    .foregroundStyle(WidgetPalette.emerald)
-                Text("Trống \(WidgetFormat.disk(m.diskAvailableBytes))")
+                Image(systemName: "bolt.circle.fill")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(WidgetPalette.sapphire)
+                Text("RAM \(Int(m.ramUsedPercent.rounded()))%")
                     .font(.system(size: 10.5, weight: .semibold, design: .rounded))
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
@@ -441,14 +441,14 @@ struct PureMacWidgetEntryView: View {
         return HStack(spacing: 14) {
             VStack(spacing: 6) {
                 PureMacLiquidSphereView(
-                    percent: m.ramUsedPercent,
-                    subtitle: WidgetFormat.mem(m.ramUsedBytes),
+                    percent: m.diskUsedPercent,
+                    subtitle: "Trống \(WidgetFormat.disk(m.diskAvailableBytes))",
                     size: 92
                 )
-                Text("CPU \(Int(m.cpuLoadPercent.rounded()))%")
+                Text("Macintosh HD")
                     .font(.system(size: 10.5, weight: .semibold, design: .rounded))
                     .foregroundStyle(.secondary)
-                    .monospacedDigit()
+                    .lineLimit(1)
             }
 
             VStack(alignment: .leading, spacing: 8) {
@@ -457,20 +457,45 @@ struct PureMacWidgetEntryView: View {
                     Text("PureMac")
                         .font(.system(size: 13, weight: .bold, design: .rounded))
                     Spacer()
-                    Text(WidgetFormat.thermalText(m.thermalState))
+                    Text("Trống \(WidgetFormat.disk(m.diskAvailableBytes))")
                         .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundStyle(WidgetFormat.thermalColor(m.thermalState))
+                        .foregroundStyle(WidgetPalette.emerald)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 2.5)
-                        .background(WidgetFormat.thermalColor(m.thermalState).opacity(0.15), in: Capsule())
+                        .background(WidgetPalette.emerald.opacity(0.15), in: Capsule())
+                        .monospacedDigit()
                 }
 
-                // Unified Memory 4-layer bar
+                // Macintosh HD Storage bar (Primary)
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
-                        Text("RAM trống \(WidgetFormat.mem(m.ramFreeBytes))")
+                        Text("Bộ nhớ ổ đĩa")
                         Spacer()
-                        Text("Swap \(WidgetFormat.mem(m.swapUsedBytes))")
+                        Text("\(WidgetFormat.disk(max(0, m.diskTotalBytes - m.diskAvailableBytes))) / \(WidgetFormat.disk(m.diskTotalBytes))")
+                            .fontWeight(.semibold)
+                            .foregroundStyle(.primary)
+                    }
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+
+                    GeometryReader { g in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Color.primary.opacity(0.08))
+                            Capsule()
+                                .fill(WidgetPalette.brandGradient)
+                                .frame(width: max(5, g.size.width * min(1, max(0, m.diskUsedPercent / 100.0))))
+                        }
+                    }
+                    .frame(height: 5.5)
+                }
+
+                // Unified Memory 4-layer bar (Secondary)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("RAM \(Int(m.ramUsedPercent.rounded()))%")
+                        Spacer()
+                        Text("Trống \(WidgetFormat.mem(m.ramFreeBytes)) · CPU \(Int(m.cpuLoadPercent.rounded()))%")
                     }
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(.secondary)
@@ -486,30 +511,6 @@ struct PureMacWidgetEntryView: View {
                         }
                         .frame(height: 5.5)
                         .background(Color.primary.opacity(0.08), in: Capsule())
-                    }
-                    .frame(height: 5.5)
-                }
-
-                // Macintosh HD Storage bar
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text("Ổ đĩa trống")
-                        Spacer()
-                        Text("\(WidgetFormat.disk(m.diskAvailableBytes)) / \(WidgetFormat.disk(m.diskTotalBytes))")
-                            .fontWeight(.semibold)
-                            .foregroundStyle(.primary)
-                    }
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-
-                    GeometryReader { g in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Color.primary.opacity(0.08))
-                            Capsule()
-                                .fill(WidgetPalette.brandGradient)
-                                .frame(width: max(5, g.size.width * min(1, max(0, m.diskUsedPercent / 100.0))))
-                        }
                     }
                     .frame(height: 5.5)
                 }
@@ -575,41 +576,38 @@ struct PureMacWidgetEntryView: View {
                     .monospacedDigit()
             }
 
-            // Hero 3D Liquid RAM Bento Card
+            // Hero 3D Liquid Storage Bento Card (Primary Feature: Disk Space & Junk Cleaning)
             HStack(spacing: 13) {
                 PureMacLiquidSphereView(
-                    percent: m.ramUsedPercent,
-                    subtitle: "RAM",
+                    percent: m.diskUsedPercent,
+                    subtitle: "Ổ đĩa",
                     size: 78
                 )
 
                 VStack(alignment: .leading, spacing: 5.5) {
-                    Text("Bộ nhớ hợp nhất")
+                    Text("Macintosh HD")
                         .font(.system(size: 10.5, weight: .semibold))
                         .foregroundStyle(.secondary)
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Text(WidgetFormat.mem(m.ramUsedBytes))
-                            .font(.system(size: 16, weight: .bold, design: .rounded))
+                        Text(WidgetFormat.disk(m.diskAvailableBytes))
+                            .font(.system(size: 16.5, weight: .bold, design: .rounded))
                             .monospacedDigit()
-                        Text("/ \(WidgetFormat.mem(m.ramTotalBytes))")
+                        Text("trống / \(WidgetFormat.disk(m.diskTotalBytes))")
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
                     }
                     GeometryReader { g in
-                        HStack(spacing: 1.5) {
-                            Capsule().fill(WidgetPalette.sapphire).frame(width: max(3, g.size.width * Double(m.ramActiveBytes) / total))
-                            Capsule().fill(WidgetPalette.amber).frame(width: max(3, g.size.width * Double(m.ramWiredBytes) / total))
-                            Capsule().fill(WidgetPalette.violet).frame(width: max(3, g.size.width * Double(m.ramCompressedBytes) / total))
-                            Capsule().fill(WidgetPalette.aqua).frame(width: max(3, g.size.width * Double(m.ramCachedBytes) / total))
-                            Spacer(minLength: 0)
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Color.primary.opacity(0.08))
+                            Capsule()
+                                .fill(WidgetPalette.brandGradient)
+                                .frame(width: max(6, g.size.width * min(1, max(0, m.diskUsedPercent / 100.0))))
                         }
-                        .frame(height: 5.5)
-                        .background(Color.primary.opacity(0.08), in: Capsule())
                     }
-                    .frame(height: 5.5)
+                    .frame(height: 6)
 
-                    Text("Trống \(WidgetFormat.mem(m.ramFreeBytes)) · Cache \(WidgetFormat.mem(m.ramCachedBytes))")
+                    Text("Đã dùng \(WidgetFormat.disk(max(0, m.diskTotalBytes - m.diskAvailableBytes))) · \(Int(m.diskUsedPercent.rounded()))% dung lượng")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
@@ -626,33 +624,36 @@ struct PureMacWidgetEntryView: View {
                     )
             }
 
-            // Macintosh HD Storage Bento Card
+            // Unified Memory (RAM) Bento Card
             VStack(alignment: .leading, spacing: 5.5) {
                 HStack {
-                    Image(systemName: "internaldrive.fill")
+                    Image(systemName: "bolt.circle.fill")
                         .font(.system(size: 11))
                         .foregroundStyle(WidgetPalette.sapphire)
-                    Text("Macintosh HD")
+                    Text("Bộ nhớ RAM")
                         .font(.system(size: 11.5, weight: .semibold, design: .rounded))
                     Spacer()
-                    Text("\(Int(m.diskUsedPercent.rounded()))% đã dùng")
+                    Text("\(WidgetFormat.mem(m.ramUsedBytes)) / \(WidgetFormat.mem(m.ramTotalBytes)) (\(Int(m.ramUsedPercent.rounded()))%)")
                         .font(.system(size: 10.5, weight: .semibold))
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                 }
                 GeometryReader { g in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color.primary.opacity(0.08))
-                        Capsule()
-                            .fill(WidgetPalette.brandGradient)
-                            .frame(width: max(6, g.size.width * min(1, max(0, m.diskUsedPercent / 100.0))))
+                    HStack(spacing: 1.5) {
+                        Capsule().fill(WidgetPalette.sapphire).frame(width: max(3, g.size.width * Double(m.ramActiveBytes) / total))
+                        Capsule().fill(WidgetPalette.amber).frame(width: max(3, g.size.width * Double(m.ramWiredBytes) / total))
+                        Capsule().fill(WidgetPalette.violet).frame(width: max(3, g.size.width * Double(m.ramCompressedBytes) / total))
+                        Capsule().fill(WidgetPalette.aqua).frame(width: max(3, g.size.width * Double(m.ramCachedBytes) / total))
+                        Spacer(minLength: 0)
                     }
+                    .frame(height: 6)
+                    .background(Color.primary.opacity(0.08), in: Capsule())
                 }
                 .frame(height: 6)
                 HStack {
-                    Text("Khả dụng: \(WidgetFormat.disk(m.diskAvailableBytes))")
+                    Text("Trống: \(WidgetFormat.mem(m.ramFreeBytes))")
                     Spacer()
-                    Text("Tổng: \(WidgetFormat.disk(m.diskTotalBytes))")
+                    Text("Cache: \(WidgetFormat.mem(m.ramCachedBytes))")
                 }
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(.secondary)
@@ -740,9 +741,9 @@ struct PureMacWidgetEntryView: View {
         }
     }
 
-    private func ramStatusColor(_ pct: Double) -> Color {
-        if pct >= 88 { return WidgetPalette.coral }
-        if pct >= 75 { return WidgetPalette.amber }
+    private func diskStatusColor(_ pct: Double) -> Color {
+        if pct >= 90 { return WidgetPalette.coral }
+        if pct >= 78 { return WidgetPalette.amber }
         return WidgetPalette.emerald
     }
 }
