@@ -614,7 +614,7 @@
     .stage-frame {
       position: relative;
       width: 100%;
-      aspect-ratio: 1600 / 1048;
+      aspect-ratio: 1600 / 1000;
       border-radius: clamp(14px, 2vw, 22px);
       overflow: hidden;
       background: #E8EEF5;
@@ -778,6 +778,55 @@
 
     .stage-expand-btn:hover {
       background: rgba(255, 255, 255, 0.22);
+    }
+
+    /* Interactive Motion Trailer Chapter Jump Bar */
+    .stage-chapters {
+      position: absolute;
+      left: 16px;
+      bottom: 16px;
+      z-index: 8;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px;
+      border-radius: 999px;
+      background: rgba(11, 18, 32, 0.72);
+      backdrop-filter: blur(16px) saturate(160%);
+      -webkit-backdrop-filter: blur(16px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.45);
+    }
+
+    .stage-chapters[hidden] {
+      display: none;
+    }
+
+    .chapter-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.76);
+      white-space: nowrap;
+      transition: background-color 0.22s ease, color 0.22s ease, transform 0.2s var(--ease-spring);
+    }
+
+    .chapter-pill:hover {
+      color: #FFFFFF;
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .chapter-pill.active {
+      color: #FFFFFF;
+      background: linear-gradient(135deg, #006BFF 0%, #0AA6FF 55%, #14D4C2 100%);
+      box-shadow: 0 2px 10px -2px rgba(0, 107, 255, 0.55);
+    }
+
+    @media (max-width: 860px) {
+      .stage-chapters {
+        display: none;
+      }
     }
 
     @media (max-width: 560px) {
@@ -2274,6 +2323,15 @@
               </button>
             </div>
 
+            <!-- Interactive Motion Trailer Chapter Jump Pills -->
+            <div class="stage-chapters" id="stageChapters" role="group" aria-label="Demo video chapters">
+              <button type="button" class="chapter-pill active" data-chapter-time="2.1" data-chapter-end="6.3" data-i18n="chap.scan">01 Quét 3D</button>
+              <button type="button" class="chapter-pill" data-chapter-time="6.5" data-chapter-end="10.3" data-i18n="chap.clean">02 Dọn rác</button>
+              <button type="button" class="chapter-pill" data-chapter-time="10.5" data-chapter-end="14.1" data-i18n="chap.ram">03 Dọn RAM</button>
+              <button type="button" class="chapter-pill" data-chapter-time="14.3" data-chapter-end="17.4" data-i18n="chap.disk">04 Sunburst</button>
+              <button type="button" class="chapter-pill" data-chapter-time="17.6" data-chapter-end="20.6" data-i18n="chap.menu">05 Menu Bar</button>
+            </div>
+
             <!-- Floating Glass Stage Controls -->
             <div class="stage-controls">
               <div class="stage-video-meta" id="stageVideoControls">
@@ -2842,6 +2900,11 @@
           'hero.meta': '6.5 MB · Không quảng cáo · Không thu thập dữ liệu',
           'stage.expand': 'Phóng to',
           'stage.inspect': 'Phóng to Retina',
+          'chap.scan': '01 Quét 3D',
+          'chap.clean': '02 Dọn rác',
+          'chap.ram': '03 Dọn RAM',
+          'chap.disk': '04 Sunburst',
+          'chap.menu': '05 Menu Bar',
           'dock.demo': 'Video Demo',
           'dock.overview': 'Tổng quan',
           'dock.ram': 'Dọn RAM',
@@ -2921,6 +2984,11 @@
           'hero.meta': '6.5 MB · Zero ads · Zero telemetry',
           'stage.expand': 'Fullscreen',
           'stage.inspect': 'Inspect Retina',
+          'chap.scan': '01 3D Scan',
+          'chap.clean': '02 Deep Clean',
+          'chap.ram': '03 RAM Purge',
+          'chap.disk': '04 Sunburst',
+          'chap.menu': '05 Menu Bar',
           'dock.demo': 'Video Demo',
           'dock.overview': 'Overview',
           'dock.ram': 'RAM Booster',
@@ -3067,6 +3135,8 @@
       const videoTime = document.getElementById('videoTime');
       const stageVideoControls = document.getElementById('stageVideoControls');
       const stageShotControls = document.getElementById('stageShotControls');
+      const stageChapters = document.getElementById('stageChapters');
+      const chapterPills = Array.from(document.querySelectorAll('[data-chapter-time]'));
       const stageVideoExpand = document.getElementById('stageVideoExpand');
       const stageShotExpand = document.getElementById('stageShotExpand');
 
@@ -3107,6 +3177,7 @@
         const isVideo = key === 'demo';
         stageVideoControls.hidden = !isVideo;
         stageShotControls.hidden = isVideo;
+        if (stageChapters) stageChapters.hidden = !isVideo;
 
         if (isVideo) {
           if (!prefersReducedMotion) {
@@ -3147,14 +3218,30 @@
         syncPlayIcon();
       });
 
+      chapterPills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          const targetSec = parseFloat(pill.getAttribute('data-chapter-time') || '0');
+          if (activeStageKey !== 'demo') setStageTab('demo');
+          heroVideo.currentTime = targetSec;
+          heroVideo.play().catch(function () {});
+          syncPlayIcon();
+        });
+      });
+
       heroVideo.addEventListener('play', syncPlayIcon);
       heroVideo.addEventListener('pause', syncPlayIcon);
       heroVideo.addEventListener('timeupdate', function () {
         if (!heroVideo.duration) return;
-        const pct = (heroVideo.currentTime / heroVideo.duration) * 100;
+        const t = heroVideo.currentTime;
+        const pct = (t / heroVideo.duration) * 100;
         videoProgressFill.style.width = pct.toFixed(2) + '%';
         videoProgressTrack.setAttribute('aria-valuenow', String(Math.round(pct)));
-        videoTime.textContent = formatSec(heroVideo.currentTime);
+        videoTime.textContent = formatSec(t);
+        chapterPills.forEach(function (pill) {
+          const start = parseFloat(pill.getAttribute('data-chapter-time') || '0');
+          const end = parseFloat(pill.getAttribute('data-chapter-end') || '0');
+          pill.classList.toggle('active', t >= start && t < end);
+        });
       });
 
       videoProgressTrack.addEventListener('click', function (e) {
