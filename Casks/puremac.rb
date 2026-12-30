@@ -1,6 +1,6 @@
 cask "puremac" do
   version "1.1.0"
-  sha256 "657e79086b1170d1a22a2084afb590cba86ff9463c7bd7c5cce706ae1ad4c227"
+  sha256 "2078b598aafc937a2e559219d493e8ae0738ad706f824ddeb2a53a769e814da1"
 
   url "https://github.com/haevynx/PureMac/releases/download/v#{version}/PureMac-#{version}-arm64.dmg"
   name "PureMac"
