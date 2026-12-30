@@ -37,7 +37,7 @@ curl -fsSL https://raw.githubusercontent.com/haevynx/PureMac/main/scripts/instal
 
 ### Option 3 — Manual `.dmg` Download
 
-1. Download **`PureMac-1.0.0-arm64.dmg`** from [**GitHub Releases**](https://github.com/haevynx/PureMac/releases/latest).
+1. Download **`PureMac-1.1.0-arm64.dmg`** from [**GitHub Releases**](https://github.com/haevynx/PureMac/releases/latest).
 2. Open the `.dmg` and drag **PureMac** into **Applications**.
 3. On first launch *(free ad-hoc signed GitHub release)*:
    - Open **System Settings → Privacy & Security → Open Anyway**, **or**
@@ -56,7 +56,7 @@ curl -fsSL https://raw.githubusercontent.com/haevynx/PureMac/main/scripts/instal
 - **Real RAM Booster (Tăng tốc & Dọn RAM)** — Real macOS `purge` with Touch ID + 1-click Idle Dev Daemon sweeper (Gradle, Watchman, Metro, Node) and Login/LaunchAgent management — zero fake RAM-allocation tricks.
 - **Disk Lens (Phân tích ổ đĩa)** — Interactive Apple-styled Sunburst chart + Large & Old file explorer with safe Trash/delete actions.
 - **App Uninstaller (Gỡ ứng dụng sạch)** — Completely removes `.app` bundles along with orphaned caches, preferences, Application Support folders, and LaunchAgents while protecting shared vendor umbrellas.
-- **Live System Monitor & Animated Menu Bar** — Real-time CPU, Unified Memory, Disk I/O, Network, Battery & Thermal telemetry plus a native borderless `24pt` Menu Bar Control Center with an animated monochrome liquid orb and customizable multi-metric telemetry.
+- **Live System Monitor, Menu Bar & Native macOS Widgets** — Real-time CPU, Unified Memory, Disk I/O, Network, Battery & Thermal telemetry, a borderless `24pt` Menu Bar Control Center with an animated monochrome liquid orb, native **WidgetKit Desktop & Notification Center widgets** (`Small`, `Medium`, `Large`) with `puremac://` deep links, floating Liquid Glass action toasts, and smart macOS health notifications.
 - **100% Native & Privacy-First** — Swift 6 + SwiftUI for macOS 15+ Apple Silicon, zero telemetry, zero background root daemons, bilingual Vietnamese & English UI.
 
 ---
@@ -72,8 +72,8 @@ swift test
 # Build & ad-hoc sign dist/PureMac.app
 ./scripts/build-app.sh
 
-# Package compressed drag-and-drop dist/PureMac-1.0.0-arm64.dmg + SHA256SUMS.txt
-./scripts/build-dmg.sh 1.0.0
+# Package compressed drag-and-drop dist/PureMac-1.1.0-arm64.dmg + SHA256SUMS.txt
+./scripts/build-dmg.sh 1.1.0
 ```
 
 ### Optional: Signing & Notarizing with Apple Developer ID
@@ -81,5 +81,5 @@ swift test
 ```bash
 SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" \
 NOTARY_PROFILE="puremac-notary" \
-./scripts/build-dmg.sh 1.0.0
+./scripts/build-dmg.sh 1.1.0
 ```

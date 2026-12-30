@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 
-VERSION="${1:-1.0.0}"
+VERSION="${1:-1.1.0}"
 APP_NAME="PureMac"
 APP_BUNDLE="$ROOT_DIR/dist/${APP_NAME}.app"
 DMG_NAME="${APP_NAME}-${VERSION}-arm64.dmg"

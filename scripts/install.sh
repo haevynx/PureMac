@@ -60,6 +60,13 @@ cp -R "$MOUNT_POINT/${APP_NAME}.app" "${INSTALL_DIR}/${APP_NAME}.app"
 # Clear macOS download quarantine attribute for free ad-hoc signed GitHub release
 xattr -cr "${INSTALL_DIR}/${APP_NAME}.app" 2>/dev/null || true
 
+# Register native macOS WidgetKit extension for Edit Widgets / Notification Center
+WIDGET_APPEX="${INSTALL_DIR}/${APP_NAME}.app/Contents/PlugIns/PureMacWidget.appex"
+if [ -d "$WIDGET_APPEX" ]; then
+  pluginkit -a "$WIDGET_APPEX" 2>/dev/null || true
+  pluginkit -e use -i com.puremac.app.widget 2>/dev/null || true
+fi
+
 echo "✅ PureMac installed successfully to ${INSTALL_DIR}/${APP_NAME}.app"
 echo "▶ Launching PureMac..."
 open "${INSTALL_DIR}/${APP_NAME}.app"
