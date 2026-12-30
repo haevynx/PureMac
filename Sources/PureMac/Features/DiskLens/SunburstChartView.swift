@@ -114,6 +114,7 @@ public struct SunburstChartView: View {
 
     private struct ArcSlice: Identifiable {
         let id: String
+        let parentID: String?
         let node: DiskNode?
         let title: String
         let sizeBytes: Int64
@@ -122,6 +123,18 @@ public struct SunburstChartView: View {
         let endAngle: Double
         let color: Color
         let ring: Int
+    }
+
+    private func outerSliceColor(parentPaletteIdx: Int, subIdx: Int, isOther: Bool) -> Color {
+        if isOther {
+            return Color(red: 0.52, green: 0.59, blue: 0.70)
+        }
+        let palette = PureMacTheme.chartPalette
+        let parentColorIdx = parentPaletteIdx % palette.count
+        // Step through distinct categorical hues while never colliding with the parent's own hue
+        let offset = 1 + (subIdx % max(1, palette.count - 1))
+        let candidateIdx = (parentColorIdx + offset) % palette.count
+        return palette[candidateIdx]
     }
 
     private var slices: [ArcSlice] {
@@ -153,14 +166,16 @@ public struct SunburstChartView: View {
         var cursor = -Double.pi / 2
         var result: [ArcSlice] = []
 
-        for item in primaries {
+        for (primaryIdx, item) in primaries.enumerated() {
             let normalizedFrac = Double(item.bytes) / primaryTotal
             let sweep = normalizedFrac * 2 * Double.pi
             let start = cursor
             let end = cursor + sweep
+            let primaryID = item.node?.id ?? "__other__"
 
             result.append(ArcSlice(
-                id: item.node?.id ?? "__other__",
+                id: primaryID,
+                parentID: nil,
                 node: item.node,
                 title: item.title,
                 sizeBytes: item.bytes,
@@ -171,23 +186,24 @@ public struct SunburstChartView: View {
                 ring: 0
             ))
 
-            // Outer ring: fill the parent's EXACT [start, end] span uniformly with normalized sub-slices (ZERO dead holes!)
+            // Outer ring: fill the parent's EXACT [start, end] span uniformly with normalized, multi-colored sub-slices
             if let dirNode = item.node, dirNode.isDirectory && !dirNode.children.isEmpty && sweep >= 0.30 {
                 let validSubs = dirNode.children.filter { $0.sizeBytes > 0 }
                 let dirTotal = max(1.0, Double(dirNode.sizeBytes))
-                var subItems: [(node: DiskNode?, title: String, bytes: Int64)] = []
+                let subLimit = sweep > 2.2 ? 8 : 5
+                var subItems: [(node: DiskNode?, title: String, bytes: Int64, isOther: Bool)] = []
                 var subAccounted: Int64 = 0
 
-                for grand in validSubs.prefix(5) {
+                for grand in validSubs.prefix(subLimit) {
                     let subSweepEstimate = (Double(grand.sizeBytes) / dirTotal) * sweep
                     guard subSweepEstimate >= 0.14 else { continue }
-                    subItems.append((grand, grand.name, grand.sizeBytes))
+                    subItems.append((grand, grand.name, grand.sizeBytes, false))
                     subAccounted += grand.sizeBytes
                 }
 
                 let subRem = max(Int64(0), dirNode.sizeBytes - subAccounted)
                 if (Double(subRem) / dirTotal) * sweep >= 0.14 && !subItems.isEmpty {
-                    subItems.append((nil, "Khác (\(dirNode.name))", subRem))
+                    subItems.append((nil, "Khác (\(dirNode.name))", subRem, true))
                 }
 
                 if !subItems.isEmpty {
@@ -195,15 +211,21 @@ public struct SunburstChartView: View {
                     var subCursor = start
                     for (subIdx, sub) in subItems.enumerated() {
                         let subSweep = (Double(sub.bytes) / subSum) * sweep
+                        let subColor = outerSliceColor(
+                            parentPaletteIdx: primaryIdx,
+                            subIdx: subIdx,
+                            isOther: sub.isOther
+                        )
                         result.append(ArcSlice(
                             id: sub.node?.id ?? "__other_\(dirNode.id)_\(subIdx)__",
+                            parentID: primaryID,
                             node: sub.node,
                             title: sub.title,
                             sizeBytes: sub.bytes,
                             fraction: Double(sub.bytes) / total,
                             startAngle: subCursor,
                             endAngle: subCursor + subSweep,
-                            color: item.color,
+                            color: subColor,
                             ring: 1
                         ))
                         subCursor += subSweep
@@ -240,7 +262,9 @@ public struct SunburstChartView: View {
                 // Soft rounded-corner cushioned arcs with 100% uniform parallel gaps
                 ForEach(activeSlices) { slice in
                     let isHovered = hoveredID == slice.id
-                    let dimmed = hoveredID != nil && !isHovered
+                    let isChildOfHovered = hoveredID != nil && slice.parentID == hoveredID
+                    let isParentOfHovered = hoveredSlice?.parentID == slice.id
+                    let dimmed = hoveredID != nil && !isHovered && !isChildOfHovered && !isParentOfHovered
                     let isOuter = slice.ring == 1
 
                     let baseInner = isOuter ? (r1 + ringGap) : r0
@@ -261,16 +285,18 @@ public struct SunburstChartView: View {
                     )
 
                     let fillOpacity: Double = {
-                        if dimmed { return isOuter ? 0.22 : 0.34 }
-                        if isHovered { return isOuter ? 0.85 : 1.0 }
-                        return isOuter ? 0.48 : 0.92
+                        if isHovered { return 1.0 }
+                        if isChildOfHovered { return 0.86 }
+                        if isParentOfHovered { return 0.72 }
+                        if dimmed { return isOuter ? 0.24 : 0.34 }
+                        return isOuter ? 0.78 : 0.95
                     }()
 
                     shape
                         .fill(
                             RadialGradient(
                                 colors: [
-                                    slice.color.opacity(fillOpacity * 0.82),
+                                    slice.color.opacity(fillOpacity * 0.88),
                                     slice.color.opacity(fillOpacity)
                                 ],
                                 center: .center,
