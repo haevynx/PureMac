@@ -19,6 +19,7 @@ struct WidgetMetricsSnapshot: Sendable {
     let diskAvailableBytes: Int64
     let diskTotalBytes: Int64
     let diskUsedPercent: Double
+    let cpuLoadPercent: Double
     let thermalState: ProcessInfo.ThermalState
     let coreCount: Int
 
@@ -49,6 +50,16 @@ struct WidgetMetricsSnapshot: Sendable {
         var swapLen = MemoryLayout<xsw_usage>.size
         let swapUsed: UInt64 = sysctlbyname("vm.swapusage", &swapUsage, &swapLen, nil, 0) == 0 ? swapUsage.xsu_used : 0
 
+        // Instant CPU load % via sandbox-safe getloadavg
+        let cores = max(1, ProcessInfo.processInfo.processorCount)
+        var loadAvg = [Double](repeating: 0, count: 3)
+        let cpuPct: Double
+        if getloadavg(&loadAvg, 3) > 0 {
+            cpuPct = min(100, max(1, (loadAvg[0] / Double(cores)) * 100.0))
+        } else {
+            cpuPct = 0
+        }
+
         // Disk capacity (sandbox-safe URLResourceValues on root volume)
         let rootURL = URL(fileURLWithPath: "/")
         let vals = try? rootURL.resourceValues(forKeys: [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey])
@@ -71,8 +82,9 @@ struct WidgetMetricsSnapshot: Sendable {
             diskAvailableBytes: diskAvail,
             diskTotalBytes: diskTotal,
             diskUsedPercent: diskPct,
+            cpuLoadPercent: cpuPct,
             thermalState: ProcessInfo.processInfo.thermalState,
-            coreCount: ProcessInfo.processInfo.processorCount
+            coreCount: cores
         )
     }
 
@@ -91,6 +103,7 @@ struct WidgetMetricsSnapshot: Sendable {
             diskAvailableBytes: 86_000_000_000,
             diskTotalBytes: 245_110_000_000,
             diskUsedPercent: 64.9,
+            cpuLoadPercent: 28,
             thermalState: .nominal,
             coreCount: 8
         )
@@ -149,6 +162,159 @@ private enum WidgetPalette {
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
+
+    static func cardFill(for scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color.white.opacity(0.065) : Color.white.opacity(0.86)
+    }
+
+    static func cardBorder(for scheme: ColorScheme) -> LinearGradient {
+        LinearGradient(
+            colors: scheme == .dark
+                ? [Color.white.opacity(0.18), Color.white.opacity(0.04)]
+                : [Color.white.opacity(0.95), Color.black.opacity(0.06)],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+    }
+}
+
+// MARK: - Signature PureMac 3D Liquid-Filled Crystal Sphere (Matched 1:1 with In-App RamMemory3DCoreView)
+
+private struct WidgetWaveShape: Shape {
+    let fillFraction: Double
+    let amplitude: CGFloat
+    let phase: Double
+
+    func path(in rect: CGRect) -> Path {
+        let clamped = min(0.88, max(0.16, fillFraction))
+        let baseY = rect.height * (1.0 - clamped)
+        var path = Path()
+        path.move(to: CGPoint(x: 0, y: rect.height))
+        path.addLine(to: CGPoint(x: 0, y: baseY))
+        let steps = 40
+        for i in 0...steps {
+            let t = Double(i) / Double(steps)
+            let x = rect.width * t
+            let y = baseY + sin(t * .pi * 2.0 + phase) * amplitude
+            path.addLine(to: CGPoint(x: x, y: y))
+        }
+        path.addLine(to: CGPoint(x: rect.width, y: rect.height))
+        path.closeSubpath()
+        return path
+    }
+}
+
+private struct PureMacLiquidSphereView: View {
+    let percent: Double
+    let subtitle: String
+    let size: CGFloat
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let fillFraction = min(0.84, max(0.22, percent / 100.0))
+
+        ZStack {
+            // Soft Sapphire -> Aqua ambient halo behind sphere
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            WidgetPalette.sapphire.opacity(colorScheme == .dark ? 0.36 : 0.24),
+                            WidgetPalette.aqua.opacity(colorScheme == .dark ? 0.16 : 0.12),
+                            .clear
+                        ],
+                        center: .center,
+                        startRadius: size * 0.24,
+                        endRadius: size * 0.64
+                    )
+                )
+                .frame(width: size * 1.18, height: size * 1.18)
+
+            // Frameless crystal glass body
+            ZStack {
+                // Translucent empty glass interior
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: colorScheme == .dark
+                                ? [Color(red: 0.12, green: 0.18, blue: 0.30), Color(red: 0.06, green: 0.09, blue: 0.16)]
+                                : [Color.white.opacity(0.95), Color(red: 0.86, green: 0.92, blue: 0.98)],
+                            center: UnitPoint(x: 0.35, y: 0.25),
+                            startRadius: 2,
+                            endRadius: size * 0.65
+                        )
+                    )
+
+                // Back translucent aqua liquid wave (3D depth layer)
+                WidgetWaveShape(fillFraction: fillFraction + 0.03, amplitude: size * 0.042, phase: 2.2)
+                    .fill(
+                        LinearGradient(
+                            colors: [WidgetPalette.aqua.opacity(0.68), WidgetPalette.sky.opacity(0.55)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+
+                // Front vibrant Sapphire -> Sky -> Aqua liquid wave
+                WidgetWaveShape(fillFraction: fillFraction, amplitude: size * 0.048, phase: 0.55)
+                    .fill(
+                        LinearGradient(
+                            colors: [WidgetPalette.aqua, WidgetPalette.sky, WidgetPalette.sapphire],
+                            startPoint: .topTrailing,
+                            endPoint: .bottomLeading
+                        )
+                    )
+
+                // Top-left crystal studio specular sheen
+                Ellipse()
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.52), Color.white.opacity(0.0)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .frame(width: size * 0.56, height: size * 0.28)
+                    .offset(x: -size * 0.08, y: -size * 0.28)
+                    .rotationEffect(.degrees(-14))
+
+                // Crisp refractive glass inner rim
+                Circle()
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(colorScheme == .dark ? 0.45 : 0.92),
+                                WidgetPalette.aqua.opacity(0.28),
+                                WidgetPalette.sapphire.opacity(0.32)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1.4
+                    )
+
+                // Centered crisp typography with subtle readability halo
+                VStack(spacing: 1) {
+                    Text("\(Int(percent.rounded()))%")
+                        .font(.system(size: size * 0.26, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                        .monospacedDigit()
+                        .shadow(color: Color(red: 0, green: 0.14, blue: 0.38).opacity(0.48), radius: 4, y: 1)
+
+                    Text(subtitle)
+                        .font(.system(size: size * 0.125, weight: .semibold, design: .rounded))
+                        .foregroundStyle(Color.white.opacity(0.92))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .shadow(color: Color(red: 0, green: 0.14, blue: 0.38).opacity(0.45), radius: 3, y: 1)
+                }
+            }
+            .frame(width: size, height: size)
+            .clipShape(Circle())
+            .shadow(color: WidgetPalette.sapphire.opacity(colorScheme == .dark ? 0.34 : 0.22), radius: 10, y: 5)
+        }
+        .frame(width: size, height: size)
+    }
 }
 
 // MARK: - Timeline Provider
@@ -176,7 +342,7 @@ struct PureMacTimelineProvider: TimelineProvider {
     }
 }
 
-// MARK: - Widget UI Views
+// MARK: - Widget UI Views (100% Harmonized with PureMac Bento Glass & Exact Concentric Padding)
 
 struct PureMacWidgetEntryView: View {
     let entry: PureMacEntry
@@ -200,46 +366,50 @@ struct PureMacWidgetEntryView: View {
         .containerBackground(for: .widget) {
             ZStack {
                 if colorScheme == .dark {
-                    Color(red: 0.055, green: 0.075, blue: 0.125)
+                    Color(red: 0.048, green: 0.066, blue: 0.112)
                     RadialGradient(
-                        colors: [WidgetPalette.sapphire.opacity(0.24), .clear],
+                        colors: [WidgetPalette.sapphire.opacity(0.22), WidgetPalette.aqua.opacity(0.08), .clear],
                         center: .topLeading,
-                        startRadius: 8,
-                        endRadius: 240
+                        startRadius: 10,
+                        endRadius: 280
                     )
                 } else {
-                    Color(red: 0.945, green: 0.962, blue: 0.985)
+                    Color(red: 0.933, green: 0.949, blue: 0.970)
                     RadialGradient(
-                        colors: [WidgetPalette.sky.opacity(0.14), .clear],
+                        colors: [WidgetPalette.sky.opacity(0.14), WidgetPalette.aqua.opacity(0.07), .clear],
                         center: .topLeading,
-                        startRadius: 8,
-                        endRadius: 220
+                        startRadius: 10,
+                        endRadius: 260
                     )
                 }
             }
         }
     }
 
-    // MARK: Small (RAM Ring + Disk Free)
+    // MARK: Small (Exact 14pt symmetric margin, 3D Liquid Sphere)
 
     private var smallBody: some View {
         let m = entry.metrics
-        return VStack(spacing: 8) {
+        return VStack(spacing: 0) {
             HStack(spacing: 6) {
-                PureMacMiniMark()
+                PureMacMiniMark(size: 18)
                 Text("PureMac")
-                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .font(.system(size: 12.5, weight: .bold, design: .rounded))
                 Spacer()
                 Circle()
                     .fill(ramStatusColor(m.ramUsedPercent))
                     .frame(width: 6.5, height: 6.5)
             }
 
-            Spacer(minLength: 0)
+            Spacer(minLength: 4)
 
-            ramRing(percent: m.ramUsedPercent, size: 78, lineWidth: 8.5, caption: "RAM")
+            PureMacLiquidSphereView(
+                percent: m.ramUsedPercent,
+                subtitle: "RAM",
+                size: 82
+            )
 
-            Spacer(minLength: 0)
+            Spacer(minLength: 4)
 
             HStack(spacing: 4) {
                 Image(systemName: "internaldrive.fill")
@@ -251,13 +421,18 @@ struct PureMacWidgetEntryView: View {
                     .monospacedDigit()
                     .lineLimit(1)
             }
-            .padding(.horizontal, 9)
+            .padding(.horizontal, 10)
             .padding(.vertical, 4)
-            .background(Color.primary.opacity(colorScheme == .dark ? 0.08 : 0.05), in: Capsule())
+            .background {
+                Capsule()
+                    .fill(WidgetPalette.cardFill(for: colorScheme))
+                    .overlay(Capsule().strokeBorder(WidgetPalette.cardBorder(for: colorScheme), lineWidth: 0.7))
+            }
         }
+        .padding(14)
     }
 
-    // MARK: Medium (RAM Ring + Unified Bar + Storage + Quick Deep Links)
+    // MARK: Medium (Exact 15pt symmetric margin, 3D Liquid Sphere + Bento Bars + Clean Actions)
 
     private var mediumBody: some View {
         let m = entry.metrics
@@ -265,29 +440,33 @@ struct PureMacWidgetEntryView: View {
 
         return HStack(spacing: 14) {
             VStack(spacing: 6) {
-                ramRing(percent: m.ramUsedPercent, size: 88, lineWidth: 9.5, caption: "RAM")
-                Text(WidgetFormat.mem(m.ramUsedBytes))
+                PureMacLiquidSphereView(
+                    percent: m.ramUsedPercent,
+                    subtitle: WidgetFormat.mem(m.ramUsedBytes),
+                    size: 92
+                )
+                Text("CPU \(Int(m.cpuLoadPercent.rounded()))%")
                     .font(.system(size: 10.5, weight: .semibold, design: .rounded))
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
 
-            VStack(alignment: .leading, spacing: 7) {
+            VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 6) {
-                    PureMacMiniMark()
+                    PureMacMiniMark(size: 18)
                     Text("PureMac")
                         .font(.system(size: 13, weight: .bold, design: .rounded))
                     Spacer()
                     Text(WidgetFormat.thermalText(m.thermalState))
                         .font(.system(size: 10, weight: .bold, design: .rounded))
                         .foregroundStyle(WidgetFormat.thermalColor(m.thermalState))
-                        .padding(.horizontal, 7)
+                        .padding(.horizontal, 8)
                         .padding(.vertical, 2.5)
-                        .background(WidgetFormat.thermalColor(m.thermalState).opacity(0.14), in: Capsule())
+                        .background(WidgetFormat.thermalColor(m.thermalState).opacity(0.15), in: Capsule())
                 }
 
-                // 4-segment Unified Memory bar
-                VStack(alignment: .leading, spacing: 3.5) {
+                // Unified Memory 4-layer bar
+                VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Text("RAM trống \(WidgetFormat.mem(m.ramFreeBytes))")
                         Spacer()
@@ -311,8 +490,8 @@ struct PureMacWidgetEntryView: View {
                     .frame(height: 5.5)
                 }
 
-                // Disk Free bar
-                VStack(alignment: .leading, spacing: 3.5) {
+                // Macintosh HD Storage bar
+                VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Text("Ổ đĩa trống")
                         Spacer()
@@ -340,72 +519,80 @@ struct PureMacWidgetEntryView: View {
                 HStack(spacing: 7) {
                     Link(destination: URL(string: "puremac://scan")!) {
                         HStack(spacing: 4) {
-                            Image(systemName: "sparkles")
+                            Image(systemName: "magnifyingglass")
                                 .font(.system(size: 10, weight: .bold))
                             Text("Quét rác")
                                 .font(.system(size: 11, weight: .semibold, design: .rounded))
                         }
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 5.5)
+                        .padding(.vertical, 6)
                         .background(WidgetPalette.brandGradient, in: Capsule())
                     }
 
                     Link(destination: URL(string: "puremac://purge")!) {
                         HStack(spacing: 4) {
-                            Image(systemName: "bolt.fill")
-                                .font(.system(size: 10, weight: .bold))
+                            Image(systemName: "bolt.circle.fill")
+                                .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(WidgetPalette.sapphire)
                             Text("Xả RAM")
                                 .font(.system(size: 11, weight: .semibold, design: .rounded))
                                 .foregroundStyle(.primary)
                         }
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 5.5)
-                        .background(
-                            Color.primary.opacity(colorScheme == .dark ? 0.10 : 0.06),
-                            in: Capsule()
-                        )
+                        .padding(.vertical, 6)
+                        .background {
+                            Capsule()
+                                .fill(WidgetPalette.cardFill(for: colorScheme))
+                                .overlay(Capsule().strokeBorder(WidgetPalette.cardBorder(for: colorScheme), lineWidth: 0.7))
+                        }
                     }
                 }
             }
         }
+        .padding(15)
     }
 
-    // MARK: Large (Full Health Dashboard)
+    // MARK: Large (Exact 16pt concentric margin on ALL 4 edges — generous top/bottom breathing!)
 
     private var largeBody: some View {
         let m = entry.metrics
         let total = max(1.0, Double(m.ramTotalBytes))
 
-        return VStack(spacing: 12) {
+        return VStack(spacing: 11) {
+            // Header
             HStack(spacing: 7) {
-                PureMacMiniMark()
+                PureMacMiniMark(size: 20)
                 Text("PureMac")
                     .font(.system(size: 14, weight: .bold, design: .rounded))
                 Spacer()
                 Text("Trống \(WidgetFormat.disk(m.diskAvailableBytes))")
                     .font(.system(size: 10.5, weight: .bold, design: .rounded))
                     .foregroundStyle(WidgetPalette.emerald)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(WidgetPalette.emerald.opacity(0.14), in: Capsule())
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 3.5)
+                    .background(WidgetPalette.emerald.opacity(0.15), in: Capsule())
                     .monospacedDigit()
             }
 
-            // Hero RAM Card
-            HStack(spacing: 14) {
-                ramRing(percent: m.ramUsedPercent, size: 92, lineWidth: 10, caption: "RAM")
-                VStack(alignment: .leading, spacing: 6) {
+            // Hero 3D Liquid RAM Bento Card
+            HStack(spacing: 13) {
+                PureMacLiquidSphereView(
+                    percent: m.ramUsedPercent,
+                    subtitle: "RAM",
+                    size: 78
+                )
+
+                VStack(alignment: .leading, spacing: 5.5) {
                     Text("Bộ nhớ hợp nhất")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: 10.5, weight: .semibold))
                         .foregroundStyle(.secondary)
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Text(WidgetFormat.mem(m.ramUsedBytes))
-                            .font(.system(size: 16.5, weight: .bold, design: .rounded))
+                            .font(.system(size: 16, weight: .bold, design: .rounded))
                             .monospacedDigit()
                         Text("/ \(WidgetFormat.mem(m.ramTotalBytes))")
-                            .font(.system(size: 11.5, weight: .medium))
+                            .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
                     }
@@ -417,33 +604,39 @@ struct PureMacWidgetEntryView: View {
                             Capsule().fill(WidgetPalette.aqua).frame(width: max(3, g.size.width * Double(m.ramCachedBytes) / total))
                             Spacer(minLength: 0)
                         }
-                        .frame(height: 6)
+                        .frame(height: 5.5)
                         .background(Color.primary.opacity(0.08), in: Capsule())
                     }
-                    .frame(height: 6)
+                    .frame(height: 5.5)
+
                     Text("Trống \(WidgetFormat.mem(m.ramFreeBytes)) · Cache \(WidgetFormat.mem(m.ramCachedBytes))")
-                        .font(.system(size: 10.5, weight: .medium))
+                        .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
+                        .lineLimit(1)
                 }
             }
-            .padding(12)
-            .background(
-                Color.primary.opacity(colorScheme == .dark ? 0.06 : 0.04),
-                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-            )
+            .padding(11)
+            .background {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(WidgetPalette.cardFill(for: colorScheme))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .strokeBorder(WidgetPalette.cardBorder(for: colorScheme), lineWidth: 0.75)
+                    )
+            }
 
-            // Storage Card
-            VStack(alignment: .leading, spacing: 6) {
+            // Macintosh HD Storage Bento Card
+            VStack(alignment: .leading, spacing: 5.5) {
                 HStack {
                     Image(systemName: "internaldrive.fill")
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 11))
                         .foregroundStyle(WidgetPalette.sapphire)
                     Text("Macintosh HD")
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .font(.system(size: 11.5, weight: .semibold, design: .rounded))
                     Spacer()
                     Text("\(Int(m.diskUsedPercent.rounded()))% đã dùng")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: 10.5, weight: .semibold))
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                 }
@@ -455,36 +648,40 @@ struct PureMacWidgetEntryView: View {
                             .frame(width: max(6, g.size.width * min(1, max(0, m.diskUsedPercent / 100.0))))
                     }
                 }
-                .frame(height: 6.5)
+                .frame(height: 6)
                 HStack {
                     Text("Khả dụng: \(WidgetFormat.disk(m.diskAvailableBytes))")
                     Spacer()
                     Text("Tổng: \(WidgetFormat.disk(m.diskTotalBytes))")
                 }
-                .font(.system(size: 10.5, weight: .medium))
+                .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
             }
-            .padding(12)
-            .background(
-                Color.primary.opacity(colorScheme == .dark ? 0.06 : 0.04),
-                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-            )
+            .padding(11)
+            .background {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(WidgetPalette.cardFill(for: colorScheme))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .strokeBorder(WidgetPalette.cardBorder(for: colorScheme), lineWidth: 0.75)
+                    )
+            }
 
-            // 3 Micro Vital Tiles
+            // 3 Uniform Vital Bento Chips
             HStack(spacing: 8) {
+                largeMiniStat(title: "CPU", value: "\(Int(m.cpuLoadPercent.rounded()))%", color: WidgetPalette.sapphire)
                 largeMiniStat(title: "Swap", value: WidgetFormat.mem(m.swapUsedBytes), color: WidgetPalette.violet)
-                largeMiniStat(title: "CPU", value: "\(m.coreCount) cores", color: WidgetPalette.sapphire)
                 largeMiniStat(title: "Nhiệt độ", value: WidgetFormat.thermalText(m.thermalState), color: WidgetFormat.thermalColor(m.thermalState))
             }
 
             Spacer(minLength: 0)
 
-            // Action Row
+            // Bottom Capsule CTA Row (generous bottom margin from outer .padding(16))
             HStack(spacing: 8) {
                 Link(destination: URL(string: "puremac://scan")!) {
                     HStack(spacing: 5) {
-                        Image(systemName: "sparkles")
+                        Image(systemName: "magnifyingglass")
                             .font(.system(size: 11, weight: .bold))
                         Text("Quét rác thông minh")
                             .font(.system(size: 12, weight: .semibold, design: .rounded))
@@ -497,8 +694,8 @@ struct PureMacWidgetEntryView: View {
 
                 Link(destination: URL(string: "puremac://purge")!) {
                     HStack(spacing: 5) {
-                        Image(systemName: "bolt.fill")
-                            .font(.system(size: 11, weight: .bold))
+                        Image(systemName: "bolt.circle.fill")
+                            .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(WidgetPalette.sapphire)
                         Text("Xả RAM")
                             .font(.system(size: 12, weight: .semibold, design: .rounded))
@@ -506,35 +703,15 @@ struct PureMacWidgetEntryView: View {
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8.5)
-                    .background(Color.primary.opacity(colorScheme == .dark ? 0.10 : 0.06), in: Capsule())
+                    .background {
+                        Capsule()
+                            .fill(WidgetPalette.cardFill(for: colorScheme))
+                            .overlay(Capsule().strokeBorder(WidgetPalette.cardBorder(for: colorScheme), lineWidth: 0.75))
+                    }
                 }
             }
         }
-    }
-
-    private func ramRing(percent: Double, size: CGFloat, lineWidth: CGFloat, caption: String) -> some View {
-        let clamped = min(1.0, max(0.0, percent / 100.0))
-        return ZStack {
-            Circle()
-                .stroke(Color.primary.opacity(colorScheme == .dark ? 0.12 : 0.08), lineWidth: lineWidth)
-            Circle()
-                .trim(from: 0, to: clamped)
-                .stroke(
-                    WidgetPalette.brandGradient,
-                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
-                )
-                .rotationEffect(.degrees(-90))
-
-            VStack(spacing: 0) {
-                Text("\(Int(percent.rounded()))%")
-                    .font(.system(size: size * 0.24, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                Text(caption)
-                    .font(.system(size: size * 0.115, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .frame(width: size, height: size)
+        .padding(16)
     }
 
     private func largeMiniStat(title: String, value: String, color: Color) -> some View {
@@ -553,10 +730,14 @@ struct PureMacWidgetEntryView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
-        .background(
-            Color.primary.opacity(colorScheme == .dark ? 0.06 : 0.04),
-            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-        )
+        .background {
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .fill(WidgetPalette.cardFill(for: colorScheme))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 13, style: .continuous)
+                        .strokeBorder(WidgetPalette.cardBorder(for: colorScheme), lineWidth: 0.7)
+                )
+        }
     }
 
     private func ramStatusColor(_ pct: Double) -> Color {
@@ -566,26 +747,35 @@ struct PureMacWidgetEntryView: View {
     }
 }
 
-/// Crisp vector miniature of PureMac's 2.5D Frosted Layers brand mark (renders sharply in WidgetKit)
+/// Crisp vector miniature of PureMac's 2.5D Frosted Glass Layers brand icon
 private struct PureMacMiniMark: View {
+    let size: CGFloat
+
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 5, style: .continuous)
+            RoundedRectangle(cornerRadius: size * 0.27, style: .continuous)
                 .fill(WidgetPalette.brandGradient)
-            VStack(spacing: -3) {
-                RoundedRectangle(cornerRadius: 1.5)
-                    .fill(Color.white.opacity(0.95))
-                    .frame(width: 8, height: 8)
+            ZStack {
+                RoundedRectangle(cornerRadius: 1.4)
+                    .fill(Color.white.opacity(0.42))
+                    .frame(width: size * 0.44, height: size * 0.44)
                     .rotationEffect(.degrees(45))
-                    .scaleEffect(y: 0.6)
-                RoundedRectangle(cornerRadius: 1.5)
-                    .fill(Color.white.opacity(0.55))
-                    .frame(width: 8, height: 8)
+                    .scaleEffect(y: 0.58)
+                    .offset(y: size * 0.14)
+                RoundedRectangle(cornerRadius: 1.4)
+                    .fill(Color.white.opacity(0.72))
+                    .frame(width: size * 0.44, height: size * 0.44)
                     .rotationEffect(.degrees(45))
-                    .scaleEffect(y: 0.6)
+                    .scaleEffect(y: 0.58)
+                RoundedRectangle(cornerRadius: 1.4)
+                    .fill(Color.white.opacity(0.98))
+                    .frame(width: size * 0.44, height: size * 0.44)
+                    .rotationEffect(.degrees(45))
+                    .scaleEffect(y: 0.58)
+                    .offset(y: -size * 0.14)
             }
         }
-        .frame(width: 18, height: 18)
+        .frame(width: size, height: size)
     }
 }
 
@@ -598,8 +788,9 @@ struct PureMacHealthWidget: Widget {
         StaticConfiguration(kind: kind, provider: PureMacTimelineProvider()) { entry in
             PureMacWidgetEntryView(entry: entry)
         }
+        .contentMarginsDisabled()
         .configurationDisplayName("PureMac")
-        .description("Theo dõi RAM, ổ đĩa trống, nhiệt độ và quét rác / xả RAM nhanh.")
+        .description("Theo dõi RAM 3D, ổ đĩa trống, CPU, nhiệt độ và quét rác / xả RAM nhanh.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
