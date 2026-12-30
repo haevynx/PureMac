@@ -94,6 +94,7 @@ if [ -f "$WIDGET_SRC" ]; then
     -framework AppKit \
     -framework Foundation \
     -application-extension \
+    -Xlinker -e -Xlinker _NSExtensionMain \
     "$WIDGET_SRC" \
     -o "$WIDGET_DIR/Contents/MacOS/PureMacWidget"
 
@@ -118,6 +119,10 @@ if [ -f "$WIDGET_SRC" ]; then
   <string>XPC!</string>
   <key>CFBundleShortVersionString</key>
   <string>1.0.0</string>
+  <key>CFBundleSupportedPlatforms</key>
+  <array>
+    <string>MacOSX</string>
+  </array>
   <key>CFBundleVersion</key>
   <string>1</string>
   <key>LSMinimumSystemVersion</key>
