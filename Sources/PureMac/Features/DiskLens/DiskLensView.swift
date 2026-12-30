@@ -463,6 +463,7 @@ public struct DiskLensView: View {
         let check = validator.validate(url: node.url, protectUserContentSubtrees: false)
         guard check.isAllowed else {
             appState.statusBannerError = check.reason
+            appState.showToast(.error, title: appState.l10n.language == .vietnamese ? "Mục này được bảo vệ" : "Protected item", subtitle: check.reason)
             return
         }
         do {
@@ -471,11 +472,21 @@ public struct DiskLensView: View {
             } else {
                 try FileManager.default.trashItem(at: node.url, resultingItemURL: nil)
             }
+            let isVI = appState.l10n.language == .vietnamese
+            let sizeText = ByteFormatting.format(node.sizeBytes)
+            appState.showToast(
+                .success,
+                title: permanent
+                    ? (isVI ? "Đã xóa vĩnh viễn \(node.name)" : "Permanently deleted \(node.name)")
+                    : (isVI ? "Đã chuyển \(node.name) vào Thùng rác" : "Moved \(node.name) to Trash"),
+                subtitle: isVI ? "Giải phóng \(sizeText)" : "Freed \(sizeText)"
+            )
             if let root = appState.diskRootNode {
                 appState.startDiskScan(root: root.url)
             }
         } catch {
             appState.statusBannerError = error.localizedDescription
+            appState.showToast(.error, title: appState.l10n.language == .vietnamese ? "Không thể xóa \(node.name)" : "Failed to delete \(node.name)", subtitle: error.localizedDescription)
         }
     }
 

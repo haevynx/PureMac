@@ -37,6 +37,23 @@ public struct MainWindowView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipped()
         }
+        .overlay(alignment: .bottom) {
+            if let toast = appState.currentToast {
+                ToastBannerView(toast: toast) {
+                    appState.dismissToast()
+                }
+                .padding(.horizontal, 24)
+                .padding(.bottom, 22)
+                .transition(
+                    .asymmetric(
+                        insertion: .move(edge: .bottom).combined(with: .opacity).combined(with: .scale(scale: 0.94)),
+                        removal: .opacity.combined(with: .scale(scale: 0.96))
+                    )
+                )
+                .zIndex(100)
+            }
+        }
+        .animation(PureMacMotion.snappy, value: appState.currentToast?.id)
         .frame(minWidth: 1020, minHeight: 680)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {

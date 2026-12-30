@@ -548,6 +548,17 @@ public struct MenuBarPopoverView: View {
         }
         .padding(15)
         .frame(width: 396)
+        .overlay(alignment: .bottom) {
+            if let toast = appState.currentToast {
+                ToastBannerView(toast: toast, compact: true) {
+                    appState.dismissToast()
+                }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 56)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(PureMacMotion.snappy, value: appState.currentToast?.id)
         .background(PureMacTheme.atmosphericCanvas(for: colorScheme))
         .clipShape(outerShape)
         .overlay(

@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import Observation
 import PureMacCore
+import SwiftUI
 
 public enum SidebarSection: String, CaseIterable, Identifiable, Sendable {
     case dashboard
@@ -172,6 +173,33 @@ public final class AppState {
     public var maintenanceStatusMessage: String?
     public var launchAgents: [LaunchAgentItem] = []
     public var statusBannerError: String?
+    public var currentToast: AppToast?
+    private var toastDismissTask: Task<Void, Never>?
+
+    public func showToast(_ style: ToastStyle, title: String, subtitle: String? = nil, duration: Double = 3.8) {
+        toastDismissTask?.cancel()
+        let toast = AppToast(style: style, title: title, subtitle: subtitle)
+        withAnimation(PureMacMotion.snappy) {
+            currentToast = toast
+        }
+        toastDismissTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(duration))
+            guard !Task.isCancelled else { return }
+            await MainActor.run {
+                guard let self, self.currentToast?.id == toast.id else { return }
+                withAnimation(PureMacMotion.gentle) {
+                    self.currentToast = nil
+                }
+            }
+        }
+    }
+
+    public func dismissToast() {
+        toastDismissTask?.cancel()
+        withAnimation(PureMacMotion.gentle) {
+            currentToast = nil
+        }
+    }
 
     // Deep Clean State
     public var cleanCategories: [CleanCategory] = []
@@ -320,16 +348,31 @@ public final class AppState {
             smartCareReport = report
             smartCarePlan = nil
             cleanCategories = []
+            let isVI = l10n.language == .vietnamese
+            let diskText = ByteFormatting.format(report.freedDiskBytes)
+            let ramText = ByteFormatting.formatMemory(UInt64(max(0, report.reclaimedRAMBytes)))
             if !report.failedItems.isEmpty {
                 let firstReason = report.failedItems.first?.reason ?? ""
-                statusBannerError = l10n.language == .vietnamese
+                statusBannerError = isVI
                     ? "Có \(report.failedItems.count) mục không thể dọn: \(firstReason)"
                     : "\(report.failedItems.count) items failed to clean: \(firstReason)"
+                showToast(
+                    .warning,
+                    title: isVI ? "Hoàn tất kèm \(report.failedItems.count) mục bỏ qua" : "Completed with \(report.failedItems.count) skipped",
+                    subtitle: isVI ? "Ổ đĩa +\(diskText) · RAM +\(ramText)" : "Disk +\(diskText) · RAM +\(ramText)"
+                )
+            } else {
+                showToast(
+                    .success,
+                    title: isVI ? "Đã dọn dẹp & tối ưu xong!" : "Smart Care complete!",
+                    subtitle: isVI ? "Ổ đĩa +\(diskText) · RAM +\(ramText)" : "Disk +\(diskText) · RAM +\(ramText)"
+                )
             }
             snapshot = await metricsService.sample()
             await refreshProcesses()
         } catch {
             statusBannerError = error.localizedDescription
+            showToast(.error, title: l10n.language == .vietnamese ? "Không thể hoàn tất dọn dẹp" : "Clean failed", subtitle: error.localizedDescription)
         }
         isSmartCleaning = false
     }
@@ -352,22 +395,63 @@ public final class AppState {
             lastPurgeResult = result
             snapshot = await metricsService.sample()
             await refreshProcesses()
+            let isVI = l10n.language == .vietnamese
+            let freed = ByteFormatting.formatMemory(UInt64(max(0, result.reclaimedBytes)))
+            let daemonNote = result.daemonsStopped > 0
+                ? (isVI ? " · Dừng \(result.daemonsStopped) daemon" : " · \(result.daemonsStopped) daemons stopped")
+                : ""
+            showToast(
+                .success,
+                title: isVI ? "Đã giải phóng bộ nhớ RAM" : "RAM cache purged",
+                subtitle: (isVI ? "Đã xả \(freed)" : "Reclaimed \(freed)") + daemonNote
+            )
         } catch {
             statusBannerError = error.localizedDescription
+            showToast(.error, title: l10n.language == .vietnamese ? "Không thể xả RAM" : "RAM purge failed", subtitle: error.localizedDescription)
         }
         isPurgingRAM = false
     }
 
     public func sweepHeadlessDaemons() async {
-        _ = await daemonExecutor.sweepIdleHeadlessDaemons(processes)
+        let targets = processes.filter { $0.tier == .headlessDaemon && !$0.isProtected }
+        let results = await daemonExecutor.sweepIdleHeadlessDaemons(processes)
+        let okCount = results.filter(\.succeeded).count
+        let estBytes = targets.reduce(UInt64(0)) { $0 + $1.residentMemoryBytes }
         await refreshProcesses()
         snapshot = await metricsService.sample()
+        let isVI = l10n.language == .vietnamese
+        if okCount > 0 {
+            showToast(
+                .success,
+                title: isVI ? "Đã dọn \(okCount) Dev Daemon nền" : "Swept \(okCount) idle Dev Daemons",
+                subtitle: isVI ? "Giải phóng ~\(ByteFormatting.formatMemory(estBytes)) RAM" : "Freed ~\(ByteFormatting.formatMemory(estBytes)) RAM"
+            )
+        } else {
+            showToast(
+                .info,
+                title: isVI ? "Không có Dev Daemon nhàn rỗi" : "No idle Dev Daemons found"
+            )
+        }
     }
 
     public func stopProcess(_ proc: RunningProcessItem, forceKill: Bool = false) async {
-        _ = await daemonExecutor.stop(proc, forceKill: forceKill)
+        let res = await daemonExecutor.stop(proc, forceKill: forceKill)
         await refreshProcesses()
         snapshot = await metricsService.sample()
+        let isVI = l10n.language == .vietnamese
+        if res.succeeded {
+            showToast(
+                .success,
+                title: isVI ? "Đã dừng \(proc.name)" : "Stopped \(proc.name)",
+                subtitle: isVI ? "Giải phóng ~\(ByteFormatting.formatMemory(proc.residentMemoryBytes))" : "Freed ~\(ByteFormatting.formatMemory(proc.residentMemoryBytes))"
+            )
+        } else {
+            showToast(
+                .warning,
+                title: isVI ? "Không thể dừng \(proc.name)" : "Could not stop \(proc.name)",
+                subtitle: res.message
+            )
+        }
     }
 
     public func loadMaintenanceAndLaunchAgents() async {
@@ -381,11 +465,18 @@ public final class AppState {
         do {
             let res = try await maintenanceRunner.run(maintenanceTasks)
             let okCount = res.filter(\.succeeded).count
-            maintenanceStatusMessage = l10n.language == .vietnamese
+            let isVI = l10n.language == .vietnamese
+            maintenanceStatusMessage = isVI
                 ? "Đã hoàn tất \(okCount)/\(res.count) tác vụ bảo trì."
                 : "Completed \(okCount)/\(res.count) maintenance tasks."
+            showToast(
+                okCount == res.count ? .success : .warning,
+                title: isVI ? "Hoàn tất bảo trì hệ thống" : "Maintenance complete",
+                subtitle: maintenanceStatusMessage
+            )
         } catch {
             statusBannerError = error.localizedDescription
+            showToast(.error, title: l10n.language == .vietnamese ? "Lỗi chạy bảo trì" : "Maintenance failed", subtitle: error.localizedDescription)
         }
         isRunningMaintenance = false
     }
@@ -395,8 +486,17 @@ public final class AppState {
         do {
             try await launchAgentManager.setEnabled(item, enabled: enabled)
             launchAgents = await launchAgentManager.scanAll()
+            let isVI = l10n.language == .vietnamese
+            showToast(
+                .success,
+                title: enabled
+                    ? (isVI ? "Đã bật mục khởi động" : "Enabled startup item")
+                    : (isVI ? "Đã tắt mục khởi động" : "Disabled startup item"),
+                subtitle: item.label
+            )
         } catch {
             statusBannerError = error.localizedDescription
+            showToast(.error, title: l10n.language == .vietnamese ? "Không thể thay đổi mục khởi động" : "Failed to update startup item", subtitle: error.localizedDescription)
         }
     }
 
@@ -418,6 +518,34 @@ public final class AppState {
         cleanCategories = await deepCleanEngine.scanAll(workspaceRoots: workspaceRoots, includeSystemPaths: true)
         snapshot = await metricsService.sample()
         isDeepCleaning = false
+
+        let isVI = l10n.language == .vietnamese
+        let cleanedCount = res.deletedCount + res.trashedCount
+        let freedText = ByteFormatting.format(res.freedBytes)
+        if cleanedCount > 0 && res.failedItems.isEmpty {
+            showToast(
+                .success,
+                title: isVI ? "Đã dọn sạch \(cleanedCount) mục rác!" : "Cleaned \(cleanedCount) junk items!",
+                subtitle: isVI ? "Đã giải phóng \(freedText)" : "Freed \(freedText)"
+            )
+        } else if cleanedCount > 0 {
+            showToast(
+                .warning,
+                title: isVI ? "Đã dọn \(cleanedCount) mục (\(res.failedItems.count) mục bỏ qua)" : "Cleaned \(cleanedCount) items (\(res.failedItems.count) skipped)",
+                subtitle: isVI ? "Đã giải phóng \(freedText)" : "Freed \(freedText)"
+            )
+        } else if let firstFail = res.failedItems.first {
+            showToast(
+                .error,
+                title: isVI ? "Không thể xóa mục đã chọn" : "Could not clean selected items",
+                subtitle: firstFail.reason
+            )
+        } else {
+            showToast(
+                .info,
+                title: isVI ? "Chưa có mục nào được chọn để dọn" : "No items selected to clean"
+            )
+        }
     }
 
     // MARK: - Disk Lens
@@ -462,9 +590,26 @@ public final class AppState {
             let res = try await appUninstaller.uninstall(app, mode: mode)
             installedApps = await appScanner.scanApplications()
             snapshot = await metricsService.sample()
+            let isVI = l10n.language == .vietnamese
+            let cleanedCount = res.deletedCount + res.trashedCount
+            let freedText = ByteFormatting.format(res.freedBytes)
+            let actionTitle: String = {
+                switch mode {
+                case .resetApp:
+                    return isVI ? "Đã đặt lại dữ liệu \(app.name)" : "Reset \(app.name) data"
+                case .uninstall:
+                    return isVI ? "Đã gỡ sạch \(app.name)" : "Uninstalled \(app.name)"
+                }
+            }()
+            showToast(
+                res.failedItems.isEmpty ? .success : .warning,
+                title: actionTitle,
+                subtitle: isVI ? "Giải phóng \(freedText) · \(cleanedCount) mục" : "Freed \(freedText) · \(cleanedCount) items"
+            )
             return res
         } catch {
             statusBannerError = error.localizedDescription
+            showToast(.error, title: l10n.language == .vietnamese ? "Không thể gỡ \(app.name)" : "Failed to uninstall \(app.name)", subtitle: error.localizedDescription)
             return nil
         }
     }
