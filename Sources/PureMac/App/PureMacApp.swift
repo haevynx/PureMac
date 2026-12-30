@@ -32,9 +32,33 @@ struct PureMacApp: App {
                         desktopWidgetController = widget
                     }
                 }
+                .onOpenURL { url in
+                    handleDeepLink(url)
+                }
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1160, height: 760)
+    }
+
+    private func handleDeepLink(_ url: URL) {
+        guard url.scheme == "puremac" else { return }
+        appState.presentMainWindow()
+        switch url.host {
+        case "scan":
+            appState.selectedSection = .dashboard
+            Task { await appState.runSmartScan() }
+        case "purge":
+            appState.selectedSection = .ramBooster
+            Task { await appState.purgeRAMNow(includeIdleDaemons: true) }
+        case "ram":
+            appState.selectedSection = .ramBooster
+        case "clean":
+            appState.selectedSection = .deepClean
+        case "disk":
+            appState.selectedSection = .diskLens
+        default:
+            appState.selectedSection = .dashboard
+        }
     }
 
     private static func resourceURL(name: String, ext: String) -> URL? {

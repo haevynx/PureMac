@@ -32,13 +32,21 @@ if [ -n "$VERSION" ]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP_BUNDLE/Contents/Info.plist"
 fi
 
-# Optional Developer ID signing when SIGN_IDENTITY env var is provided
+# Inside-out code signing (preserves sandbox entitlement on PureMacWidget.appex)
+WIDGET_BUNDLE="$APP_BUNDLE/Contents/PlugIns/PureMacWidget.appex"
+WIDGET_ENT="$ROOT_DIR/Sources/PureMacWidget/PureMacWidget.entitlements"
 if [ -n "${SIGN_IDENTITY:-}" ]; then
   echo "▶ Signing $APP_BUNDLE with Developer ID: $SIGN_IDENTITY"
-  codesign --force --deep --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP_BUNDLE"
+  if [ -d "$WIDGET_BUNDLE" ]; then
+    codesign --force --options runtime --timestamp --entitlements "$WIDGET_ENT" --sign "$SIGN_IDENTITY" "$WIDGET_BUNDLE"
+  fi
+  codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP_BUNDLE"
 else
   echo "▶ Ad-hoc signing $APP_BUNDLE (free local/GitHub release)..."
-  codesign --force --deep --sign - "$APP_BUNDLE"
+  if [ -d "$WIDGET_BUNDLE" ]; then
+    codesign --force --entitlements "$WIDGET_ENT" --sign - "$WIDGET_BUNDLE"
+  fi
+  codesign --force --sign - "$APP_BUNDLE"
 fi
 codesign --verify --deep --strict "$APP_BUNDLE"
 
